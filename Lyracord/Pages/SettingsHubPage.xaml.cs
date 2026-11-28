@@ -58,12 +58,19 @@ namespace Unicord.Universal.Pages
                     VoiceDiagnostics.Log("Очистка кэша", ex);
                 }
             };
-            Add(Loc.T("Settings_Report"), Loc.T("Settings_Report_Desc"), CopyReport);
+            var reportItem = Add(Loc.T("Settings_Report"), Loc.T("Settings_Report_Desc"), null);
+            reportItem.Tapped += (s, e) => ShowReportFlyout(reportItem);
             var build = Add(Loc.T("Settings_Build"), BuildText(), null);
             build.Tapped += async (s, e) =>
             {
                 await AskBuildNumberAsync();
                 ((TextBlock)build.Children[1]).Text = BuildText();
+            };
+            var guildCache = Add(Loc.T("Settings_GuildCache"), GuildCacheText(), null);
+            guildCache.Tapped += (s, e) =>
+            {
+                DiscordManager.GuildCacheEnabled = !DiscordManager.GuildCacheEnabled;
+                ((TextBlock)guildCache.Children[1]).Text = GuildCacheText();
             };
             var repo = Add(Loc.T("Settings_GitHubRepo"), GitHubRepoText(), null);
             repo.Tapped += async (s, e) =>
@@ -87,6 +94,9 @@ namespace Unicord.Universal.Pages
             {
             }
         }
+
+        private static string GuildCacheText()
+            => DiscordManager.GuildCacheEnabled ? Loc.T("Settings_GuildCacheOn") : Loc.T("Settings_GuildCacheOff");
 
         private static string BuildText()
         {
@@ -218,6 +228,48 @@ namespace Unicord.Universal.Pages
                 ? Loc.T("Settings_AnimationsOn")
                 : Loc.T("Settings_AnimationsOff");
 
+        /// <summary>
+        /// Research for the guild cache: a separate short gateway session that identifies with this session's guild
+        /// versions (CLIENT_STATE_V2) and reports what Discord sends back. The main session is not touched.
+        /// </summary>
+        private async void RunGuildCacheProbe()
+        {
+            var discord = DiscordManager.Discord;
+            if (discord == null)
+                return;
+
+            var status = new TextBlock { Text = Loc.T("Settings_CacheProbe_Running"), TextWrapping = TextWrapping.Wrap };
+            var dialog = new ContentDialog
+            {
+                Title = Loc.T("Settings_CacheProbe"),
+                Content = new ScrollViewer { Content = status, MaxHeight = 420 },
+                CloseButtonText = Loc.T("Common_Close"),
+            };
+            _ = dialog.ShowAsync();
+
+            string result;
+            try
+            {
+                result = await discord.ProbeClientStateV2Async(TimeSpan.FromSeconds(40));
+            }
+            catch (Exception ex)
+            {
+                result = "ошибка: " + ex.GetType().Name + ": " + ex.Message;
+            }
+
+            VoiceDiagnostics.Log("Проба кэша серверов:\n" + result);
+            status.Text = result;
+            status.IsTextSelectionEnabled = true;
+            dialog.PrimaryButtonText = Loc.T("Settings_CacheProbe_Copy");
+            dialog.PrimaryButtonClick += (s, e) =>
+            {
+                var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+                package.SetText(result);
+                Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+                e.Cancel = true;
+            };
+        }
+
         private StackPanel Add(string title, string description, Action open)
         {
             var item = new StackPanel { Margin = new Thickness(0, 0, 0, 18), Background = new SolidColorBrush(Windows.UI.Colors.Transparent) };
@@ -266,18 +318,50 @@ namespace Unicord.Universal.Pages
             }
         }
 
-        private static async void CopyReport()
+        private void ShowReportFlyout(FrameworkElement anchor)
+        {
+            var flyout = new MenuFlyout();
+
+            var saveTxt = new MenuFlyoutItem { Text = Loc.T("Settings_ReportSaveTxt") };
+            saveTxt.Click += async (s, e) => await SaveReportTxtAsync();
+            flyout.Items.Add(saveTxt);
+
+            var copyClip = new MenuFlyoutItem { Text = Loc.T("Settings_ReportCopyClipboard") };
+            copyClip.Click += async (s, e) => await CopyReportToClipboardAsync();
+            flyout.Items.Add(copyClip);
+
+            flyout.ShowAt(anchor);
+        }
+
+        private static async System.Threading.Tasks.Task SaveReportTxtAsync()
         {
             try
             {
+                var (file, _) = await VoiceDiagnostics.SaveReportTxtAsync();
+                if (file == null)
+                    return;
+                var message = Loc.F("Settings_ReportSaved", file.Name, string.IsNullOrEmpty(file.Path) ? file.Name : file.Path);
+                await new Windows.UI.Popups.MessageDialog(message, Loc.T("Settings_ReportCopiedTitle")).ShowAsync();
+            }
+            catch (Exception ex)
+            {
+                VoiceDiagnostics.Log("Отчёт (.txt)", ex);
+            }
+        }
+
+        private static async System.Threading.Tasks.Task CopyReportToClipboardAsync()
+        {
+            try
+            {
+                var report = await VoiceDiagnostics.BuildReportAsync();
                 var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
-                package.SetText(await VoiceDiagnostics.BuildReportAsync());
+                package.SetText(report);
                 Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
                 await new Windows.UI.Popups.MessageDialog(Loc.T("Settings_ReportCopied"), Loc.T("Settings_ReportCopiedTitle")).ShowAsync();
             }
             catch (Exception ex)
             {
-                VoiceDiagnostics.Log("Отчёт", ex);
+                VoiceDiagnostics.Log("Отчёт (буфер)", ex);
             }
         }
 

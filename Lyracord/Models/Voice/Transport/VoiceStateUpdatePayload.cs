@@ -1,6 +1,6 @@
 ﻿using Newtonsoft.Json;
 
-namespace Unicord.Universal.Voice.Transport
+namespace Lyracord.Voice.Transport
 {
     internal sealed class VoiceStateUpdatePayload
     {
@@ -21,5 +21,8 @@ namespace Unicord.Universal.Voice.Transport
 
         [JsonProperty("self_mute", NullValueHandling = NullValueHandling.Ignore)]
         public bool? Muted { get; set; }
+
+        [JsonProperty("self_video", NullValueHandling = NullValueHandling.Ignore)]
+        public bool? SelfVideo { get; set; }
     }
 }

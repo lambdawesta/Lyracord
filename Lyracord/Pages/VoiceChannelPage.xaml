@@ -11,10 +11,13 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition x:Name="VideoStageRow" Height="Auto"/>
+            <RowDefinition x:Name="TilesRow" Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- toolbar: on phones the sidebar and its voice panel are hidden behind this page -->
+        <!-- header toolbar: channel title + participant count have room on narrow phones -->
         <Grid Padding="4,6,8,6">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -32,25 +35,79 @@
                 </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal">
-                <Button x:Name="AudioRouteButton" Click="AudioRoute_Click" Background="Transparent" Foreground="White" Padding="10,8" Margin="2,0" Visibility="Collapsed">
-                    <FontIcon x:Name="AudioRouteIcon" FontFamily="Segoe MDL2 Assets" Glyph="&#xE767;" FontSize="16"/>
-                </Button>
-                <ToggleButton x:Name="MuteToggle" Click="Mute_Click" Foreground="White" Padding="10,8" Margin="2,0">
-                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xEC54;" FontSize="16"/>
-                </ToggleButton>
-                <ToggleButton x:Name="DeafenToggle" Click="Deafen_Click" Foreground="White" Padding="10,8" Margin="2,0">
-                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE74F;" FontSize="16"/>
-                </ToggleButton>
                 <Button x:Name="VoiceSettingsButton" Click="Settings_Click" Background="Transparent" Foreground="White" Padding="10,8" Margin="2,0">
                     <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE713;" FontSize="16"/>
                 </Button>
-                <Button x:Name="DisconnectButton" Click="Disconnect_Click" Background="#FFED4245" Foreground="White" Padding="10,8" Margin="2,0">
+                <Button x:Name="DisconnectButton" Click="Disconnect_Click" Background="#FFED4245" Foreground="White" Padding="10,8" Margin="2,0,0,0">
                     <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE778;" FontSize="16"/>
                 </Button>
             </StackPanel>
         </Grid>
 
-        <GridView x:Name="TilesView" Grid.Row="1" SelectionMode="None" IsItemClickEnabled="True" ItemClick="TilesView_ItemClick"
+        <!-- Active Go Live screen-share Metro banner -->
+        <Border x:Name="ScreenShareBanner" Grid.Row="1" Background="#FF141416" BorderBrush="#FFED4245" BorderThickness="0,1,0,1"
+                Padding="12,8" Visibility="Collapsed">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="#FFED4245" Padding="6,2" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock x:Name="ScreenShareLiveBadgeText" Foreground="White" FontSize="11" FontWeight="Bold" CharacterSpacing="60"/>
+                </Border>
+                <TextBlock x:Name="ScreenShareBannerText" Grid.Column="1" Foreground="White" FontSize="14"
+                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <Button x:Name="ScreenShareRotateButton" Grid.Column="2" Click="ScreenShareRotate_Click"
+                        Background="#FF2B2D31" Foreground="White" Padding="10,6" Margin="0,0,6,0"
+                        VerticalAlignment="Center">
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE7AD;" FontSize="15"/>
+                </Button>
+                <Button x:Name="ScreenShareAudioButton" Grid.Column="3" Click="ScreenShareAudio_Click"
+                        Background="#FF2B2D31" Foreground="White" Padding="10,6" Margin="0,0,6,0"
+                        VerticalAlignment="Center" Visibility="Collapsed">
+                    <FontIcon x:Name="ScreenShareAudioIcon" FontFamily="Segoe MDL2 Assets" Glyph="&#xE767;" FontSize="15"/>
+                </Button>
+                <Button x:Name="StopScreenShareButton" Grid.Column="4" Click="StopScreenShare_Click"
+                        Background="#FF2B2D31" Foreground="White" Padding="12,6" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+
+        <!-- Metro video call stage (strictly square edges for 1703/1709 W10M compat) -->
+        <Grid x:Name="VideoStage" Grid.Row="2" Background="Black" BorderBrush="#FF2B2D31" BorderThickness="0,1,0,1"
+              Height="260" Visibility="Collapsed">
+            <MediaPlayerElement x:Name="RemoteVideoElement" Stretch="Uniform" AreTransportControlsEnabled="False" IsHitTestVisible="False"/>
+
+            <StackPanel x:Name="RemoteVideoConnectingPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+                <ProgressRing IsActive="True" Width="32" Height="32" Foreground="{ThemeResource SystemControlHighlightAccentBrush}" Margin="0,0,0,10"/>
+                <TextBlock x:Name="RemoteVideoConnectingText" Foreground="#FFB9BBBE" FontSize="13" HorizontalAlignment="Center"/>
+            </StackPanel>
+
+            <Border x:Name="RemoteVideoNameChip" Background="#B8000000" Padding="8,4" Margin="10"
+                    HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="Collapsed">
+                <TextBlock x:Name="RemoteVideoNameText" Foreground="White" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="200"/>
+            </Border>
+
+            <Button x:Name="VideoFullscreenButton" Click="VideoFullscreen_Click" Background="#B8000000" Foreground="White"
+                    Padding="10,8" Margin="8" HorizontalAlignment="Right" VerticalAlignment="Top">
+                <FontIcon x:Name="VideoFullscreenIcon" FontFamily="Segoe MDL2 Assets" Glyph="&#xE740;" FontSize="15"/>
+            </Button>
+
+            <Grid x:Name="LocalPreviewContainer" Visibility="Collapsed"
+                  BorderBrush="{ThemeResource SystemControlHighlightAccentBrush}" BorderThickness="2" Background="#FF111111"
+                  HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="108" Height="144" Margin="0,0,8,8"
+                  Tapped="LocalPreviewContainer_Tapped">
+                <CaptureElement x:Name="LocalPreviewElement" Stretch="UniformToFill" RenderTransformOrigin="0.5,0.5">
+                    <CaptureElement.RenderTransform>
+                        <ScaleTransform x:Name="LocalPreviewMirror" ScaleX="1"/>
+                    </CaptureElement.RenderTransform>
+                </CaptureElement>
+            </Grid>
+        </Grid>
+
+        <GridView x:Name="TilesView" Grid.Row="3" SelectionMode="None" IsItemClickEnabled="True" ItemClick="TilesView_ItemClick"
                   Padding="12,0,12,12" SizeChanged="TilesView_SizeChanged">
             <GridView.ItemContainerStyle>
                 <Style TargetType="GridViewItem">
@@ -68,7 +125,10 @@
             <GridView.ItemTemplate>
                 <DataTemplate x:DataType="voice:VoiceTile">
                     <!-- Metro: square tiles. Never Grid/Control.CornerRadius here: 1809+, phones run 1709 -->
-                    <Border Background="{x:Bind Background}">
+                    <Border Background="{x:Bind Background}"
+                            IsHoldingEnabled="True"
+                            Holding="Tile_Holding"
+                            RightTapped="Tile_RightTapped">
                     <Grid>
                         <!-- person: avatar in the middle -->
                         <Grid Visibility="{x:Bind PersonVisibility}" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -120,6 +180,7 @@
                                                    TextWrapping="NoWrap"/>
                                     </StackPanel>
                                 </Border>
+                                <FontIcon Visibility="{x:Bind Member.VideoVisibility, Mode=OneWay}" FontFamily="Segoe MDL2 Assets" Glyph="&#xE714;" FontSize="12" Foreground="{ThemeResource SystemControlHighlightAccentBrush}" Margin="6,0,0,0"/>
                                 <FontIcon Visibility="{x:Bind Member.MutedVisibility}" FontFamily="Segoe MDL2 Assets" Glyph="&#xEC54;" FontSize="12" Foreground="White" Margin="6,0,0,0"/>
                                 <FontIcon Visibility="{x:Bind Member.DeafenedVisibility}" FontFamily="Segoe MDL2 Assets" Glyph="&#xE74F;" FontSize="12" Foreground="White" Margin="6,0,0,0"/>
                             </StackPanel>
@@ -133,5 +194,71 @@
                 </DataTemplate>
             </GridView.ItemTemplate>
         </GridView>
+
+        <!-- Metro bottom call controls bar -->
+        <Border Grid.Row="4" Background="#FF0A0A0A" BorderBrush="#FF2B2D31" BorderThickness="0,1,0,0" Padding="6,6">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button x:Name="AudioRouteButton" Click="AudioRoute_Click" Background="Transparent" Foreground="White" Padding="12,10" Margin="3,0" Visibility="Collapsed">
+                    <FontIcon x:Name="AudioRouteIcon" FontFamily="Segoe MDL2 Assets" Glyph="&#xE767;" FontSize="18"/>
+                </Button>
+                <Button x:Name="FlipCameraButton" Click="FlipCamera_Click" Background="Transparent" Foreground="White" Padding="12,10" Margin="3,0" Visibility="Collapsed">
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE89E;" FontSize="18"/>
+                </Button>
+                <ToggleButton x:Name="CameraToggle" Click="Camera_Click" Foreground="White" Padding="12,10" Margin="3,0">
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE714;" FontSize="18"/>
+                </ToggleButton>
+                <ToggleButton x:Name="ScreenShareToggle" Click="ScreenShare_Click" Holding="ScreenShare_Holding" RightTapped="ScreenShare_RightTapped" Foreground="White" Padding="12,10" Margin="3,0">
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE7F4;" FontSize="18"/>
+                </ToggleButton>
+                <ToggleButton x:Name="MuteToggle" Click="Mute_Click" Foreground="White" Padding="12,10" Margin="3,0">
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xEC54;" FontSize="18"/>
+                </ToggleButton>
+                <ToggleButton x:Name="DeafenToggle" Click="Deafen_Click" Foreground="White" Padding="12,10" Margin="3,0">
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE74F;" FontSize="18"/>
+                </ToggleButton>
+            </StackPanel>
+        </Border>
+
+        <!-- Per-participant volume overlay on long press / right click -->
+        <Grid x:Name="UserVolumeOverlay" Grid.RowSpan="5" Visibility="Collapsed">
+            <Border Background="#AA000000" Tapped="UserVolumeBackdrop_Tapped"/>
+            <Border VerticalAlignment="Bottom" Background="#FF111111"
+                    BorderBrush="{ThemeResource SystemControlHighlightAccentBrush}" BorderThickness="0,2,0,0"
+                    Padding="16,14,16,18">
+                <StackPanel>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="UserVolumeLabelText" Foreground="#FF9A9A9A" FontSize="12"/>
+                            <TextBlock x:Name="UserVolumeNameText" Foreground="White" FontSize="18" FontWeight="SemiLight" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                        <TextBlock x:Name="UserVolumePercentText" Grid.Column="1"
+                                   Foreground="{ThemeResource SystemControlHighlightAccentBrush}"
+                                   FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0"/>
+                        <Button x:Name="UserVolumeCloseButton" Grid.Column="2" Click="UserVolumeClose_Click"
+                                Background="Transparent" Foreground="White" Padding="10,8" VerticalAlignment="Center">
+                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE711;" FontSize="15"/>
+                        </Button>
+                    </Grid>
+                    <Slider x:Name="UserVolumeSlider" Minimum="0" Maximum="200" StepFrequency="5" SnapsTo="StepValues"
+                            ValueChanged="UserVolumeSlider_ValueChanged" Margin="0,2,0,10"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="UserVolumeMuteButton" Click="UserVolumeMute_Click" Background="#FF2B2D31" Foreground="White"
+                                HorizontalAlignment="Stretch" Padding="12,10"/>
+                        <Button x:Name="UserVolumeResetButton" Grid.Column="2" Click="UserVolumeReset_Click" Background="#FF2B2D31" Foreground="White"
+                                HorizontalAlignment="Stretch" Padding="12,10"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </Page>

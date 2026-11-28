@@ -51,13 +51,19 @@
             const params = new URLSearchParams(window.location.search);
             const sitekey = params.get("siteKey");
             const theme = params.get("theme");
+            const rqdata = params.get("rqdata");
 
-            const widget = hcaptcha.render('captcha', {
+            const renderOpts = {
                 theme,
                 sitekey,
                 callback: gotToken,
-            })
-            const response = hcaptcha.execute(widget, { async: true });
+            };
+            if (rqdata) {
+                renderOpts.rqdata = rqdata;
+            }
+
+            const widget = hcaptcha.render('captcha', renderOpts);
+            const response = hcaptcha.execute(widget, rqdata ? { async: true, rqdata } : { async: true });
         }
     </script>
     <div id="captcha" class="h-captcha"></div>

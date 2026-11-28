@@ -82,7 +82,8 @@ namespace DSharpPlus.Net
 
             var httphandler = new HttpClientHandler
             {
-                UseCookies = false,
+                UseCookies = true,
+                CookieContainer = Utilities.SharedCookies,
                 AutomaticDecompression = DecompressionMethods.Deflate | DecompressionMethods.GZip,
                 UseProxy = proxy != null,
                 Proxy = proxy
@@ -94,8 +95,7 @@ namespace DSharpPlus.Net
                 Timeout = timeout
             };
 
-            this.HttpClient.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", Utilities.GetUserAgent());
-            this.HttpClient.DefaultRequestHeaders.TryAddWithoutValidation("X-Super-Properties", Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(new ClientProperties()))));
+            Utilities.ApplyBrowserHeaders(this.HttpClient.DefaultRequestHeaders, "https://discord.com/channels/@me");
 
             this.RoutesToHashes = new ConcurrentDictionary<string, string>();
             this.HashesToBuckets = new ConcurrentDictionary<string, RateLimitBucket>();
@@ -507,6 +507,8 @@ namespace DSharpPlus.Net
                     request.Headers["X-Captcha-Key"] = captchaResponse.Solution;
                     if (!string.IsNullOrEmpty(captchaRequest.RequestToken))
                         request.Headers["X-Captcha-Rqtoken"] = captchaRequest.RequestToken;
+                    if (!string.IsNullOrEmpty(captchaRequest.SessionId))
+                        request.Headers["X-Captcha-Session-Id"] = captchaRequest.SessionId;
 
                     return true;
                 }

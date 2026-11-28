@@ -18,72 +18,135 @@ namespace DSharpPlus.Net.Serialization
         /// <summary>Switch to compare against the general serializer (tests).</summary>
         internal static bool Enabled = true;
 
-        // ------------------------------------------------------------------ channels (from the JObject the channel converter already loads)
+        // ------------------------------------------------------------------ channels (streamed straight from the reader)
 
         /// <summary>Channel types read here: plain guild channels. Forums, threads and DMs keep the general path.</summary>
         internal static bool HandlesChannelType(ChannelType type)
             => type is ChannelType.Text or ChannelType.Voice or ChannelType.Category or ChannelType.Announcement
                 or ChannelType.Store or ChannelType.Stage or ChannelType.Directory;
 
-        internal static DiscordChannel ReadChannel(JObject job)
+        /// <summary>
+        /// Reads a channel object from the reader (positioned on its StartObject). Building a JObject for each channel
+        /// was ~90% of the channel time, and channels are half of READY, so plain guild channels are read straight
+        /// from the reader. Until the "type" property shows a plain guild channel, properties are also kept as
+        /// tokens: when the channel turns out to be a forum, thread or DM, <paramref name="full"/> is the complete
+        /// object for the general serializer, and the returned channel is to be discarded.
+        /// </summary>
+        internal static DiscordChannel ReadChannel(JsonReader reader, out JObject full)
         {
+            full = null;
             var channel = new DiscordChannel();
-            foreach (var property in job.Properties())
+            var collected = new JObject();
+            var collecting = true;
+            while (reader.Read() && reader.TokenType == JsonToken.PropertyName)
             {
-                var value = property.Value;
-                switch (property.Name)
+                var name = (string)reader.Value;
+                if (!reader.Read())
+                    break;
+
+                if (collecting)
                 {
-                    case "id": if (Snowflake(value) is ulong id) channel.Id = id; break;
-                    case "guild_id": if (!IsNull(value)) channel.GuildId = Snowflake(value); break;
-                    case "parent_id": channel.ParentId = Snowflake(value); break; // NullValueHandling.Include
-                    case "name": if (!IsNull(value)) channel.Name = (string)value; break;
-                    case "type": if (!IsNull(value)) channel.Type = (ChannelType)Int(value); break;
-                    case "position": if (!IsNull(value)) channel.Position = Int(value); break;
-                    case "permission_overwrites":
-                        if (value is JArray overwrites)
+                    // a repeated key replaces the earlier one, as JObject.Load does
+                    if (reader.TokenType is JsonToken.StartObject or JsonToken.StartArray)
+                    {
+                        var token = JToken.Load(reader);
+                        collected[name] = token;
+                        using (var tokenReader = token.CreateReader())
                         {
-                            var list = new List<DiscordOverwrite>(overwrites.Count);
-                            foreach (var item in overwrites)
-                            {
-                                if (item is JObject overwrite)
-                                    list.Add(ReadOverwrite(overwrite));
-                            }
-                            channel._permissionOverwrites = list;
+                            tokenReader.Read();
+                            ApplyChannelProperty(channel, name, tokenReader);
                         }
-                        break;
-                    case "topic": if (!IsNull(value)) channel.Topic = (string)value; break;
-                    case "last_message_id": if (!IsNull(value)) channel.LastMessageId = Snowflake(value); break;
-                    case "bitrate": if (!IsNull(value)) channel.Bitrate = Int(value); break;
-                    case "user_limit": if (!IsNull(value)) channel.UserLimit = Int(value); break;
-                    case "rate_limit_per_user": channel.PerUserRateLimit = IsNull(value) ? (int?)null : Int(value); break;
-                    case "video_quality_mode": if (!IsNull(value)) channel.QualityMode = (VideoQualityMode)Int(value); break;
-                    case "last_pin_timestamp": if (!IsNull(value)) channel.LastPinTimestamp = Timestamp(value); break;
-                    case "nsfw": channel.IsNSFW = !IsNull(value) && (bool)value; break;
-                    case "rtc_region": if (!IsNull(value)) channel.RtcRegionId = (string)value; break;
-                    case "permissions": channel.UserPermissions = IsNull(value) ? Permissions.None : PermissionsOf(value); break;
+                    }
+                    else
+                    {
+                        // primitives: the value straight from the reader (JValue infers the same token type)
+                        collected[name] = reader.TokenType is JsonToken.Null or JsonToken.Undefined
+                            ? JValue.CreateNull()
+                            : new JValue(reader.Value);
+                        ApplyChannelProperty(channel, name, reader);
+                    }
+                    if (name == "type" && HandlesChannelType(channel.Type) && collected[name].Type != JTokenType.Null)
+                        collecting = false;
+                }
+                else
+                {
+                    ApplyChannelProperty(channel, name, reader);
                 }
             }
+
+            if (!HandlesChannelType(channel.Type))
+                full = collected;
             return channel;
         }
 
-        private static DiscordOverwrite ReadOverwrite(JObject job)
+        private static void ApplyChannelProperty(DiscordChannel channel, string name, JsonReader reader)
+        {
+            // a null clears the field: with a repeated key the last value wins, as it did through the JObject
+            var isNull = reader.TokenType is JsonToken.Null or JsonToken.Undefined;
+            switch (name)
+            {
+                case "id": if (!isNull) channel.Id = ReaderSnowflake(reader); break;
+                case "guild_id": channel.GuildId = isNull ? (ulong?)null : ReaderSnowflake(reader); break;
+                case "parent_id": channel.ParentId = isNull ? (ulong?)null : ReaderSnowflake(reader); break; // NullValueHandling.Include
+                case "name": channel.Name = isNull ? null : ReaderString(reader); break;
+                case "type": if (!isNull) channel.Type = (ChannelType)ReaderInt(reader); break;
+                case "position": if (!isNull) channel.Position = ReaderInt(reader); break;
+                case "permission_overwrites":
+                    if (reader.TokenType == JsonToken.StartArray)
+                    {
+                        var list = new List<DiscordOverwrite>();
+                        while (reader.Read() && reader.TokenType != JsonToken.EndArray)
+                        {
+                            if (reader.TokenType == JsonToken.StartObject)
+                                list.Add(ReadOverwrite(reader));
+                            else
+                                reader.Skip();
+                        }
+                        channel._permissionOverwrites = list;
+                    }
+                    else
+                    {
+                        reader.Skip();
+                    }
+                    break;
+                case "topic": channel.Topic = isNull ? null : ReaderString(reader); break;
+                case "last_message_id": channel.LastMessageId = isNull ? (ulong?)null : ReaderSnowflake(reader); break;
+                case "bitrate": channel.Bitrate = isNull ? (int?)null : ReaderInt(reader); break;
+                case "user_limit": channel.UserLimit = isNull ? (int?)null : ReaderInt(reader); break;
+                case "rate_limit_per_user": channel.PerUserRateLimit = isNull ? (int?)null : ReaderInt(reader); break;
+                case "video_quality_mode": channel.QualityMode = isNull ? (VideoQualityMode?)null : (VideoQualityMode)ReaderInt(reader); break;
+                case "last_pin_timestamp": channel.LastPinTimestamp = isNull ? null : ReaderTimestamp(reader); break;
+                case "nsfw": channel.IsNSFW = !isNull && Convert.ToBoolean(reader.Value, CultureInfo.InvariantCulture); break;
+                case "rtc_region": channel.RtcRegionId = isNull ? null : ReaderString(reader); break;
+                case "permissions": channel.UserPermissions = isNull ? Permissions.None : ReaderPermissions(reader); break;
+                default:
+                    reader.Skip();
+                    break;
+            }
+        }
+
+        private static DiscordOverwrite ReadOverwrite(JsonReader reader)
         {
             var overwrite = new DiscordOverwrite();
-            foreach (var property in job.Properties())
+            while (reader.Read() && reader.TokenType == JsonToken.PropertyName)
             {
-                var value = property.Value;
-                switch (property.Name)
+                var name = (string)reader.Value;
+                if (!reader.Read())
+                    break;
+                var isNull = reader.TokenType is JsonToken.Null or JsonToken.Undefined;
+                switch (name)
                 {
-                    case "id": if (Snowflake(value) is ulong id) overwrite.Id = id; break;
+                    case "id": if (!isNull) overwrite.Id = ReaderSnowflake(reader); break;
                     case "type":
-                        if (IsNull(value)) break;
-                        if (value.Type == JTokenType.String)
-                            overwrite.Type = string.Equals((string)value, "member", StringComparison.OrdinalIgnoreCase) ? OverwriteType.Member : OverwriteType.Role;
+                        if (isNull) break;
+                        if (reader.TokenType == JsonToken.String)
+                            overwrite.Type = string.Equals((string)reader.Value, "member", StringComparison.OrdinalIgnoreCase) ? OverwriteType.Member : OverwriteType.Role;
                         else
-                            overwrite.Type = (OverwriteType)Int(value);
+                            overwrite.Type = (OverwriteType)ReaderInt(reader);
                         break;
-                    case "allow": if (!IsNull(value)) overwrite.Allowed = PermissionsOf(value); break;
-                    case "deny": if (!IsNull(value)) overwrite.Denied = PermissionsOf(value); break;
+                    case "allow": if (!isNull) overwrite.Allowed = ReaderPermissions(reader); break;
+                    case "deny": if (!isNull) overwrite.Denied = ReaderPermissions(reader); break;
+                    default: reader.Skip(); break;
                 }
             }
             return overwrite;
@@ -130,18 +193,6 @@ namespace DSharpPlus.Net.Serialization
 
         // ------------------------------------------------------------------ values
 
-        private static bool IsNull(JToken token)
-            => token == null || token.Type == JTokenType.Null || token.Type == JTokenType.Undefined;
-
-        private static ulong? Snowflake(JToken token)
-        {
-            if (IsNull(token))
-                return null;
-            if (token.Type == JTokenType.Integer)
-                return unchecked((ulong)(long)token);
-            return ulong.TryParse((string)token, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : (ulong?)null;
-        }
-
         private static ulong ReaderSnowflake(JsonReader reader)
         {
             if (reader.TokenType == JsonToken.Integer)
@@ -149,25 +200,24 @@ namespace DSharpPlus.Net.Serialization
             return ulong.TryParse(Convert.ToString(reader.Value, CultureInfo.InvariantCulture), NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : 0;
         }
 
-        private static int Int(JToken token)
-            => token.Type == JTokenType.String
-                ? int.Parse((string)token, NumberStyles.Integer, CultureInfo.InvariantCulture)
-                : (int)token;
+        private static string ReaderString(JsonReader reader)
+            => Convert.ToString(reader.Value, CultureInfo.InvariantCulture);
 
-        private static Permissions PermissionsOf(JToken token)
-            => token.Type == JTokenType.String
-                ? DiscordPermissionsJsonConverter.Parse((string)token)
-                : (Permissions)unchecked((ulong)(long)token);
+        private static int ReaderInt(JsonReader reader)
+            => reader.TokenType == JsonToken.String
+                ? int.Parse((string)reader.Value, NumberStyles.Integer, CultureInfo.InvariantCulture)
+                : Convert.ToInt32(reader.Value, CultureInfo.InvariantCulture);
 
-        private static DateTimeOffset? Timestamp(JToken token)
+        private static Permissions ReaderPermissions(JsonReader reader)
+            => reader.TokenType == JsonToken.String
+                ? DiscordPermissionsJsonConverter.Parse((string)reader.Value)
+                : (Permissions)unchecked((ulong)Convert.ToInt64(reader.Value, CultureInfo.InvariantCulture));
+
+        private static DateTimeOffset? ReaderTimestamp(JsonReader reader)
         {
-            if (token.Type == JTokenType.Date)
-            {
-                var value = ((JValue)token).Value;
-                if (value is DateTimeOffset offset) return offset;
-                if (value is DateTime date) return new DateTimeOffset(date);
-            }
-            return DateTimeOffset.TryParse((string)token, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) ? parsed : (DateTimeOffset?)null;
+            if (reader.Value is DateTimeOffset offset) return offset;
+            if (reader.Value is DateTime date) return new DateTimeOffset(date);
+            return DateTimeOffset.TryParse(Convert.ToString(reader.Value, CultureInfo.InvariantCulture), CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) ? parsed : (DateTimeOffset?)null;
         }
     }
 

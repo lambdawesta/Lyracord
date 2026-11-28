@@ -163,7 +163,9 @@ namespace DSharpPlus
                         dat.Remove("members");
                         dat.Remove("presences");
 
-                        await this.OnGuildCreateEventAsync(dat.ToDiscordObject<DiscordGuild>(), rawMembers, rawPresences.ToDiscordObject<IEnumerable<DiscordPresence>>()).ConfigureAwait(false);
+                        var createdGuild = dat.ToDiscordObject<DiscordGuild>();
+                        createdGuild.ApplyGatewayProperties(); // CLIENT_STATE_V2 sends the guild's own fields separately
+                        await this.OnGuildCreateEventAsync(createdGuild, rawMembers, rawPresences.ToDiscordObject<IEnumerable<DiscordPresence>>()).ConfigureAwait(false);
                         break;
 
                     case "guild_update":
@@ -678,6 +680,11 @@ namespace DSharpPlus
 
                 this._privateChannels[channel.Id] = channel;
             }
+
+            // CLIENT_STATE_V2: fill "partial" guilds from the guild cache before anything else is touched; on a cache
+            // miss the session is restarted for a full READY and this one is dropped
+            if (!this.PrepareReadyGuilds(ready))
+                return;
 
             this._guilds.Clear();
 

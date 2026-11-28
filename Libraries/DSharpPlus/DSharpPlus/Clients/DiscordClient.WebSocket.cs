@@ -147,6 +147,9 @@ namespace DSharpPlus
             if (this.Configuration.GatewayCompressionLevel == GatewayCompressionLevel.Stream)
                 gwuri.AddParameter("compress", "zlib-stream");
 
+            this._webSocketClient.AddDefaultHeader("Origin", "https://discord.com");
+            this._webSocketClient.AddDefaultHeader("User-Agent", Utilities.GetUserAgent());
+
             await this._webSocketClient.ConnectAsync(gwuri.Build()).ConfigureAwait(false);
 
             Task SocketOnConnect(IWebSocketClient sender, SocketEventArgs e)
@@ -186,7 +189,15 @@ namespace DSharpPlus
                     await this.HandleSocketMessageAsync(msg).ConfigureAwait(false);
                     this.ReportMessage(Ms(started));
                     if (this._rxEvent == "READY" && msg is MemoryStream readyBytes)
-                        this.AnalyzeReadyLater(readyBytes.ToArray());
+                    {
+                        this._rxReadyBytes = this._rxBytes;
+                        if (!this._readyGuildCacheRejected)
+                        {
+                            var readyCopy = readyBytes.ToArray();
+                            this.AnalyzeReadyLater(readyCopy);
+                            this.UpdateGuildCacheLater(readyCopy);
+                        }
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -570,12 +581,17 @@ namespace DSharpPlus
 
         internal async Task SendIdentifyAsync(StatusUpdate status)
         {
+            // guild cache: CLIENT_STATE_V2 with the cached guild versions (null when the cache is off)
+            var clientState = this.BuildGuildCacheClientState();
             var identify = new GatewayIdentify
             {
                 Token = Utilities.GetFormattedToken(this),
                 Compress = false,
                 Presence = status,
-                Capabilities = ClientCapability.LazyUserNotes | ClientCapability.AuthTokenRefresh | ClientCapability.DedupeUserObjects /* | ClientCapability.DebounceMessageReactions*/,
+                Capabilities = clientState != null
+                    ? IdentifyCapabilities | ClientCapability.ClientStateV2 | ClientCapability.VersionedReadStates | ClientCapability.VersionedUserGuildSettings
+                    : IdentifyCapabilities,
+                ClientState = clientState,
             };
             var payload = new GatewayPayload
             {

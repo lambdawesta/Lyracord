@@ -25,6 +25,23 @@ namespace Unicord.Universal.Services
         /// <summary>LocalSettings key: official client build number to present as (0 or missing = built-in default).</summary>
         public const string ClientBuildSetting = "ClientBuildNumber";
 
+        public const string GuildCacheSetting = "GuildCache";
+
+        /// <summary>Guild cache on (default): READY carries only what changed since the cached servers.</summary>
+        public static bool GuildCacheEnabled
+        {
+            get => App.LocalSettings.Read(GuildCacheSetting, true);
+            set
+            {
+                App.LocalSettings.Save(GuildCacheSetting, value);
+                if (!value)
+                {
+                    DiscordClient.ClearGuildCache();
+                    DiscordClient.GuildCacheDirectory = null;
+                }
+            }
+        }
+
         private static DiscordClient _discord;
         private static ILogger<DiscordManager> _logger
             = Logger.GetLogger<DiscordManager>();
@@ -164,6 +181,10 @@ namespace Unicord.Universal.Services
                     var build = App.LocalSettings.Read(ClientBuildSetting, 0);
                     DiscordClient.ClientBuildNumber = build > 0 ? build : DiscordClient.DefaultClientBuildNumber;
 
+                    // guild cache (CLIENT_STATE_V2): unchanged servers come "partial" in READY and are filled from disk
+                    DiscordClient.GuildCacheDirectory = GuildCacheEnabled
+                        ? System.IO.Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "guildcache")
+                        : null;
                     _discord = new DiscordClient(new DiscordConfiguration()
                     {
                         Token = token,

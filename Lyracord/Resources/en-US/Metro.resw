@@ -508,7 +508,28 @@
     <value>report</value>
   </data>
   <data name="Settings_Report_Desc" xml:space="preserve">
-    <value>copy a report for the developer to the clipboard</value>
+    <value>save as .txt or copy to clipboard</value>
+  </data>
+  <data name="Settings_GuildCache" xml:space="preserve">
+    <value>server cache</value>
+  </data>
+  <data name="Settings_GuildCacheOn" xml:space="preserve">
+    <value>on: servers are kept on the phone, at sign-in Discord sends only what changed (about 5× less data)</value>
+  </data>
+  <data name="Settings_GuildCacheOff" xml:space="preserve">
+    <value>off: every sign-in downloads all servers in full</value>
+  </data>
+  <data name="Settings_CacheProbe" xml:space="preserve">
+    <value>probe: read state versions</value>
+  </data>
+  <data name="Settings_CacheProbe_Desc" xml:space="preserve">
+    <value>check what Discord sends for read state and server notification settings when the app tells it their versions (research, changes nothing)</value>
+  </data>
+  <data name="Settings_CacheProbe_Running" xml:space="preserve">
+    <value>Connecting two separate short sessions to Discord… usually 5–10 s.</value>
+  </data>
+  <data name="Settings_CacheProbe_Copy" xml:space="preserve">
+    <value>copy</value>
   </data>
   <data name="Settings_Build" xml:space="preserve">
     <value>client build</value>
@@ -618,6 +639,33 @@
   <data name="Voice_Disconnect" xml:space="preserve">
     <value>Disconnect</value>
   </data>
+  <data name="CallToast_Title" xml:space="preserve">
+    <value>Lyracord · {0}</value>
+  </data>
+  <data name="CallToast_State" xml:space="preserve">
+    <value>Microphone: {0} · Sound: {1}</value>
+  </data>
+  <data name="CallToast_On" xml:space="preserve">
+    <value>on</value>
+  </data>
+  <data name="CallToast_Off" xml:space="preserve">
+    <value>off</value>
+  </data>
+  <data name="CallToast_MicOff" xml:space="preserve">
+    <value>Mute mic</value>
+  </data>
+  <data name="CallToast_MicOn" xml:space="preserve">
+    <value>Unmute mic</value>
+  </data>
+  <data name="CallToast_SoundOff" xml:space="preserve">
+    <value>Deafen</value>
+  </data>
+  <data name="CallToast_SoundOn" xml:space="preserve">
+    <value>Undeafen</value>
+  </data>
+  <data name="CallToast_Leave" xml:space="preserve">
+    <value>Leave</value>
+  </data>
   <data name="Voice_AudioSpeaker" xml:space="preserve">
     <value>Speakerphone</value>
   </data>
@@ -641,6 +689,18 @@
   </data>
   <data name="Captcha_Unsupported" xml:space="preserve">
     <value>Discord asked to solve a captcha, but it cannot be shown on this device. Do this action in a browser or the official Discord app, then try again here.</value>
+  </data>
+  <data name="Captcha_Title" xml:space="preserve">
+    <value>Confirm you are human</value>
+  </data>
+  <data name="Captcha_Hint" xml:space="preserve">
+    <value>The check runs automatically (wait ~5 s). If a drag puzzle appears, tap ⋮ → text challenge or ↻; the window closes on its own.</value>
+  </data>
+  <data name="Captcha_Reopen" xml:space="preserve">
+    <value>The task was closed. Tap the hCaptcha checkbox above to open it again.</value>
+  </data>
+  <data name="Captcha_LoadFailed" xml:space="preserve">
+    <value>hCaptcha could not load in the built-in browser ({0}). Cancel and use another sign-in method.</value>
   </data>
   <data name="VoiceCallMode.Title" xml:space="preserve">
     <value>Call mode (phone)</value>
@@ -877,7 +937,14 @@
     <value>remove</value>
   </data>
   <data name="About_Changes" xml:space="preserve">
-    <value># 1.18.16
+    <value># 2.0.0
+two-way DAVE E2EE H.264 video calls: caller video stage, front/rear camera streaming, picture-in-picture preview, fullscreen view, per-user volume (0%–200%), and the Lyracord.Voice native engine
+full Go Live screen sharing: broadcast across other apps and in the background via Adreno GPU downscaling + DXGI Desktop Duplication, with auto-rotation and quality presets
+Go Live system audio via WASAPI Loopback with WebRTC AEC3 removing call voices from stream audio
+Action Center call controls: microphone, sound, and leave buttons on top of any app without opening Lyracord
+native QR code and email/password + 2FA sign-in with built-in hCaptcha on Windows 10 Mobile, Metro Account settings redesign, and clean sign-out/sign-in without restarting
+binary CLIENT_STATE_V2 server cache, versioned read states and server notification settings (cutting READY from ~4 MB to ~485 KB), streaming channel parsing, and fast background badge updates
+# 1.18.16
 instant Metro search across servers, direct messages, and friends in both the Start and Friends hubs
 add friend by username, join servers via invite link (discord.gg/...), accept/decline requests directly in the Pending tab, and manage friendship right from any profile card
 fixed crashes in both server text channels and direct messages (ArgumentException on null icon/badge URLs)
@@ -951,5 +1018,376 @@ Windows Phone animations: pages fly in as a turnstile, tiles and lists as a feat
 # 1.15.x
 faster start: fast parsing of channels, roles and permissions, no extra requests before connecting
 avatars cached on the phone, full-screen stream in landscape</value>
+  </data>
+  <data name="Voice_Camera" xml:space="preserve">
+    <value>Camera</value>
+  </data>
+  <data name="Voice_SwitchCamera" xml:space="preserve">
+    <value>Switch camera</value>
+  </data>
+  <data name="Voice_VideoFullscreen" xml:space="preserve">
+    <value>Fullscreen</value>
+  </data>
+  <data name="Voice_CameraError" xml:space="preserve">
+    <value>Couldn't start camera: {0}</value>
+  </data>
+  <data name="Voice_VideoConnecting" xml:space="preserve">
+    <value>Connecting video…</value>
+  </data>
+  <data name="Voice_VideoUnsupportedPc" xml:space="preserve">
+    <value>Sending camera video is currently supported only in the in-app voice engine (Windows 10 Mobile).</value>
+  </data>
+  <data name="Voice_UserVolume" xml:space="preserve">
+    <value>participant volume</value>
+  </data>
+  <data name="Voice_UserVolumeMute" xml:space="preserve">
+    <value>Mute (0%)</value>
+  </data>
+  <data name="Voice_UserVolumeReset" xml:space="preserve">
+    <value>Reset (100%)</value>
+  </data>
+  <data name="Voice_ScreenShare" xml:space="preserve">
+    <value>Share screen</value>
+  </data>
+  <data name="Voice_ScreenShareLive" xml:space="preserve">
+    <value>LIVE</value>
+  </data>
+  <data name="Voice_ScreenShareActive" xml:space="preserve">
+    <value>Screen sharing live</value>
+  </data>
+  <data name="Voice_ScreenShareStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Voice_ScreenShareError" xml:space="preserve">
+    <value>Couldn't start screen sharing: {0}</value>
+  </data>
+  <data name="Voice_ScreenShareAudioMute" xml:space="preserve">
+    <value>Mute stream audio</value>
+  </data>
+  <data name="Voice_ScreenShareAudioUnmute" xml:space="preserve">
+    <value>Unmute stream audio</value>
+  </data>
+  <data name="Settings_ReportSaved" xml:space="preserve">
+    <value>Report saved to {0}.
+
+Path: {1}</value>
+  </data>
+  <data name="VoiceSaveReport.Content" xml:space="preserve">
+    <value>Save report (.txt)</value>
+  </data>
+  <data name="VoiceDiag_Saved" xml:space="preserve">
+    <value>Report saved: {0}</value>
+  </data>
+  <data name="VoiceDiag_SaveCancelled" xml:space="preserve">
+    <value>Saving report cancelled.</value>
+  </data>
+  <data name="ScreenShareSettingsHeader.Text" xml:space="preserve">
+    <value>Screen sharing</value>
+  </data>
+  <data name="ScreenShareResolutionBlock.Title" xml:space="preserve">
+    <value>Resolution</value>
+  </data>
+  <data name="ScreenShareResolutionBlock.Description" xml:space="preserve">
+    <value>Long edge for screen sharing. On Lumia 950: 768 gives smooth 30 FPS, 960/720p is sharper for text.</value>
+  </data>
+  <data name="ScreenShareRes480.Content" xml:space="preserve">
+    <value>480 (saver)</value>
+  </data>
+  <data name="ScreenShareRes768.Content" xml:space="preserve">
+    <value>768 (best for phone)</value>
+  </data>
+  <data name="ScreenShareRes960.Content" xml:space="preserve">
+    <value>960 (crisp)</value>
+  </data>
+  <data name="ScreenShareRes1280.Content" xml:space="preserve">
+    <value>1280 (720p HD)</value>
+  </data>
+  <data name="ScreenShareRes1920.Content" xml:space="preserve">
+    <value>1920 (1080p Full HD)</value>
+  </data>
+  <data name="ScreenShareFpsBlock.Title" xml:space="preserve">
+    <value>Frame rate</value>
+  </data>
+  <data name="ScreenShareFpsBlock.Description" xml:space="preserve">
+    <value>Higher is smoother but increases CPU load and heat. Applies on the next stream start.</value>
+  </data>
+  <data name="ScreenShareBitrateBlock.Title" xml:space="preserve">
+    <value>Video bitrate</value>
+  </data>
+  <data name="ScreenShareBitrateBlock.Description" xml:space="preserve">
+    <value>Auto picks a target bitrate matching resolution and FPS.</value>
+  </data>
+  <data name="ScreenShareBitrateAuto.Content" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="Voice_ScreenShareQualityHint" xml:space="preserve">
+    <value>Takes effect on next stream start</value>
+  </data>
+  <data name="Settings_ReportSaveTxt" xml:space="preserve">
+    <value>Save as .txt</value>
+  </data>
+  <data name="Settings_ReportCopyClipboard" xml:space="preserve">
+    <value>Copy to clipboard</value>
+  </data>
+  <data name="Voice_ScreenShareRotate" xml:space="preserve">
+    <value>Rotate screen</value>
+  </data>
+  <data name="Voice_ScreenShareRotAuto" xml:space="preserve">
+    <value>Auto (sensor)</value>
+  </data>
+  <data name="Voice_ScreenShareRotPortrait" xml:space="preserve">
+    <value>Portrait (0°)</value>
+  </data>
+  <data name="Voice_ScreenShareRotLandLeft" xml:space="preserve">
+    <value>Landscape (left)</value>
+  </data>
+  <data name="Voice_ScreenShareRotLandRight" xml:space="preserve">
+    <value>Landscape (right)</value>
+  </data>
+  <data name="Login_TabQr" xml:space="preserve">
+    <value>QR Code</value>
+  </data>
+  <data name="Login_TabPassword" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Login_TabToken" xml:space="preserve">
+    <value>Token</value>
+  </data>
+  <data name="Login_QrHint" xml:space="preserve">
+    <value>Open Discord on another phone (Profile → Settings → Scan QR Code) and point its camera at the screen.</value>
+  </data>
+  <data name="Login_QrConnecting" xml:space="preserve">
+    <value>Connecting to Discord...</value>
+  </data>
+  <data name="Login_QrWaiting" xml:space="preserve">
+    <value>Valid for {0}</value>
+  </data>
+  <data name="Login_QrExpired" xml:space="preserve">
+    <value>QR code expired. Tap Refresh QR code to generate a new one.</value>
+  </data>
+  <data name="Login_QrCancelled" xml:space="preserve">
+    <value>Login cancelled on the other device.</value>
+  </data>
+  <data name="Login_QrConfirmOnPhone" xml:space="preserve">
+    <value>Confirm login in the Discord app on that device.</value>
+  </data>
+  <data name="Login_QrSigningIn" xml:space="preserve">
+    <value>Signing into Lyracord...</value>
+  </data>
+  <data name="Login_QrRefresh" xml:space="preserve">
+    <value>Refresh QR code</value>
+  </data>
+  <data name="Login_QrError" xml:space="preserve">
+    <value>Could not load QR code: {0}</value>
+  </data>
+  <data name="Login_EmailPlaceholder" xml:space="preserve">
+    <value>Email or phone number</value>
+  </data>
+  <data name="Login_PasswordPlaceholder" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Login_SignInButton" xml:space="preserve">
+    <value>Sign In</value>
+  </data>
+  <data name="Login_SigningIn" xml:space="preserve">
+    <value>Signing in...</value>
+  </data>
+  <data name="Login_EmptyCredentials" xml:space="preserve">
+    <value>Enter your email (or phone number) and password.</value>
+  </data>
+  <data name="Login_MfaPrompt" xml:space="preserve">
+    <value>Enter your 6-digit two-factor authentication (2FA) code or backup code.</value>
+  </data>
+  <data name="Login_MfaWebAuthnOnly" xml:space="preserve">
+    <value>This account is protected by a security key or passkey only, and Windows 10 Mobile cannot use them. Sign in with the QR code: it is confirmed in the Discord app on another device.</value>
+  </data>
+  <data name="Login_MfaSmsOnlyPrompt" xml:space="preserve">
+    <value>Tap "send SMS" and enter the code from the message.</value>
+  </data>
+  <data name="Login_MfaFailed" xml:space="preserve">
+    <value>The code was not accepted. Check it and try again.</value>
+  </data>
+  <data name="Login_MfaSmsSent" xml:space="preserve">
+    <value>Verification code sent via SMS{0}.</value>
+  </data>
+  <data name="Login_MfaCodePlaceholder" xml:space="preserve">
+    <value>2FA code (e.g. 123456)</value>
+  </data>
+  <data name="Login_MfaVerifyButton" xml:space="preserve">
+    <value>Verify &amp; Sign In</value>
+  </data>
+  <data name="Login_MfaSendSmsButton" xml:space="preserve">
+    <value>Send SMS code</value>
+  </data>
+  <data name="Login_BackButton" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Login_CaptchaMobileHint" xml:space="preserve">
+    <value>Discord requested a CAPTCHA but did not send its details. Try again or use QR Code login.</value>
+  </data>
+  <data name="Login_SwitchToQrButton" xml:space="preserve">
+    <value>Switch to QR Code Login</value>
+  </data>
+  <data name="Login_CaptchaCancelled" xml:space="preserve">
+    <value>CAPTCHA was cancelled. Try again or use QR Code login.</value>
+  </data>
+  <data name="Login_TokenWarning" xml:space="preserve">
+    <value>Pasting a token manually often triggers Discord anti-abuse checks or temporary account locks. QR Code or password login is recommended.</value>
+  </data>
+  <data name="Login_TokenButton" xml:space="preserve">
+    <value>Sign in with Token</value>
+  </data>
+  <data name="Login_QrSignInError" xml:space="preserve">
+    <value>QR login failed: {0}</value>
+  </data>
+  <data name="Login_QrCaptchaMobileHint" xml:space="preserve">
+    <value>Discord requested a CAPTCHA during QR confirmation but did not send its details. Try again, or use the Password or Token tab.</value>
+  </data>
+  <data name="Login_SwitchToPasswordButton" xml:space="preserve">
+    <value>Sign in with Password</value>
+  </data>
+  <data name="Login_Title" xml:space="preserve">
+    <value>sign in</value>
+  </data>
+  <data name="Login_TabQrPivot" xml:space="preserve">
+    <value>qr code</value>
+  </data>
+  <data name="Login_TabPasswordPivot" xml:space="preserve">
+    <value>password</value>
+  </data>
+  <data name="Login_TabTokenPivot" xml:space="preserve">
+    <value>token</value>
+  </data>
+  <data name="Account_EditProfile" xml:space="preserve">
+    <value>Edit profile</value>
+  </data>
+  <data name="Account_CopyId" xml:space="preserve">
+    <value>Copy ID</value>
+  </data>
+  <data name="Account_Copied" xml:space="preserve">
+    <value>Copied ✓</value>
+  </data>
+  <data name="Account_SectionStatus" xml:space="preserve">
+    <value>STATUS</value>
+  </data>
+  <data name="Account_StatusOnline" xml:space="preserve">
+    <value>Online</value>
+  </data>
+  <data name="Account_StatusIdle" xml:space="preserve">
+    <value>Idle</value>
+  </data>
+  <data name="Account_StatusDnd" xml:space="preserve">
+    <value>Do Not Disturb</value>
+  </data>
+  <data name="Account_StatusInvisible" xml:space="preserve">
+    <value>Invisible</value>
+  </data>
+  <data name="Account_SectionDetails" xml:space="preserve">
+    <value>ACCOUNT DETAILS</value>
+  </data>
+  <data name="Account_DisplayName" xml:space="preserve">
+    <value>Display name</value>
+  </data>
+  <data name="Account_Username" xml:space="preserve">
+    <value>Username</value>
+  </data>
+  <data name="Account_UserId" xml:space="preserve">
+    <value>User ID</value>
+  </data>
+  <data name="Account_Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Account_EmailNone" xml:space="preserve">
+    <value>Not set</value>
+  </data>
+  <data name="Account_Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Account_Hide" xml:space="preserve">
+    <value>Hide</value>
+  </data>
+  <data name="Account_Security" xml:space="preserve">
+    <value>Security</value>
+  </data>
+  <data name="Account_MfaOn" xml:space="preserve">
+    <value>2FA enabled</value>
+  </data>
+  <data name="Account_MfaOff" xml:space="preserve">
+    <value>2FA disabled</value>
+  </data>
+  <data name="Account_Verified" xml:space="preserve">
+    <value>email verified</value>
+  </data>
+  <data name="Account_Unverified" xml:space="preserve">
+    <value>email unverified</value>
+  </data>
+  <data name="Account_OpenSecurity" xml:space="preserve">
+    <value>Windows Hello &amp; security →</value>
+  </data>
+  <data name="Account_Subscription" xml:space="preserve">
+    <value>Subscription</value>
+  </data>
+  <data name="Account_SubNone" xml:space="preserve">
+    <value>Standard account</value>
+  </data>
+  <data name="Account_SectionIntegration" xml:space="preserve">
+    <value>INTEGRATION &amp; BACKGROUND</value>
+  </data>
+  <data name="Account_BackgroundNotifTitle" xml:space="preserve">
+    <value>Background notifications</value>
+  </data>
+  <data name="Account_BackgroundNotifDesc" xml:space="preserve">
+    <value>Receive message notifications while the app runs in the background.</value>
+  </data>
+  <data name="Account_SyncContactsTitle" xml:space="preserve">
+    <value>Sync contacts</value>
+  </data>
+  <data name="Account_SyncContactsDesc" xml:space="preserve">
+    <value>Sync Discord friends into the system People app.</value>
+  </data>
+  <data name="Account_SectionStats" xml:space="preserve">
+    <value>STATISTICS</value>
+  </data>
+  <data name="Account_CopyStats" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Account_StatFriends" xml:space="preserve">
+    <value>Friends</value>
+  </data>
+  <data name="Account_StatServers" xml:space="preserve">
+    <value>Servers</value>
+  </data>
+  <data name="Account_StatChannels" xml:space="preserve">
+    <value>Channels</value>
+  </data>
+  <data name="Account_StatDms" xml:space="preserve">
+    <value>Direct messages</value>
+  </data>
+  <data name="Account_StatMembers" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="Account_StatEmotes" xml:space="preserve">
+    <value>Emotes</value>
+  </data>
+  <data name="Account_StatUsers" xml:space="preserve">
+    <value>Cached users</value>
+  </data>
+  <data name="Account_StatPresences" xml:space="preserve">
+    <value>Synced presences</value>
+  </data>
+  <data name="Account_SectionSession" xml:space="preserve">
+    <value>SESSION</value>
+  </data>
+  <data name="Account_LogoutDesc" xml:space="preserve">
+    <value>Sign out on this device and clear the stored session token.</value>
+  </data>
+  <data name="Account_LogoutButton" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="Account_LogoutConfirmTitle" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="Account_LogoutConfirmMessage" xml:space="preserve">
+    <value>Are you sure you want to sign out of this Discord account?</value>
   </data>
 </root>

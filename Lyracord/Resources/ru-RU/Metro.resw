@@ -508,7 +508,28 @@
     <value>отчёт</value>
   </data>
   <data name="Settings_Report_Desc" xml:space="preserve">
-    <value>скопировать отчёт для разработчика в буфер обмена</value>
+    <value>сохранить в .txt или скопировать в буфер</value>
+  </data>
+  <data name="Settings_GuildCache" xml:space="preserve">
+    <value>кэш серверов</value>
+  </data>
+  <data name="Settings_GuildCacheOn" xml:space="preserve">
+    <value>вкл: серверы хранятся на телефоне, при входе Discord присылает только изменения (примерно в 5 раз меньше данных)</value>
+  </data>
+  <data name="Settings_GuildCacheOff" xml:space="preserve">
+    <value>выкл: при каждом входе все серверы загружаются целиком</value>
+  </data>
+  <data name="Settings_CacheProbe" xml:space="preserve">
+    <value>проба: версии прочитанного</value>
+  </data>
+  <data name="Settings_CacheProbe_Desc" xml:space="preserve">
+    <value>проверить, что Discord пришлёт для прочитанного и настроек уведомлений серверов, если сказать ему их версии (исследование, ничего не меняет)</value>
+  </data>
+  <data name="Settings_CacheProbe_Running" xml:space="preserve">
+    <value>Подключаю к Discord две отдельные короткие сессии… обычно 5–10 с.</value>
+  </data>
+  <data name="Settings_CacheProbe_Copy" xml:space="preserve">
+    <value>копировать</value>
   </data>
   <data name="Settings_Build" xml:space="preserve">
     <value>сборка клиента</value>
@@ -618,6 +639,33 @@
   <data name="Voice_Disconnect" xml:space="preserve">
     <value>Отключиться</value>
   </data>
+  <data name="CallToast_Title" xml:space="preserve">
+    <value>Lyracord · {0}</value>
+  </data>
+  <data name="CallToast_State" xml:space="preserve">
+    <value>Микрофон: {0} · Звук: {1}</value>
+  </data>
+  <data name="CallToast_On" xml:space="preserve">
+    <value>вкл</value>
+  </data>
+  <data name="CallToast_Off" xml:space="preserve">
+    <value>выкл</value>
+  </data>
+  <data name="CallToast_MicOff" xml:space="preserve">
+    <value>Выкл. микрофон</value>
+  </data>
+  <data name="CallToast_MicOn" xml:space="preserve">
+    <value>Вкл. микрофон</value>
+  </data>
+  <data name="CallToast_SoundOff" xml:space="preserve">
+    <value>Выкл. звук</value>
+  </data>
+  <data name="CallToast_SoundOn" xml:space="preserve">
+    <value>Вкл. звук</value>
+  </data>
+  <data name="CallToast_Leave" xml:space="preserve">
+    <value>Выйти</value>
+  </data>
   <data name="Voice_AudioSpeaker" xml:space="preserve">
     <value>Громкая связь</value>
   </data>
@@ -641,6 +689,18 @@
   </data>
   <data name="Captcha_Unsupported" xml:space="preserve">
     <value>Discord попросил пройти капчу, но на этом устройстве её нельзя показать. Выполните это действие в браузере или официальном клиенте Discord, а затем повторите здесь.</value>
+  </data>
+  <data name="Captcha_Title" xml:space="preserve">
+    <value>Подтвердите, что вы человек</value>
+  </data>
+  <data name="Captcha_Hint" xml:space="preserve">
+    <value>Проверка идёт сама (подождите ~5 сек). Если выпадет перетаскивание, нажмите ⋮ → текстовое задание или ↻ — окно закроется само.</value>
+  </data>
+  <data name="Captcha_Reopen" xml:space="preserve">
+    <value>Задание закрыто. Нажмите на флажок hCaptcha выше, чтобы открыть его снова.</value>
+  </data>
+  <data name="Captcha_LoadFailed" xml:space="preserve">
+    <value>hCaptcha не загрузилась во встроенном браузере ({0}). Нажмите «Отмена» и войдите другим способом.</value>
   </data>
   <data name="VoiceCallMode.Title" xml:space="preserve">
     <value>Режим звонка (телефон)</value>
@@ -877,7 +937,14 @@
     <value>удалить</value>
   </data>
   <data name="About_Changes" xml:space="preserve">
-    <value># 1.18.16
+    <value># 2.0.0
+двусторонние видеозвонки с шифрованием DAVE (H.264): показ видео собеседников, передняя/задняя камера, мини-превью, полноэкранный режим, регулировка громкости каждого участника (0%–200%) и собственный движок Lyracord.Voice
+полноценная демонстрация экрана телефона (Go Live / LIVE): трансляция экрана поверх любых приложений и в фоне через GPU-даунскейл Adreno + DXGI Desktop Duplication, автоповорот и выбор качества
+системный звук трансляции через WASAPI Loopback и WebRTC AEC3, который вычитает голоса собеседников из звука стрима
+управление звонком в центре уведомлений: тихое уведомление с кнопками «микрофон», «звук» и «выйти» поверх любого приложения
+вход в аккаунт по QR-коду, почте/паролю с 2FA (и кодами/SMS) плюс встроенная hCaptcha прямо на Windows 10 Mobile, обновлённая Metro-страница аккаунта и чистый повторный вход без перезапуска
+кэш серверов (CLIENT_STATE_V2, чтение в бинарном виде), версионные кэши непрочитанного и настроек серверов (READY уменьшен с ~4 МБ до ~485 КБ), потоковое чтение каналов и быстрый фоновый пересчёт значка при чтении чатов
+# 1.18.16
 поиск по серверам, личным чатам и друзьям в разделах «начать» и «друзья» (мгновенная фильтрация в стиле Metro)
 добавление в друзья по имени пользователя, вход на сервер по ссылке-приглашению (discord.gg/...), принятие/отклонение заявок прямо в списке «запросы» и кнопка дружбы в карточке профиля
 исправлены вылеты в серверных и личных текстовых чатах (ArgumentException на пустом URL иконки/тега)
@@ -951,5 +1018,376 @@ Rich Presence: статус «Lyracord · Windows 10 Mobile» в Discord (вкл
 # 1.15.x
 быстрый запуск: быстрый разбор каналов, ролей и прав, без лишних запросов перед подключением
 аватарки хранятся на телефоне, трансляция в горизонтали на весь экран</value>
+  </data>
+  <data name="Voice_Camera" xml:space="preserve">
+    <value>Камера</value>
+  </data>
+  <data name="Voice_SwitchCamera" xml:space="preserve">
+    <value>Переключить камеру</value>
+  </data>
+  <data name="Voice_VideoFullscreen" xml:space="preserve">
+    <value>На весь экран</value>
+  </data>
+  <data name="Voice_CameraError" xml:space="preserve">
+    <value>Не удалось запустить камеру: {0}</value>
+  </data>
+  <data name="Voice_VideoConnecting" xml:space="preserve">
+    <value>Подключение видео…</value>
+  </data>
+  <data name="Voice_VideoUnsupportedPc" xml:space="preserve">
+    <value>Передача видео с камеры сейчас доступна только во встроенном голосовом движке (Windows 10 Mobile).</value>
+  </data>
+  <data name="Voice_UserVolume" xml:space="preserve">
+    <value>громкость собеседника</value>
+  </data>
+  <data name="Voice_UserVolumeMute" xml:space="preserve">
+    <value>Без звука (0%)</value>
+  </data>
+  <data name="Voice_UserVolumeReset" xml:space="preserve">
+    <value>Сброс (100%)</value>
+  </data>
+  <data name="Voice_ScreenShare" xml:space="preserve">
+    <value>Трансляция экрана</value>
+  </data>
+  <data name="Voice_ScreenShareLive" xml:space="preserve">
+    <value>LIVE</value>
+  </data>
+  <data name="Voice_ScreenShareActive" xml:space="preserve">
+    <value>Идёт трансляция экрана</value>
+  </data>
+  <data name="Voice_ScreenShareStop" xml:space="preserve">
+    <value>Остановить</value>
+  </data>
+  <data name="Voice_ScreenShareError" xml:space="preserve">
+    <value>Не удалось запустить трансляцию экрана: {0}</value>
+  </data>
+  <data name="Voice_ScreenShareAudioMute" xml:space="preserve">
+    <value>Отключить звук трансляции</value>
+  </data>
+  <data name="Voice_ScreenShareAudioUnmute" xml:space="preserve">
+    <value>Включить звук трансляции</value>
+  </data>
+  <data name="Settings_ReportSaved" xml:space="preserve">
+    <value>Отчёт сохранён в файл {0}.
+
+Путь: {1}</value>
+  </data>
+  <data name="VoiceSaveReport.Content" xml:space="preserve">
+    <value>Сохранить отчёт (.txt)</value>
+  </data>
+  <data name="VoiceDiag_Saved" xml:space="preserve">
+    <value>Отчёт сохранён: {0}</value>
+  </data>
+  <data name="VoiceDiag_SaveCancelled" xml:space="preserve">
+    <value>Сохранение файла отчёта отменено.</value>
+  </data>
+  <data name="ScreenShareSettingsHeader.Text" xml:space="preserve">
+    <value>Трансляция экрана</value>
+  </data>
+  <data name="ScreenShareResolutionBlock.Title" xml:space="preserve">
+    <value>Разрешение</value>
+  </data>
+  <data name="ScreenShareResolutionBlock.Description" xml:space="preserve">
+    <value>Длинная сторона кадра при демонстрации экрана. На Lumia 950: 768 — плавные 30 FPS, 960/720p чётче для текста.</value>
+  </data>
+  <data name="ScreenShareRes480.Content" xml:space="preserve">
+    <value>480 (экономия)</value>
+  </data>
+  <data name="ScreenShareRes768.Content" xml:space="preserve">
+    <value>768 (оптимально для телефона)</value>
+  </data>
+  <data name="ScreenShareRes960.Content" xml:space="preserve">
+    <value>960 (чётко)</value>
+  </data>
+  <data name="ScreenShareRes1280.Content" xml:space="preserve">
+    <value>1280 (720p HD)</value>
+  </data>
+  <data name="ScreenShareRes1920.Content" xml:space="preserve">
+    <value>1920 (1080p Full HD)</value>
+  </data>
+  <data name="ScreenShareFpsBlock.Title" xml:space="preserve">
+    <value>Частота кадров</value>
+  </data>
+  <data name="ScreenShareFpsBlock.Description" xml:space="preserve">
+    <value>Выше плавность, но больше нагрузка и нагрев. Действует со следующего запуска трансляции.</value>
+  </data>
+  <data name="ScreenShareBitrateBlock.Title" xml:space="preserve">
+    <value>Битрейт видео</value>
+  </data>
+  <data name="ScreenShareBitrateBlock.Description" xml:space="preserve">
+    <value>Авто подбирает поток под разрешение и FPS.</value>
+  </data>
+  <data name="ScreenShareBitrateAuto.Content" xml:space="preserve">
+    <value>Авто</value>
+  </data>
+  <data name="Voice_ScreenShareQualityHint" xml:space="preserve">
+    <value>Применится при перезапуске трансляции</value>
+  </data>
+  <data name="Settings_ReportSaveTxt" xml:space="preserve">
+    <value>Сохранить в .txt</value>
+  </data>
+  <data name="Settings_ReportCopyClipboard" xml:space="preserve">
+    <value>Скопировать в буфер обмена</value>
+  </data>
+  <data name="Voice_ScreenShareRotate" xml:space="preserve">
+    <value>Поворот экрана</value>
+  </data>
+  <data name="Voice_ScreenShareRotAuto" xml:space="preserve">
+    <value>Авто (датчик)</value>
+  </data>
+  <data name="Voice_ScreenShareRotPortrait" xml:space="preserve">
+    <value>Вертикально (0°)</value>
+  </data>
+  <data name="Voice_ScreenShareRotLandLeft" xml:space="preserve">
+    <value>Горизонтально (влево)</value>
+  </data>
+  <data name="Voice_ScreenShareRotLandRight" xml:space="preserve">
+    <value>Горизонтально (вправо)</value>
+  </data>
+  <data name="Login_TabQr" xml:space="preserve">
+    <value>QR-код</value>
+  </data>
+  <data name="Login_TabPassword" xml:space="preserve">
+    <value>Пароль</value>
+  </data>
+  <data name="Login_TabToken" xml:space="preserve">
+    <value>Токен</value>
+  </data>
+  <data name="Login_QrHint" xml:space="preserve">
+    <value>Откройте Discord на другом телефоне (Профиль → Настройки → Сканировать QR-код) и наведите камеру на экран.</value>
+  </data>
+  <data name="Login_QrConnecting" xml:space="preserve">
+    <value>Подключение к Discord...</value>
+  </data>
+  <data name="Login_QrWaiting" xml:space="preserve">
+    <value>Действителен ещё {0}</value>
+  </data>
+  <data name="Login_QrExpired" xml:space="preserve">
+    <value>Срок действия QR-кода истёк. Нажмите «Обновить QR-код».</value>
+  </data>
+  <data name="Login_QrCancelled" xml:space="preserve">
+    <value>Вход отменён на устройстве.</value>
+  </data>
+  <data name="Login_QrConfirmOnPhone" xml:space="preserve">
+    <value>Подтвердите вход в приложении Discord на том устройстве.</value>
+  </data>
+  <data name="Login_QrSigningIn" xml:space="preserve">
+    <value>Авторизация в Lyracord...</value>
+  </data>
+  <data name="Login_QrRefresh" xml:space="preserve">
+    <value>Обновить QR-код</value>
+  </data>
+  <data name="Login_QrError" xml:space="preserve">
+    <value>Не удалось создать QR-код: {0}</value>
+  </data>
+  <data name="Login_EmailPlaceholder" xml:space="preserve">
+    <value>Email или номер телефона</value>
+  </data>
+  <data name="Login_PasswordPlaceholder" xml:space="preserve">
+    <value>Пароль</value>
+  </data>
+  <data name="Login_SignInButton" xml:space="preserve">
+    <value>Войти</value>
+  </data>
+  <data name="Login_SigningIn" xml:space="preserve">
+    <value>Вход...</value>
+  </data>
+  <data name="Login_EmptyCredentials" xml:space="preserve">
+    <value>Введите email (или телефон) и пароль.</value>
+  </data>
+  <data name="Login_MfaPrompt" xml:space="preserve">
+    <value>Введите 6-значный код двухфакторной аутентификации (2FA) или резервный код.</value>
+  </data>
+  <data name="Login_MfaWebAuthnOnly" xml:space="preserve">
+    <value>Этот аккаунт защищён только ключом безопасности или passkey, а Windows 10 Mobile их не поддерживает. Войдите по QR-коду: подтверждение пройдёт в приложении Discord на другом устройстве.</value>
+  </data>
+  <data name="Login_MfaSmsOnlyPrompt" xml:space="preserve">
+    <value>Нажмите «отправить SMS» и введите код из сообщения.</value>
+  </data>
+  <data name="Login_MfaFailed" xml:space="preserve">
+    <value>Код не принят. Проверьте его и попробуйте ещё раз.</value>
+  </data>
+  <data name="Login_MfaSmsSent" xml:space="preserve">
+    <value>Код подтверждения отправлен по SMS{0}.</value>
+  </data>
+  <data name="Login_MfaCodePlaceholder" xml:space="preserve">
+    <value>Код 2FA (например 123456)</value>
+  </data>
+  <data name="Login_MfaVerifyButton" xml:space="preserve">
+    <value>Подтвердить вход</value>
+  </data>
+  <data name="Login_MfaSendSmsButton" xml:space="preserve">
+    <value>Отправить код по SMS</value>
+  </data>
+  <data name="Login_BackButton" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="Login_CaptchaMobileHint" xml:space="preserve">
+    <value>Discord запросил капчу, но не прислал её данные. Попробуйте ещё раз или войдите по QR-коду.</value>
+  </data>
+  <data name="Login_SwitchToQrButton" xml:space="preserve">
+    <value>Перейти ко входу по QR-коду</value>
+  </data>
+  <data name="Login_CaptchaCancelled" xml:space="preserve">
+    <value>Капча не пройдена. Попробуйте ещё раз или войдите по QR-коду.</value>
+  </data>
+  <data name="Login_TokenWarning" xml:space="preserve">
+    <value>Вставка токена вручную часто вызывает проверку безопасности или временную блокировку аккаунта Discord. Рекомендуем входить через QR-код или пароль.</value>
+  </data>
+  <data name="Login_TokenButton" xml:space="preserve">
+    <value>Войти по токену</value>
+  </data>
+  <data name="Login_QrSignInError" xml:space="preserve">
+    <value>Ошибка входа по QR: {0}</value>
+  </data>
+  <data name="Login_QrCaptchaMobileHint" xml:space="preserve">
+    <value>Discord запросил капчу при подтверждении QR-входа, но не прислал её данные. Попробуйте ещё раз или используйте вкладку «Пароль» или «Токен».</value>
+  </data>
+  <data name="Login_SwitchToPasswordButton" xml:space="preserve">
+    <value>Войти по паролю</value>
+  </data>
+  <data name="Login_Title" xml:space="preserve">
+    <value>вход</value>
+  </data>
+  <data name="Login_TabQrPivot" xml:space="preserve">
+    <value>qr-код</value>
+  </data>
+  <data name="Login_TabPasswordPivot" xml:space="preserve">
+    <value>пароль</value>
+  </data>
+  <data name="Login_TabTokenPivot" xml:space="preserve">
+    <value>токен</value>
+  </data>
+  <data name="Account_EditProfile" xml:space="preserve">
+    <value>Редактировать профиль</value>
+  </data>
+  <data name="Account_CopyId" xml:space="preserve">
+    <value>Скопировать ID</value>
+  </data>
+  <data name="Account_Copied" xml:space="preserve">
+    <value>Скопировано ✓</value>
+  </data>
+  <data name="Account_SectionStatus" xml:space="preserve">
+    <value>СТАТУС</value>
+  </data>
+  <data name="Account_StatusOnline" xml:space="preserve">
+    <value>В сети</value>
+  </data>
+  <data name="Account_StatusIdle" xml:space="preserve">
+    <value>Не активен</value>
+  </data>
+  <data name="Account_StatusDnd" xml:space="preserve">
+    <value>Не беспокоить</value>
+  </data>
+  <data name="Account_StatusInvisible" xml:space="preserve">
+    <value>Невидимый</value>
+  </data>
+  <data name="Account_SectionDetails" xml:space="preserve">
+    <value>ДАННЫЕ АККАУНТА</value>
+  </data>
+  <data name="Account_DisplayName" xml:space="preserve">
+    <value>Отображаемое имя</value>
+  </data>
+  <data name="Account_Username" xml:space="preserve">
+    <value>Имя пользователя</value>
+  </data>
+  <data name="Account_UserId" xml:space="preserve">
+    <value>ID пользователя</value>
+  </data>
+  <data name="Account_Email" xml:space="preserve">
+    <value>Электронная почта</value>
+  </data>
+  <data name="Account_EmailNone" xml:space="preserve">
+    <value>Не указана</value>
+  </data>
+  <data name="Account_Show" xml:space="preserve">
+    <value>Показать</value>
+  </data>
+  <data name="Account_Hide" xml:space="preserve">
+    <value>Скрыть</value>
+  </data>
+  <data name="Account_Security" xml:space="preserve">
+    <value>Безопасность</value>
+  </data>
+  <data name="Account_MfaOn" xml:space="preserve">
+    <value>2FA включена</value>
+  </data>
+  <data name="Account_MfaOff" xml:space="preserve">
+    <value>2FA отключена</value>
+  </data>
+  <data name="Account_Verified" xml:space="preserve">
+    <value>почта подтверждена</value>
+  </data>
+  <data name="Account_Unverified" xml:space="preserve">
+    <value>почта не подтверждена</value>
+  </data>
+  <data name="Account_OpenSecurity" xml:space="preserve">
+    <value>Windows Hello и защита →</value>
+  </data>
+  <data name="Account_Subscription" xml:space="preserve">
+    <value>Подписка</value>
+  </data>
+  <data name="Account_SubNone" xml:space="preserve">
+    <value>Обычный аккаунт</value>
+  </data>
+  <data name="Account_SectionIntegration" xml:space="preserve">
+    <value>ИНТЕГРАЦИЯ И ФОН</value>
+  </data>
+  <data name="Account_BackgroundNotifTitle" xml:space="preserve">
+    <value>Фоновые уведомления</value>
+  </data>
+  <data name="Account_BackgroundNotifDesc" xml:space="preserve">
+    <value>Получать уведомления о новых сообщениях, пока приложение свёрнуто.</value>
+  </data>
+  <data name="Account_SyncContactsTitle" xml:space="preserve">
+    <value>Синхронизация контактов</value>
+  </data>
+  <data name="Account_SyncContactsDesc" xml:space="preserve">
+    <value>Добавлять друзей Discord в системное приложение «Люди».</value>
+  </data>
+  <data name="Account_SectionStats" xml:space="preserve">
+    <value>СТАТИСТИКА</value>
+  </data>
+  <data name="Account_CopyStats" xml:space="preserve">
+    <value>Скопировать</value>
+  </data>
+  <data name="Account_StatFriends" xml:space="preserve">
+    <value>Друзья</value>
+  </data>
+  <data name="Account_StatServers" xml:space="preserve">
+    <value>Серверы</value>
+  </data>
+  <data name="Account_StatChannels" xml:space="preserve">
+    <value>Каналы</value>
+  </data>
+  <data name="Account_StatDms" xml:space="preserve">
+    <value>Личные чаты</value>
+  </data>
+  <data name="Account_StatMembers" xml:space="preserve">
+    <value>Участники</value>
+  </data>
+  <data name="Account_StatEmotes" xml:space="preserve">
+    <value>Эмодзи</value>
+  </data>
+  <data name="Account_StatUsers" xml:space="preserve">
+    <value>Пользователи в кэше</value>
+  </data>
+  <data name="Account_StatPresences" xml:space="preserve">
+    <value>Активные статусы</value>
+  </data>
+  <data name="Account_SectionSession" xml:space="preserve">
+    <value>СЕССИЯ</value>
+  </data>
+  <data name="Account_LogoutDesc" xml:space="preserve">
+    <value>Выйти из текущего аккаунта на этом устройстве и очистить сохранённый токен.</value>
+  </data>
+  <data name="Account_LogoutButton" xml:space="preserve">
+    <value>Выйти из аккаунта</value>
+  </data>
+  <data name="Account_LogoutConfirmTitle" xml:space="preserve">
+    <value>Выход из аккаунта</value>
+  </data>
+  <data name="Account_LogoutConfirmMessage" xml:space="preserve">
+    <value>Вы уверены, что хотите выйти из текущего аккаунта Discord?</value>
   </data>
 </root>

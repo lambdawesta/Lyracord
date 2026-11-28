@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
@@ -9,15 +11,17 @@ using DSharpPlus.Entities;
 using DSharpPlus.EventArgs;
 using DSharpPlus.Net.Abstractions;
 using Unicord.Universal.Services;
-using Unicord.Universal.Voice;
-using Unicord.Universal.Voice.Background;
-using Unicord.Universal.Voice.Transport;
+using Lyracord.Voice;
+using Lyracord.Voice.Background;
+using Lyracord.Voice.Transport;
 using Windows.ApplicationModel;
 using Windows.ApplicationModel.AppService;
 using Windows.ApplicationModel.Calls;
 using Windows.ApplicationModel.Resources;
+using Windows.Devices.Enumeration;
 using Windows.Foundation.Collections;
 using Windows.Media.Core;
+using Windows.Media.Devices;
 using Windows.Media.Playback;
 using Windows.Storage.Streams;
 
@@ -75,6 +79,130 @@ namespace Unicord.Universal.Models.Voice
         private int _lastAudioEndpoint = -1;
 
         public event EventHandler AudioRoutingChanged;
+
+        private readonly ConcurrentDictionary<ulong, RemoteVideoFeed> _remoteVideos = new ConcurrentDictionary<ulong, RemoteVideoFeed>();
+        private readonly ConcurrentDictionary<ulong, int> _userVolumes = new ConcurrentDictionary<ulong, int>();
+        private readonly SemaphoreSlim _videoToggleLock = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim _screenShareLock = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim _audioModeLock = new SemaphoreSlim(1, 1);
+        private static VoiceConnectionModel _activeInAppConnection;
+        private volatile bool _callModeActive;
+        private bool _switchedOutOfCallModeForScreenShare;
+        private string _mediaPlaybackDeviceId;
+        private CameraVideoSender _cameraSender;
+        private ScreenStreamModel _screenStream;
+        private bool _videoEnabled;
+        private bool _screenShareEnabled;
+        private string _screenShareResolution = string.Empty;
+        private bool _screenShareAudioActive;
+        private bool _screenShareAudioMuted;
+        private int _screenShareRotationMode = -1;
+
+        /// <summary>The in-app call in progress, if any (used by the Action Center call controls).</summary>
+        internal static VoiceConnectionModel ActiveInAppConnection => _activeInAppConnection;
+
+        internal static bool IsCallModeActive => _activeInAppConnection?._callModeActive ?? App.LocalSettings.Read("PhoneCallMode", true);
+
+        public bool ScreenShareEnabled
+        {
+            get => _screenShareEnabled;
+            private set
+            {
+                if (_screenShareEnabled == value)
+                    return;
+                OnPropertySet(ref _screenShareEnabled, value);
+                ScreenShareStateChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        public string ScreenShareResolution
+        {
+            get => _screenShareResolution;
+            private set
+            {
+                if (_screenShareResolution == value)
+                    return;
+                OnPropertySet(ref _screenShareResolution, value);
+                ScreenShareStateChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        public bool ScreenShareAudioActive
+        {
+            get => _screenShareAudioActive;
+            private set
+            {
+                if (_screenShareAudioActive == value)
+                    return;
+                OnPropertySet(ref _screenShareAudioActive, value);
+                ScreenShareStateChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        public bool ScreenShareAudioMuted
+        {
+            get => _screenShareAudioMuted;
+            set
+            {
+                if (_screenShareAudioMuted == value)
+                    return;
+                var stream = _screenStream;
+                if (stream != null)
+                    stream.AudioMuted = value;
+                OnPropertySet(ref _screenShareAudioMuted, value);
+                ScreenShareStateChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        public int ScreenShareRotationMode
+        {
+            get => _screenShareRotationMode;
+            set
+            {
+                var norm = (value == 0 || value == 90 || value == 180 || value == 270) ? value : -1;
+                if (_screenShareRotationMode == norm)
+                    return;
+                OnPropertySet(ref _screenShareRotationMode, norm);
+                var stream = _screenStream;
+                if (stream != null)
+                    stream.RotationMode = norm;
+                ScreenShareStateChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        public event EventHandler ScreenShareStateChanged;
+
+        public bool VideoEnabled
+        {
+            get => _videoEnabled;
+            private set
+            {
+                if (_videoEnabled == value)
+                    return;
+                OnPropertySet(ref _videoEnabled, value);
+                InvokePropertyChanged(nameof(CanSwitchCamera));
+                VideoStateChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        public bool CanSwitchCamera => _cameraSender?.CanSwitchCamera == true;
+        internal CameraVideoSender CameraSender => _cameraSender;
+        public bool IsInAppVoiceActive => _inAppClient != null;
+
+        public event EventHandler VideoStateChanged;
+        public event EventHandler<ulong> RemoteVideoChanged;
+
+        public IReadOnlyCollection<ulong> ActiveRemoteVideoUserIds => _remoteVideos.Keys.ToList();
+
+        internal RemoteVideoFeed GetRemoteVideoFeed(ulong userId) =>
+            userId != 0 && _remoteVideos.TryGetValue(userId, out var feed) ? feed : null;
+
+        public void RequestRemoteVideoKeyFrame(ulong userId)
+        {
+            if (userId == 0)
+                return;
+            try { _inAppClient?.RequestRemoteVideoKeyFrame(userId); } catch { }
+        }
 
         public static bool IsAudioRoutingSupported =>
             Windows.Foundation.Metadata.ApiInformation.IsTypePresent("Windows.Phone.Media.Devices.AudioRoutingManager");
@@ -146,7 +274,7 @@ namespace Unicord.Universal.Models.Voice
 
             var connection = new AppServiceConnection()
             {
-                AppServiceName = "com.wankerr.Unicord.Voice",
+                AppServiceName = "com.lyracord.Voice",
                 PackageFamilyName = Package.Current.Id.FamilyName
             };
 
@@ -200,7 +328,7 @@ namespace Unicord.Universal.Models.Voice
             _voipCallCoordinator = VoipCallCoordinator.GetDefault();
             _appServiceConnection = new AppServiceConnection()
             {
-                AppServiceName = "com.wankerr.Unicord.Voice",
+                AppServiceName = "com.lyracord.Voice",
                 PackageFamilyName = Package.Current.Id.FamilyName
             };
 
@@ -367,8 +495,14 @@ namespace Unicord.Universal.Models.Voice
 
         private async Task ConnectInAppAsync()
         {
+            var initialCallMode = App.LocalSettings.Read("PhoneCallMode", true);
+            _callModeActive = initialCallMode;
+            _switchedOutOfCallModeForScreenShare = false;
+            _mediaPlaybackDeviceId = null;
+            Interlocked.Exchange(ref _activeInAppConnection, this);
+
             VoiceDiagnostics.Clear();
-            VoiceDiagnostics.Log($"Подключение к каналу (тип {Channel.Type}), режим звонка={App.LocalSettings.Read("PhoneCallMode", true)}");
+            VoiceDiagnostics.Log($"Подключение к каналу (тип {Channel.Type}), режим звонка={initialCallMode}");
 
             // The native module opens the microphone from a worker thread, where Windows cannot
             // show the consent prompt; ask for access here, on the UI thread, first.
@@ -424,12 +558,18 @@ namespace Unicord.Universal.Models.Voice
                 // Enter call mode and pick the loudspeaker BEFORE the native client opens its audio
                 // streams: switching the phone into a call re-routes audio and silences streams that
                 // were opened earlier, which the native client does not recover from on its own.
-                if (App.LocalSettings.Read("PhoneCallMode", true))
+                if (_callModeActive)
                 {
                     StartInAppCall();
                     ActivateInAppCall();
                     if (_inAppCall != null)
                         await Task.Delay(400).ConfigureAwait(false);
+                }
+                else if (string.IsNullOrEmpty(App.LocalSettings.Read<string>("OutputDevice", null)))
+                {
+                    var (devId, devName) = await PickMediaRenderDeviceAsync().ConfigureAwait(false);
+                    _mediaPlaybackDeviceId = devId;
+                    VoiceDiagnostics.Log($"Медиа-режим звука: динамик='{(string.IsNullOrEmpty(devName) ? "(по умолчанию)" : devName)}'");
                 }
 
                 await StartNativeClientAsync("первый запуск").ConfigureAwait(false);
@@ -467,6 +607,11 @@ namespace Unicord.Universal.Models.Voice
 
         private VoiceClientOptions CreateInAppOptions()
         {
+            var explicitOutput = App.LocalSettings.Read<string>("OutputDevice", null);
+            var playbackDevice = !string.IsNullOrEmpty(explicitOutput)
+                ? explicitOutput
+                : (_inApp && !_callModeActive ? (_mediaPlaybackDeviceId ?? string.Empty) : string.Empty);
+
             return new VoiceClientOptions
             {
                 Token = _inAppToken,
@@ -477,11 +622,12 @@ namespace Unicord.Universal.Models.Voice
                 CurrentUserId = discord.CurrentUser.Id,
                 // Empty means the default device, which on a phone is what we want.
                 PreferredRecordingDevice = App.LocalSettings.Read<string>("InputDevice", null) ?? string.Empty,
-                PreferredPlaybackDevice = App.LocalSettings.Read<string>("OutputDevice", null) ?? string.Empty,
+                PreferredPlaybackDevice = playbackDevice,
                 SuppressionLevel = (NoiseSuppressionLevel)App.LocalSettings.Read("NoiseSuppression", (uint)NoiseSuppressionLevel.Medium),
                 EchoCancellation = App.LocalSettings.Read("EchoCancellation", true),
                 VoiceActivity = App.LocalSettings.Read("VoiceActivity", true),
                 AutomaticGainControl = App.LocalSettings.Read("AutomaticGainControl", true),
+                UseMediaAudioCategory = _inApp && !_callModeActive,
             };
         }
 
@@ -489,7 +635,7 @@ namespace Unicord.Universal.Models.Voice
         /// (Re)starts the native voice client with the latest session id, endpoint and token.
         /// The VoIP call (call mode, loudspeaker) is kept as it is.
         /// </summary>
-        private async Task StartNativeClientAsync(string reason)
+        private async Task StartNativeClientAsync(string reason, bool resetRestartBudget = false)
         {
             var limitExceeded = false;
             await _inAppLock.WaitAsync().ConfigureAwait(false);
@@ -498,12 +644,21 @@ namespace Unicord.Universal.Models.Voice
                 if (_inAppClosing)
                     return;
 
+                if (resetRestartBudget)
+                {
+                    _inAppStarts = 0;
+                    _inAppRejoins = 0;
+                }
+
                 if (++_inAppStarts > 5)
                 {
                     VoiceDiagnostics.Log($"Запуск голоса ({reason}) пропущен: слишком много перезапусков подряд (5) — завершаю звонок");
                     limitExceeded = true;
                     return;
                 }
+
+                await StopVideoCoreAsync(sendStateUpdate: false).ConfigureAwait(false);
+                ClearRemoteVideos();
 
                 var old = _inAppClient;
                 _inAppClient = null;
@@ -556,9 +711,22 @@ namespace Unicord.Universal.Models.Voice
                 client.SpeakingChanged += (s, value) =>
                 {
                     var uid = VoiceSpeakingState.SetFromNative(value);
-                    if (uid != 0 && Channel?.Guild == null && uid != discord.CurrentUser?.Id)
-                        _ = discord.EnsurePrivateVoiceParticipantAsync(Channel.Id, uid);
+                    if (uid != 0)
+                    {
+                        if (uid != discord.CurrentUser?.Id)
+                        {
+                            if (Channel?.Guild == null)
+                                _ = discord.EnsurePrivateVoiceParticipantAsync(Channel.Id, uid);
+                            var vol = GetUserVolumePercent(uid);
+                            if (vol != 100)
+                            {
+                                try { client.SetUserVolume(uid, vol / 100f); } catch { }
+                            }
+                        }
+                    }
                 };
+                client.VideoFrameReceived += OnNativeVideoFrameReceived;
+                client.RemoteVideoStateChanged += OnNativeRemoteVideoStateChanged;
                 client.Muted = Muted;
                 client.Deafened = Deafened;
                 _inAppClient = client;
@@ -586,6 +754,10 @@ namespace Unicord.Universal.Models.Voice
                     }
                 }
                 VoiceDiagnostics.Log($"После подключения: {VoiceDiagnostics.CurrentRouting()}");
+
+                // microphone / sound / leave buttons in the Action Center, on top of any app
+                await CallControlsToast.EnsureActivationTaskAsync();
+                CallControlsToast.Show(this, ChannelDisplayName);
             }
             finally
             {
@@ -965,9 +1137,12 @@ namespace Unicord.Universal.Models.Voice
                         writer.DetachStream();
                     }
 
+                    var keepAliveCategory = _callModeActive
+                        ? MediaPlayerAudioCategory.Communications
+                        : MediaPlayerAudioCategory.GameEffects;
                     player = new MediaPlayer
                     {
-                        AudioCategory = MediaPlayerAudioCategory.Communications,
+                        AudioCategory = keepAliveCategory,
                         IsLoopingEnabled = true,
                         AutoPlay = true,
                         Volume = 0.01,
@@ -988,7 +1163,7 @@ namespace Unicord.Universal.Models.Voice
                     }
 
                     player.Play();
-                    VoiceDiagnostics.Log("Фоновая аудиосессия (экран блокировки): запущена");
+                    VoiceDiagnostics.Log($"Фоновая аудиосессия (экран блокировки): запущена ({keepAliveCategory})");
                 }
                 catch (Exception ex)
                 {
@@ -1025,19 +1200,13 @@ namespace Unicord.Universal.Models.Voice
             }
         }
 
-        private void StopBackgroundExecution()
+        private void StopBackgroundAudioKeepAlive()
         {
-            Windows.ApplicationModel.ExtendedExecution.Foreground.ExtendedExecutionForegroundSession fg;
-            Windows.ApplicationModel.ExtendedExecution.ExtendedExecutionSession bg;
             MediaPlayer player;
             InMemoryRandomAccessStream stream;
 
             lock (_keepAliveLock)
             {
-                fg = _foregroundSession;
-                _foregroundSession = null;
-                bg = _backgroundSession;
-                _backgroundSession = null;
                 player = _keepAlivePlayer;
                 _keepAlivePlayer = null;
                 stream = _keepAliveStream;
@@ -1051,6 +1220,22 @@ namespace Unicord.Universal.Models.Voice
                 try { player.Dispose(); } catch (Exception) { }
             }
             try { stream?.Dispose(); } catch (Exception) { }
+        }
+
+        private void StopBackgroundExecution()
+        {
+            Windows.ApplicationModel.ExtendedExecution.Foreground.ExtendedExecutionForegroundSession fg;
+            Windows.ApplicationModel.ExtendedExecution.ExtendedExecutionSession bg;
+
+            lock (_keepAliveLock)
+            {
+                fg = _foregroundSession;
+                _foregroundSession = null;
+                bg = _backgroundSession;
+                _backgroundSession = null;
+            }
+
+            StopBackgroundAudioKeepAlive();
             try { fg?.Dispose(); } catch (Exception) { }
             try { bg?.Dispose(); } catch (Exception) { }
         }
@@ -1080,6 +1265,10 @@ namespace Unicord.Universal.Models.Voice
         private async Task CloseInAppClientAsync()
         {
             _inAppClosing = true;
+            _switchedOutOfCallModeForScreenShare = false;
+            _mediaPlaybackDeviceId = null;
+            Interlocked.CompareExchange(ref _activeInAppConnection, null, this);
+            CallControlsToast.Remove();
             UnsubscribeAudioRouting();
             _voiceStateUpdateCompletion.TrySetCanceled();
             _voiceServerUpdateCompletion.TrySetCanceled();
@@ -1091,78 +1280,93 @@ namespace Unicord.Universal.Models.Voice
             discord.VoiceStateUpdated -= OnOtherVoiceStateUpdated;
             VoiceSpeakingState.Clear();
 
-            // 1. Dispose the native VoiceClient FIRST on a background thread (never on the UI thread,
-            //    and BEFORE NotifyCallEnded() — ending the VoIP call switches audio endpoints and makes
-            //    AudioDeviceWasapi's observer thread restart WASAPI concurrently with teardown).
-            VoiceClient client = null;
-            var lockTaken = false;
+            await StopScreenShareCoreAsync().ConfigureAwait(false);
+            await StopVideoCoreAsync(sendStateUpdate: false).ConfigureAwait(false);
+            ClearRemoteVideos();
+
+            var audioModeLockTaken = false;
             try
             {
-                lockTaken = await _inAppLock.WaitAsync(3000).ConfigureAwait(false);
-                client = _inAppClient;
-                _inAppClient = null;
-            }
-            catch (Exception ex)
-            {
-                VoiceDiagnostics.Log("Ожидание блокировки голоса при закрытии", ex);
-                client = Interlocked.Exchange(ref _inAppClient, null);
-            }
-            finally
-            {
-                if (lockTaken)
-                    _inAppLock.Release();
-            }
+                try { audioModeLockTaken = await _audioModeLock.WaitAsync(3000).ConfigureAwait(false); } catch { }
 
-            if (client != null)
-            {
-                VoiceDiagnostics.Log("Закрытие голосового модуля…");
-                VoiceDiagnostics.Flush();
-                var disposeTask = Task.Run(() =>
-                {
-                    try
-                    {
-                        client.Dispose();
-                        VoiceDiagnostics.Log("Голосовой модуль закрыт");
-                    }
-                    catch (Exception ex)
-                    {
-                        VoiceDiagnostics.Log("Закрытие голосового модуля", ex);
-                        Logger.LogError(ex);
-                    }
-                });
-                var finished = await Task.WhenAny(disposeTask, Task.Delay(5000)).ConfigureAwait(false);
-                if (finished != disposeTask)
-                {
-                    VoiceDiagnostics.Log("ВНИМАНИЕ: таймаут закрытия голосового модуля (5 с)");
-                    VoiceDiagnostics.Flush();
-                }
-            }
-
-            // 2. Play the leave chime while still in call mode, then end the system VoIP call.
-            if (_joinSoundPlayed)
-            {
-                _joinSoundPlayed = false;
-                VoiceSounds.Play(VoiceSounds.Kind.SelfLeft);
-            }
-
-            var call = Interlocked.Exchange(ref _inAppCall, null);
-            if (call != null)
-            {
+                // 1. Dispose the native VoiceClient FIRST on a background thread (never on the UI thread,
+                //    and BEFORE NotifyCallEnded() — ending the VoIP call switches audio endpoints and makes
+                //    AudioDeviceWasapi's observer thread restart WASAPI concurrently with teardown).
+                VoiceClient client = null;
+                var lockTaken = false;
                 try
                 {
-                    call.EndRequested -= OnInAppCallEndRequested;
-                    call.NotifyCallEnded();
-                    VoiceDiagnostics.Log("VoIP-звонок завершён");
+                    lockTaken = await _inAppLock.WaitAsync(3000).ConfigureAwait(false);
+                    client = _inAppClient;
+                    _inAppClient = null;
                 }
                 catch (Exception ex)
                 {
-                    VoiceDiagnostics.Log("NotifyCallEnded", ex);
-                    Logger.LogError(ex);
+                    VoiceDiagnostics.Log("Ожидание блокировки голоса при закрытии", ex);
+                    client = Interlocked.Exchange(ref _inAppClient, null);
                 }
-            }
+                finally
+                {
+                    if (lockTaken)
+                        _inAppLock.Release();
+                }
 
-            // 3. Release background execution sessions, silent keep-alive audio, and display lock.
-            StopBackgroundExecution();
+                if (client != null)
+                {
+                    VoiceDiagnostics.Log("Закрытие голосового модуля…");
+                    VoiceDiagnostics.Flush();
+                    var disposeTask = Task.Run(() =>
+                    {
+                        try
+                        {
+                            client.Dispose();
+                            VoiceDiagnostics.Log("Голосовой модуль закрыт");
+                        }
+                        catch (Exception ex)
+                        {
+                            VoiceDiagnostics.Log("Закрытие голосового модуля", ex);
+                            Logger.LogError(ex);
+                        }
+                    });
+                    var finished = await Task.WhenAny(disposeTask, Task.Delay(5000)).ConfigureAwait(false);
+                    if (finished != disposeTask)
+                    {
+                        VoiceDiagnostics.Log("ВНИМАНИЕ: таймаут закрытия голосового модуля (5 с)");
+                        VoiceDiagnostics.Flush();
+                    }
+                }
+
+                // 2. Play the leave chime, then end the system VoIP call (if active).
+                if (_joinSoundPlayed)
+                {
+                    _joinSoundPlayed = false;
+                    VoiceSounds.Play(VoiceSounds.Kind.SelfLeft);
+                }
+
+                var call = Interlocked.Exchange(ref _inAppCall, null);
+                if (call != null)
+                {
+                    try
+                    {
+                        call.EndRequested -= OnInAppCallEndRequested;
+                        call.NotifyCallEnded();
+                        VoiceDiagnostics.Log("VoIP-звонок завершён");
+                    }
+                    catch (Exception ex)
+                    {
+                        VoiceDiagnostics.Log("NotifyCallEnded", ex);
+                        Logger.LogError(ex);
+                    }
+                }
+
+                // 3. Release background execution sessions, silent keep-alive audio, and display lock.
+                StopBackgroundExecution();
+            }
+            finally
+            {
+                if (audioModeLockTaken)
+                    _audioModeLock.Release();
+            }
 
             var display = Interlocked.Exchange(ref _displayRequest, null);
             if (display != null)
@@ -1178,7 +1382,7 @@ namespace Unicord.Universal.Models.Voice
         {
             try
             {
-                return await _voipCallCoordinator.ReserveCallResourcesAsync("Unicord.Universal.Voice.Background.VoiceBackgroundTask");
+                return await _voipCallCoordinator.ReserveCallResourcesAsync("Lyracord.Voice.Background.VoiceBackgroundTask");
             }
             catch (Exception ex)
             {
@@ -1211,6 +1415,8 @@ namespace Unicord.Universal.Models.Voice
                 VoiceDiagnostics.Log($"Микрофон {(muted ? "выкл" : "вкл")}, звук {(deafened ? "выкл" : "вкл")}");
                 client.Deafened = deafened;
                 client.Muted = muted;
+                if (ReferenceEquals(_activeInAppConnection, this))
+                    CallControlsToast.Show(this, ChannelDisplayName);
                 await SendVoiceStateUpdateAsync(state, Channel.Id);
                 return;
             }
@@ -1239,6 +1445,8 @@ namespace Unicord.Universal.Models.Voice
 
         private async Task DisconnectInAppCoreAsync()
         {
+            _inAppClosing = true;
+            _switchedOutOfCallModeForScreenShare = false;
             VoiceDiagnostics.Log("Отключение от голоса: начало");
             VoiceDiagnostics.Flush();
 
@@ -1252,6 +1460,7 @@ namespace Unicord.Universal.Models.Voice
                 Logger.LogError(ex);
             }
 
+            await StopScreenShareCoreAsync().ConfigureAwait(false);
             var gatewayLeave = SendVoiceStateUpdateAsync(VoiceState.None, null);
             await CloseInAppClientAsync().ConfigureAwait(false);
             await gatewayLeave.ConfigureAwait(false);
@@ -1263,6 +1472,7 @@ namespace Unicord.Universal.Models.Voice
         private async Task DisconnectAppServiceAsync()
         {
             _pcClosing = true;
+            await StopScreenShareCoreAsync().ConfigureAwait(false);
             discord.VoiceStateUpdated -= OnVoiceStateUpdated;
             discord.VoiceServerUpdated -= OnVoiceServerUpdated;
             discord.VoiceStateUpdated -= OnOtherVoiceStateUpdated;
@@ -1297,7 +1507,8 @@ namespace Unicord.Universal.Models.Voice
                     GuildId = Channel.Guild?.Id,
                     ChannelId = channel_id,
                     Deafened = channel_id != null ? state.HasFlag(VoiceState.Deafened) : false,
-                    Muted = channel_id != null ? (state != VoiceState.None) : false
+                    Muted = channel_id != null ? (state != VoiceState.None) : false,
+                    SelfVideo = channel_id != null ? _videoEnabled : false
                 };
 
 #pragma warning disable CS0618 // Type or member is obsolete
@@ -1307,6 +1518,518 @@ namespace Unicord.Universal.Models.Voice
             catch (Exception ex)
             {
                 Logger.LogError(ex);
+            }
+        }
+
+        public async Task SetVideoEnabledAsync(bool enabled)
+        {
+            await _videoToggleLock.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (enabled)
+                {
+                    if (_videoEnabled && _cameraSender?.IsRunning == true)
+                        return;
+
+                    var client = _inAppClient;
+                    if (client == null)
+                        throw new InvalidOperationException("In-app voice client is not active.");
+
+                    var oldSender = _cameraSender;
+                    _cameraSender = null;
+                    if (oldSender != null)
+                        await oldSender.DisposeAsync().ConfigureAwait(false);
+
+                    var sender = new CameraVideoSender(client);
+                    sender.Failed += async (s, msg) =>
+                    {
+                        VoiceDiagnostics.Log($"Видео: авто-отключение камеры ({msg})");
+                        await _videoToggleLock.WaitAsync().ConfigureAwait(false);
+                        try
+                        {
+                            if (ReferenceEquals(_cameraSender, s))
+                                await StopVideoCoreAsync(sendStateUpdate: true).ConfigureAwait(false);
+                        }
+                        finally
+                        {
+                            _videoToggleLock.Release();
+                        }
+                    };
+
+                    try
+                    {
+                        await sender.StartAsync().ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                        await sender.DisposeAsync().ConfigureAwait(false);
+                        throw;
+                    }
+
+                    _cameraSender = sender;
+                    VideoEnabled = true;
+                    await SendVoiceStateUpdateAsync(_state, Channel?.Id).ConfigureAwait(false);
+                    VoiceDiagnostics.Log("Видео: камера включена и передаётся (self_video=true)");
+                }
+                else
+                {
+                    await StopVideoCoreAsync(sendStateUpdate: true).ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                _videoToggleLock.Release();
+            }
+        }
+
+        public async Task SwitchCameraAsync()
+        {
+            var sender = _cameraSender;
+            if (sender != null)
+                await sender.SwitchCameraAsync().ConfigureAwait(false);
+        }
+
+        public int GetUserVolumePercent(ulong userId)
+        {
+            if (userId == 0)
+                return 100;
+
+            return _userVolumes.GetOrAdd(userId, id =>
+            {
+                var saved = App.LocalSettings.Read("VoiceUserVol_" + id, 100);
+                return Math.Max(0, Math.Min(200, saved));
+            });
+        }
+
+        public void SetUserVolumePercent(ulong userId, int percent)
+        {
+            if (userId == 0)
+                return;
+
+            var clamped = Math.Max(0, Math.Min(200, percent));
+            _userVolumes[userId] = clamped;
+            App.LocalSettings.Save("VoiceUserVol_" + userId, clamped);
+
+            try { _inAppClient?.SetUserVolume(userId, clamped / 100f); } catch { }
+        }
+
+        private async Task StopVideoCoreAsync(bool sendStateUpdate)
+        {
+            var sender = _cameraSender;
+            _cameraSender = null;
+            if (sender != null)
+            {
+                try { await sender.DisposeAsync().ConfigureAwait(false); } catch { }
+            }
+
+            VideoEnabled = false;
+            if (sendStateUpdate && Channel != null && !_inAppClosing)
+                await SendVoiceStateUpdateAsync(_state, Channel.Id).ConfigureAwait(false);
+        }
+
+        internal static async Task<(string id, string name)> PickMediaRenderDeviceAsync()
+        {
+            string defaultId = string.Empty;
+            string defaultName = string.Empty;
+            try
+            {
+                defaultId = MediaDevice.GetDefaultAudioRenderId(AudioDeviceRole.Default) ?? string.Empty;
+                if (!string.IsNullOrEmpty(defaultId))
+                {
+                    var info = await DeviceInformation.CreateFromIdAsync(defaultId).AsTask().ConfigureAwait(false);
+                    defaultName = info?.Name ?? string.Empty;
+                }
+            }
+            catch (Exception ex)
+            {
+                VoiceDiagnostics.Log($"Медиа-вывод: ошибка CreateFromIdAsync ({ex.Message})");
+            }
+
+            if (SystemPlatform.Mobile &&
+                (string.IsNullOrEmpty(defaultId) || defaultName.IndexOf("Handset", StringComparison.OrdinalIgnoreCase) >= 0))
+            {
+                try
+                {
+                    var devices = await DeviceInformation.FindAllAsync(DeviceClass.AudioRender).AsTask().ConfigureAwait(false);
+                    var nonHandset = devices
+                        .Where(d => d.IsEnabled && (d.Name?.IndexOf("Handset", StringComparison.OrdinalIgnoreCase) ?? -1) < 0)
+                        .ToList();
+                    var picked = nonHandset.FirstOrDefault(d => (d.Name?.IndexOf("Speaker", StringComparison.OrdinalIgnoreCase) ?? -1) >= 0)
+                        ?? nonHandset.FirstOrDefault();
+                    if (picked != null)
+                        return (picked.Id, picked.Name ?? string.Empty);
+                }
+                catch (Exception ex)
+                {
+                    VoiceDiagnostics.Log($"Медиа-вывод: ошибка FindAllAsync ({ex.Message})");
+                }
+            }
+
+            return (defaultId, defaultName);
+        }
+
+        internal static Task ApplyPhoneCallModeSettingAsync(bool useCallMode)
+        {
+            return Task.Run(async () =>
+            {
+                var conn = _activeInAppConnection;
+                if (conn == null || !conn._inApp || conn._inAppClosing)
+                    return;
+
+                await conn._screenShareLock.WaitAsync().ConfigureAwait(false);
+                try
+                {
+                    if (!conn._inApp || conn._inAppClosing)
+                        return;
+
+                    if (conn._screenShareEnabled)
+                    {
+                        VoiceDiagnostics.Log("Режим звонка изменён во время трансляции экрана — применится после её остановки");
+                        return;
+                    }
+
+                    await conn.SwitchInAppAudioModeAsync(useCallMode, "переключатель в настройках").ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    VoiceDiagnostics.Log("Переключение режима звонка в настройках", ex);
+                    Logger.LogError(ex);
+                }
+                finally
+                {
+                    conn._screenShareLock.Release();
+                }
+            });
+        }
+
+        private async Task SwitchInAppAudioModeAsync(bool useCallMode, string reason)
+        {
+            await _audioModeLock.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (!_inApp || _inAppClosing || _callModeActive == useCallMode)
+                    return;
+
+                VoiceDiagnostics.Log($"Переключение режима звука ({reason}): {(useCallMode ? "режим звонка (Communications)" : "медиа-режим (Other + динамики)")}");
+
+                await _videoToggleLock.WaitAsync().ConfigureAwait(false);
+                try
+                {
+                    if (_cameraSender != null || _videoEnabled)
+                        await StopVideoCoreAsync(sendStateUpdate: true).ConfigureAwait(false);
+                }
+                finally
+                {
+                    _videoToggleLock.Release();
+                }
+
+                UnsubscribeAudioRouting();
+
+                VoiceClient oldClient = null;
+                var inAppLockTaken = false;
+                try
+                {
+                    inAppLockTaken = await _inAppLock.WaitAsync(3000).ConfigureAwait(false);
+                    oldClient = _inAppClient;
+                    _inAppClient = null;
+                }
+                catch (Exception ex)
+                {
+                    VoiceDiagnostics.Log("Ожидание блокировки голоса при смене режима", ex);
+                    oldClient = Interlocked.Exchange(ref _inAppClient, null);
+                }
+                finally
+                {
+                    if (inAppLockTaken)
+                        _inAppLock.Release();
+                }
+
+                if (oldClient != null)
+                {
+                    var disposeTask = Task.Run(() =>
+                    {
+                        try { oldClient.Dispose(); }
+                        catch (Exception ex) { Logger.LogError(ex); }
+                    });
+                    await Task.WhenAny(disposeTask, Task.Delay(5000)).ConfigureAwait(false);
+                }
+
+                StopBackgroundAudioKeepAlive();
+
+                if (!useCallMode)
+                {
+                    var call = Interlocked.Exchange(ref _inAppCall, null);
+                    if (call != null)
+                    {
+                        try
+                        {
+                            call.EndRequested -= OnInAppCallEndRequested;
+                            call.NotifyCallEnded();
+                            VoiceDiagnostics.Log("VoIP-звонок завершён (переход в медиа-режим)");
+                        }
+                        catch (Exception ex)
+                        {
+                            VoiceDiagnostics.Log("NotifyCallEnded (переход в медиа-режим)", ex);
+                            Logger.LogError(ex);
+                        }
+                    }
+
+                    _callModeActive = false;
+                    await Task.Delay(400).ConfigureAwait(false);
+                    if (_inAppClosing)
+                        return;
+
+                    if (string.IsNullOrEmpty(App.LocalSettings.Read<string>("OutputDevice", null)))
+                    {
+                        var (devId, devName) = await PickMediaRenderDeviceAsync().ConfigureAwait(false);
+                        _mediaPlaybackDeviceId = devId;
+                        VoiceDiagnostics.Log($"Медиа-режим звука: динамик='{(string.IsNullOrEmpty(devName) ? "(по умолчанию)" : devName)}'");
+                    }
+                    else
+                    {
+                        _mediaPlaybackDeviceId = null;
+                    }
+                }
+                else
+                {
+                    _mediaPlaybackDeviceId = null;
+                    _callModeActive = true;
+                    StartInAppCall();
+                    ActivateInAppCall();
+                    if (_inAppCall != null)
+                        await Task.Delay(400).ConfigureAwait(false);
+                }
+
+                if (_inAppClosing)
+                    return;
+
+                await StartNativeClientAsync(reason, resetRestartBudget: true).ConfigureAwait(false);
+                if (_inAppClosing)
+                    return;
+
+                StartBackgroundAudioKeepAlive();
+                AudioRoutingChanged?.Invoke(this, EventArgs.Empty);
+            }
+            finally
+            {
+                _audioModeLock.Release();
+            }
+        }
+
+        public async Task SetScreenShareEnabledAsync(bool enabled)
+        {
+            await _screenShareLock.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (enabled)
+                {
+                    if (_screenShareEnabled && _screenStream != null)
+                        return;
+
+                    if (Channel == null)
+                        throw new InvalidOperationException("Voice channel is not connected.");
+
+                    if (_screenStream != null)
+                    {
+                        await _screenStream.DisposeAsync().ConfigureAwait(false);
+                        _screenStream = null;
+                    }
+
+                    if (_inApp && _callModeActive)
+                    {
+                        _switchedOutOfCallModeForScreenShare = true;
+                        try
+                        {
+                            await SwitchInAppAudioModeAsync(false, "трансляция экрана").ConfigureAwait(false);
+                        }
+                        catch
+                        {
+                            _switchedOutOfCallModeForScreenShare = false;
+                            throw;
+                        }
+                        if (_inAppClosing)
+                            return;
+                    }
+
+                    var model = new ScreenStreamModel(Channel);
+                    model.StateChanged += (s, e) =>
+                    {
+                        if (ReferenceEquals(_screenStream, s))
+                        {
+                            ScreenShareResolution = model.ResolutionText;
+                            ScreenShareAudioActive = model.AudioActive;
+                        }
+                    };
+                    model.Ended += async (s, code) =>
+                    {
+                        await _screenShareLock.WaitAsync().ConfigureAwait(false);
+                        try
+                        {
+                            if (ReferenceEquals(_screenStream, s))
+                                await StopScreenShareUnlockedAsync().ConfigureAwait(false);
+                        }
+                        finally
+                        {
+                            _screenShareLock.Release();
+                        }
+                    };
+
+                    try
+                    {
+                        await model.StartAsync().ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                        await model.DisposeAsync().ConfigureAwait(false);
+                        if (_switchedOutOfCallModeForScreenShare)
+                        {
+                            _switchedOutOfCallModeForScreenShare = false;
+                            if (_inApp && !_inAppClosing && App.LocalSettings.Read("PhoneCallMode", true))
+                            {
+                                try
+                                {
+                                    await SwitchInAppAudioModeAsync(true, "откат после ошибки трансляции").ConfigureAwait(false);
+                                }
+                                catch (Exception ex)
+                                {
+                                    VoiceDiagnostics.Log("Откат режима звука после ошибки трансляции", ex);
+                                    Logger.LogError(ex);
+                                }
+                            }
+                        }
+                        throw;
+                    }
+
+                    _screenStream = model;
+                    model.RotationMode = _screenShareRotationMode;
+                    ScreenShareResolution = model.ResolutionText;
+                    ScreenShareAudioActive = model.AudioActive;
+                    ScreenShareAudioMuted = false;
+                    ScreenShareEnabled = true;
+                }
+                else
+                {
+                    await StopScreenShareUnlockedAsync().ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                _screenShareLock.Release();
+            }
+        }
+
+        private async Task StopScreenShareCoreAsync()
+        {
+            await _screenShareLock.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                await StopScreenShareUnlockedAsync().ConfigureAwait(false);
+            }
+            finally
+            {
+                _screenShareLock.Release();
+            }
+        }
+
+        private async Task StopScreenShareUnlockedAsync()
+        {
+            var stream = _screenStream;
+            _screenStream = null;
+            ScreenShareResolution = string.Empty;
+            ScreenShareAudioActive = false;
+            ScreenShareAudioMuted = false;
+            ScreenShareRotationMode = -1;
+            ScreenShareEnabled = false;
+            if (stream != null)
+            {
+                try { await stream.DisposeAsync().ConfigureAwait(false); } catch { }
+            }
+
+            var wasAutoSwitched = _switchedOutOfCallModeForScreenShare;
+            _switchedOutOfCallModeForScreenShare = false;
+            var desiredCallMode = App.LocalSettings.Read("PhoneCallMode", true);
+            if ((wasAutoSwitched || _callModeActive != desiredCallMode) &&
+                _inApp && !_inAppClosing && desiredCallMode != _callModeActive)
+            {
+                try
+                {
+                    await SwitchInAppAudioModeAsync(desiredCallMode, "остановка трансляции экрана").ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    VoiceDiagnostics.Log("Возврат режима звука после трансляции", ex);
+                    Logger.LogError(ex);
+                }
+            }
+        }
+
+        private void ClearRemoteVideos()
+        {
+            var keys = _remoteVideos.Keys.ToList();
+            foreach (var uid in keys)
+            {
+                if (_remoteVideos.TryRemove(uid, out var feed))
+                {
+                    feed.Dispose();
+                    RemoteVideoChanged?.Invoke(this, uid);
+                }
+            }
+        }
+
+        private void OnNativeVideoFrameReceived(VoiceClient sender, VideoCallFrame frame)
+        {
+            if (frame == null || frame.UserId == 0 || !ReferenceEquals(sender, _inAppClient))
+                return;
+
+            var isNew = false;
+            var feed = _remoteVideos.GetOrAdd(frame.UserId, uid =>
+            {
+                isNew = true;
+                return new RemoteVideoFeed(uid);
+            });
+
+            if (isNew)
+            {
+                if (Channel?.Guild == null && frame.UserId != discord.CurrentUser?.Id)
+                    _ = discord.EnsurePrivateVoiceParticipantAsync(Channel.Id, frame.UserId);
+                RemoteVideoChanged?.Invoke(this, frame.UserId);
+            }
+
+            feed.Enqueue(frame, RequestRemoteVideoKeyFrame);
+        }
+
+        private void OnNativeRemoteVideoStateChanged(object sender, string value)
+        {
+            if (string.IsNullOrEmpty(value))
+                return;
+
+            var sep = value.IndexOf('|');
+            if (sep <= 0 || !ulong.TryParse(value.Substring(0, sep), out var uid) || uid == 0)
+                return;
+
+            var active = sep + 1 < value.Length && value[sep + 1] == '1';
+            if (active)
+            {
+                var isNew = false;
+                _remoteVideos.GetOrAdd(uid, id =>
+                {
+                    isNew = true;
+                    return new RemoteVideoFeed(id);
+                });
+
+                if (Channel?.Guild == null && uid != discord.CurrentUser?.Id)
+                    _ = discord.EnsurePrivateVoiceParticipantAsync(Channel.Id, uid);
+
+                if (isNew)
+                    RemoteVideoChanged?.Invoke(this, uid);
+            }
+            else
+            {
+                if (_remoteVideos.TryRemove(uid, out var feed))
+                {
+                    feed.Dispose();
+                    RemoteVideoChanged?.Invoke(this, uid);
+                }
             }
         }
 

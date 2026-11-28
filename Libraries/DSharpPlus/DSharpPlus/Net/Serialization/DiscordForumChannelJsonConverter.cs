@@ -35,7 +35,22 @@ namespace DSharpPlus.Net.Serialization
 
         public override object ReadJson(JsonReader reader, Type objectType, object existingValue, JsonSerializer serializer)
         {
-            var job = JObject.Load(reader);
+            if (reader.TokenType == JsonToken.Null)
+                return null;
+
+            JObject job;
+            if (FastEntityReader.Enabled && existingValue == null && reader.TokenType == JsonToken.StartObject)
+            {
+                // plain guild channels (most of READY) are streamed, no JObject; others come back as a full JObject
+                var plain = FastEntityReader.ReadChannel(reader, out var full);
+                if (full == null)
+                    return plain;
+                job = full;
+            }
+            else
+            {
+                job = JObject.Load(reader);
+            }
 
             DiscordChannel channel;
             var typeToken = job["type"];
@@ -43,12 +58,7 @@ namespace DSharpPlus.Net.Serialization
                 ? (ChannelType)(int)typeToken
                 : typeToken.ToObject<ChannelType>();
 
-            if (FastEntityReader.Enabled && existingValue == null && FastEntityReader.HandlesChannelType(channelType))
-            {
-                // plain guild channels (most of READY): fields set directly, no reflection
-                channel = FastEntityReader.ReadChannel(job);
-            }
-            else if (channelType is ChannelType.GuildForum)
+            if (channelType is ChannelType.GuildForum)
             {
                 // Type erasure is almost unheard of in C#, but you never know...
                 var chn = new DiscordForumChannel();

@@ -145,7 +145,7 @@ namespace Unicord.Universal.Pages
 
             // On Windows 10 Mobile an active VoIP call (voice "call mode") silences ordinary media playback:
             // the stream's sound must play in the call's own (Communications) category to be heard.
-            if (SystemPlatform.Mobile && App.LocalSettings.Read("PhoneCallMode", true))
+            if (SystemPlatform.Mobile && Models.Voice.VoiceConnectionModel.IsCallModeActive)
             {
                 TrySet("AudioCategory", () => _player.AudioCategory = MediaPlayerAudioCategory.Communications);
                 StreamWatchModel.StreamLog($"page: звук трансляции в категории {_player.AudioCategory} (идёт VoIP-звонок)");

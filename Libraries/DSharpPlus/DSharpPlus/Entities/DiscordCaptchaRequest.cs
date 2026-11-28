@@ -46,6 +46,12 @@ namespace DSharpPlus.Entities
 
         [JsonProperty("captcha_rqtoken", NullValueHandling = NullValueHandling.Ignore)]
         public string RequestToken { get; internal set; }
+
+        [JsonProperty("captcha_session_id", NullValueHandling = NullValueHandling.Ignore)]
+        public string SessionId { get; internal set; }
+
+        public static DiscordCaptchaRequest FromJson(string json)
+            => JsonConvert.DeserializeObject<DiscordCaptchaRequest>(json);
     }
 
     public record struct DiscordCaptchaResponse(string Solution);

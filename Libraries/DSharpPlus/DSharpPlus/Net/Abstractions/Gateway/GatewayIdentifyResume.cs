@@ -60,6 +60,12 @@ namespace DSharpPlus.Net.Abstractions
         /// </summary>
 		[JsonProperty("presence", NullValueHandling = NullValueHandling.Ignore)]
         public StatusUpdate Presence { get; set; } = null;
+
+        /// <summary>
+        /// Cached state the client already has (CLIENT_STATE_V2: guild_versions...). Not sent when null.
+        /// </summary>
+        [JsonProperty("client_state", NullValueHandling = NullValueHandling.Ignore)]
+        public Newtonsoft.Json.Linq.JObject ClientState { get; set; } = null;
     }
 
     /// <summary>

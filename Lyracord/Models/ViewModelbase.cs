@@ -68,10 +68,7 @@ namespace Unicord.Universal.Models
                 syncContext.Post((o) =>
                 {
                     foreach (var str in additionalProperties)
-                    {
-                        var args = new PropertyChangedEventArgs(str);
-                        PropertyChanged?.Invoke(this, args);
-                    }
+                        RaisePropertyChanged(new PropertyChangedEventArgs(str));
                 }, null);
             }
         }
@@ -103,13 +100,40 @@ namespace Unicord.Universal.Models
         public virtual void InvokePropertyChanged([CallerMemberName] string property = null)
         {
             var args = new PropertyChangedEventArgs(property);
-            syncContext.Post((o) => PropertyChanged?.Invoke(this, (PropertyChangedEventArgs)o), args);
+            syncContext.Post((o) => RaisePropertyChanged((PropertyChangedEventArgs)o), args);
         }
 
         protected void UnsafeInvokePropertyChanged([CallerMemberName] string property = null)
         {
-            var args = new PropertyChangedEventArgs(property);
-            PropertyChanged?.Invoke(this, args);
+            RaisePropertyChanged(new PropertyChangedEventArgs(property));
+        }
+
+        private static int _bindingErrorsLogged;
+
+        /// <summary>
+        /// A XAML binding that throws while taking the new value used to surface only as an unhandled UI error with
+        /// no hint of which model and property it was. Now the report names both (first 30 failures per run), and
+        /// the error is not rethrown: a failed binding update is not worth an unhandled-exception path.
+        /// </summary>
+        private void RaisePropertyChanged(PropertyChangedEventArgs args)
+        {
+            try
+            {
+                PropertyChanged?.Invoke(this, args);
+            }
+            catch (System.Exception ex)
+            {
+                if (Interlocked.Increment(ref _bindingErrorsLogged) > 30)
+                    return;
+                var inner = ex;
+                while (inner is System.Reflection.TargetInvocationException tie && tie.InnerException != null)
+                    inner = tie.InnerException;
+                try
+                {
+                    VoiceDiagnostics.Log($"Интерфейс: привязка не приняла {GetType().Name}.{args.PropertyName} (0x{inner.HResult:X8} {inner.GetType().Name})", inner);
+                }
+                catch (System.Exception) { }
+            }
         }
     }
 }

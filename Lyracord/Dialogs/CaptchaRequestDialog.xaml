@@ -5,7 +5,6 @@
     xmlns:local="using:Unicord.Universal.Dialogs"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-    xmlns:controls="using:KWebView2"
     mc:Ignorable="d"
     Style="{ThemeResource DefaultContentDialogStyle}"
     Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
@@ -18,10 +17,5 @@
     PrimaryButtonText="Continue"
     PrimaryButtonStyle="{ThemeResource AccentButtonStyle}"
     IsPrimaryButtonEnabled="False">
-    
-    <controls:WebView2 x:Name="CaptchaWebView" 
-                       Width="500"
-                       Height="550"
-                       HorizontalAlignment="Center"
-                       VerticalAlignment="Center"/>
+    <!-- content is created in code: WebView2 on the desktop, the EdgeHTML WebView on Windows 10 Mobile -->
 </ContentDialog>

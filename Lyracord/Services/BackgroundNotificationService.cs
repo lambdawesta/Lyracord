@@ -212,6 +212,10 @@ namespace Unicord.Universal.Services
                 VoiceDiagnostics.Log("Живая плитка", ex);
             }
 
+            // The service lives as long as the window and survives sign-out: on the next sign-in it is started
+            // again, and registering the same recipient twice throws "already subscribed", which broke the rest
+            // of READY handling (back button, friends tile, contacts).
+            WeakReferenceMessenger.Default.UnregisterAll(this);
             WeakReferenceMessenger.Default.Register<BackgroundNotificationService, MessageAcknowledgeEventArgs>(this,
                 (r, e) => r.OnMessageAcknowledged(e.Event));
             WeakReferenceMessenger.Default.Register<BackgroundNotificationService, MessageCreateEventArgs>(this,
@@ -224,7 +228,7 @@ namespace Unicord.Universal.Services
             {
                 if (NotificationUtils.WillShowToast(DiscordManager.Discord, e.Message))
                 {
-                    _badgeManager.Update();
+                    ScheduleBadgeUpdate();
                     await _tileManager.HandleMessageAsync(e.Message);
                 }
 
@@ -236,18 +240,54 @@ namespace Unicord.Universal.Services
             }
         }
 
-        private async Task OnMessageAcknowledged(MessageAcknowledgeEventArgs e)
+        // MESSAGE_ACK used to wait for the badge recount (~0.4 s each time a channel was read): the badge is now
+        // recounted in the background, several acks / messages in a row coalesced into one pass, and tiles too
+        private Task OnMessageAcknowledged(MessageAcknowledgeEventArgs e)
         {
-            try
+            ScheduleBadgeUpdate();
+            var channel = e.Channel;
+            _ = Task.Run(async () =>
             {
-                _badgeManager.Update();
-                await _tileManager.HandleAcknowledgeAsync(e.Channel);
-                await _secondaryTileManager.HandleAcknowledgeAsync(e.Channel);
-            }
-            catch (Exception ex)
+                try
+                {
+                    await _tileManager.HandleAcknowledgeAsync(channel);
+                    await _secondaryTileManager.HandleAcknowledgeAsync(channel);
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogError(ex);
+                }
+            });
+            return Task.CompletedTask;
+        }
+
+        private int _badgeUpdatePending;
+        private int _badgeUpdatesLogged;
+
+        private void ScheduleBadgeUpdate()
+        {
+            if (System.Threading.Interlocked.Exchange(ref _badgeUpdatePending, 1) == 1)
+                return;
+
+            _ = Task.Run(async () =>
             {
-                Logger.LogError(ex);
-            }
+                await Task.Delay(800);
+                System.Threading.Interlocked.Exchange(ref _badgeUpdatePending, 0);
+                try
+                {
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    _badgeManager?.Update();
+                    if (_badgeUpdatesLogged < 3 || watch.ElapsedMilliseconds > 100)
+                    {
+                        _badgeUpdatesLogged++;
+                        VoiceDiagnostics.Log($"Значок приложения: пересчёт непрочитанного {watch.ElapsedMilliseconds} мс");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogError(ex);
+                }
+            });
         }
     }
 }

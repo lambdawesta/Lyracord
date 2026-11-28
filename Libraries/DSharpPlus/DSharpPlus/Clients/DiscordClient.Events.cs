@@ -922,12 +922,27 @@ namespace DSharpPlus
         internal void EventErrorHandler<TSender, TArgs>(AsyncEvent<TSender, TArgs> asyncEvent, Exception ex, AsyncEventHandler<TSender, TArgs> handler, TSender sender, TArgs eventArgs)
             where TArgs : AsyncEventArgs
         {
-            this.Logger.LogError(LoggerEvents.EventHandlerException, ex, "Event handler exception for event {Event} thrown from {Method} (defined in {DeclaryingType})", asyncEvent.Name, handler.Method, handler.Method.DeclaringType);
+            this.Logger.LogError(LoggerEvents.EventHandlerException, ex, "Event handler exception for event {Event} thrown from {Method}", asyncEvent.Name, DescribeHandler(handler));
             this._clientErrored.InvokeAsync(this, new ClientErrorEventArgs { EventName = asyncEvent.Name, Exception = ex }).ConfigureAwait(false).GetAwaiter().GetResult();
         }
 
         private void Goof<TSender, TArgs>(AsyncEvent<TSender, TArgs> asyncEvent, Exception ex, AsyncEventHandler<TSender, TArgs> handler, TSender sender, TArgs eventArgs)
-            where TArgs : AsyncEventArgs => this.Logger.LogCritical(LoggerEvents.EventHandlerException, ex, "Exception event handler {Method} (defined in {DeclaringType}) threw an exception", handler.Method, handler.Method.DeclaringType);
+            where TArgs : AsyncEventArgs => this.Logger.LogCritical(LoggerEvents.EventHandlerException, ex, "Exception event handler {Method} threw an exception", DescribeHandler(handler));
+
+        // Delegate.Method needs reflection metadata that .NET Native strips (MissingMetadataException): the error
+        // handler itself threw and the handler's real exception was lost.
+        private static string DescribeHandler(Delegate handler)
+        {
+            try
+            {
+                var method = handler.Method;
+                return method.DeclaringType?.Name + "." + method.Name;
+            }
+            catch (Exception)
+            {
+                return handler?.Target?.GetType().Name ?? "static handler";
+            }
+        }
 
         #endregion
 

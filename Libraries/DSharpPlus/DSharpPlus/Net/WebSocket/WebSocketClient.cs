@@ -108,7 +108,13 @@ namespace DSharpPlus.Net.WebSocket
                 this._ws.Options.KeepAliveInterval = TimeSpan.Zero;
                 if (this._defaultHeaders != null)
                     foreach (var (k, v) in this._defaultHeaders)
-                        this._ws.Options.SetRequestHeader(k, v);
+                    {
+                        try
+                        {
+                            this._ws.Options.SetRequestHeader(k, v);
+                        }
+                        catch { }
+                    }
 
                 this._receiverTokenSource = new CancellationTokenSource();
                 this._receiverToken = this._receiverTokenSource.Token;

@@ -71,6 +71,21 @@ namespace Unicord.Universal.Pages.Settings
 
         private async void RefreshReport_Click(object sender, RoutedEventArgs e) => await RefreshReportAsync();
 
+        private async void SaveReport_Click(object sender, RoutedEventArgs e)
+        {
+            await RefreshReportAsync();
+            try
+            {
+                var tests = _testResults.Count == 0 ? null : string.Join("\n", _testResults);
+                var (file, _) = await Services.VoiceDiagnostics.SaveReportTxtAsync(tests);
+                DiagStatus.Text = file != null ? Loc.F("VoiceDiag_Saved", file.Name) : Loc.T("VoiceDiag_SaveCancelled");
+            }
+            catch (System.Exception ex)
+            {
+                DiagStatus.Text = ex.Message;
+            }
+        }
+
         private async void CopyReport_Click(object sender, RoutedEventArgs e)
         {
             await RefreshReportAsync();

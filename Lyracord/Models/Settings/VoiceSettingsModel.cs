@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Windows.Devices.Enumeration;
-using Unicord.Universal.Voice;
+using Lyracord.Voice;
 
 namespace Unicord.Universal.Models
 {
@@ -96,7 +96,14 @@ namespace Unicord.Universal.Models
         public bool PhoneCallMode
         {
             get => App.LocalSettings.Read("PhoneCallMode", true);
-            set => App.LocalSettings.Save("PhoneCallMode", value);
+            set
+            {
+                if (PhoneCallMode == value)
+                    return;
+                App.LocalSettings.Save("PhoneCallMode", value);
+                InvokePropertyChanged(nameof(PhoneCallMode));
+                _ = Voice.VoiceConnectionModel.ApplyPhoneCallModeSettingAsync(value);
+            }
         }
 
         public bool EchoCancellation
@@ -109,6 +116,42 @@ namespace Unicord.Universal.Models
         {
             get => App.LocalSettings.Read("AutomaticGainControl", true);
             set => App.LocalSettings.Save("AutomaticGainControl", value);
+        }
+
+        public int ScreenShareResolutionIndex
+        {
+            get => Voice.ScreenShareSettings.ResolutionIndex;
+            set
+            {
+                if (value < 0 || value >= Voice.ScreenShareSettings.ResolutionOptions.Length)
+                    return;
+                Voice.ScreenShareSettings.ResolutionIndex = value;
+                InvokePropertyChanged(nameof(ScreenShareResolutionIndex));
+            }
+        }
+
+        public int ScreenShareFpsIndex
+        {
+            get => Voice.ScreenShareSettings.FpsIndex;
+            set
+            {
+                if (value < 0 || value >= Voice.ScreenShareSettings.FpsOptions.Length)
+                    return;
+                Voice.ScreenShareSettings.FpsIndex = value;
+                InvokePropertyChanged(nameof(ScreenShareFpsIndex));
+            }
+        }
+
+        public int ScreenShareBitrateIndex
+        {
+            get => Voice.ScreenShareSettings.BitrateIndex;
+            set
+            {
+                if (value < 0 || value >= Voice.ScreenShareSettings.BitrateKbpsOptions.Length)
+                    return;
+                Voice.ScreenShareSettings.BitrateIndex = value;
+                InvokePropertyChanged(nameof(ScreenShareBitrateIndex));
+            }
         }
     }
 }

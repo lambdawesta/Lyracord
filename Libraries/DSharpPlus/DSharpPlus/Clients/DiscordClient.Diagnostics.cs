@@ -29,7 +29,7 @@ namespace DSharpPlus
         public string[] Diagnostics => this._diagnostics.ToArray();
 
         // filled while one gateway message is handled (messages are handled one after another)
-        private long _rxCompressedBytes, _rxBytes;
+        private long _rxCompressedBytes, _rxBytes, _rxReadyBytes;
         private double _rxDecompressMs, _rxParseMs;
         private string _rxEvent;
 
@@ -50,7 +50,7 @@ namespace DSharpPlus
         /// What READY is made of: bytes per top-level part and per guild part (channels, emojis, roles...) summed over
         /// all guilds. Runs once, in the background a few seconds after start, on a copy of the unpacked payload.
         /// </summary>
-        private static string AnalyzeReady(byte[] data)
+        private static string AnalyzeReady(byte[] data, ConcurrentDictionary<string, string> guildVersions)
         {
             var sizes = new System.Collections.Generic.Dictionary<string, long>();
             void Add(string key, long bytes)
@@ -82,14 +82,23 @@ namespace DSharpPlus
                         while (reader.Read() && reader.TokenType == Newtonsoft.Json.JsonToken.StartObject)
                         {
                             guilds++;
+                            string guildId = null, guildVersion = null;
                             while (reader.Read() && reader.TokenType == Newtonsoft.Json.JsonToken.PropertyName)
                             {
-                                var part = "guilds." + (string)reader.Value;
+                                var name = (string)reader.Value;
+                                var part = "guilds." + name;
                                 var start = info.LinePosition;
                                 reader.Read();
+                                // the guild cache probe needs each guild's id and version
+                                if (name == "id" && reader.Value != null)
+                                    guildId = Convert.ToString(reader.Value, System.Globalization.CultureInfo.InvariantCulture);
+                                else if (name == "version" && reader.Value != null)
+                                    guildVersion = Convert.ToString(reader.Value, System.Globalization.CultureInfo.InvariantCulture);
                                 reader.Skip();
                                 Add(part, info.LinePosition - start);
                             }
+                            if (guildId != null && guildVersion != null)
+                                guildVersions[guildId] = guildVersion;
                         }
                         continue;
                     }
@@ -121,7 +130,8 @@ namespace DSharpPlus
                 try
                 {
                     var watch = Stopwatch.StartNew();
-                    var line = AnalyzeReady(data);
+                    this._readyGuildVersions.Clear();
+                    var line = AnalyzeReady(data, this._readyGuildVersions);
                     this.AddDiagnostic(line + $"; разбор состава {watch.ElapsedMilliseconds} мс (только токенизация)");
                 }
                 catch (Exception ex)

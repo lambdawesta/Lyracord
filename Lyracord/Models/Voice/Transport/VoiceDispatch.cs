@@ -1,6 +1,6 @@
 ﻿using Newtonsoft.Json;
 
-namespace Unicord.Universal.Voice.Transport
+namespace Lyracord.Voice.Transport
 {
     internal sealed class VoiceDispatch
     {

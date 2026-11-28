@@ -34,46 +34,47 @@ namespace DSharpPlus.Net.Abstractions
     /// </summary>
     internal sealed class ClientProperties
     {
+        private static readonly string s_launchId = Guid.NewGuid().ToString();
+        private static readonly string s_heartbeatSessionId = Guid.NewGuid().ToString();
+
         [JsonProperty("os")]
         public string OperatingSystem
         {
             get
             {
                 if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-                    return "windows";
+                    return "Windows";
                 else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-                    return "linux";
+                    return "Linux";
                 else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
-                    return "osx";
+                    return "Mac OS X";
 
                 var plat = RuntimeInformation.OSDescription.ToLowerInvariant();
                 if (plat.Contains("freebsd"))
-                    return "freebsd";
+                    return "FreeBSD";
                 else if (plat.Contains("openbsd"))
-                    return "openbsd";
+                    return "OpenBSD";
                 else if (plat.Contains("netbsd"))
-                    return "netbsd";
+                    return "NetBSD";
                 else if (plat.Contains("dragonfly"))
-                    return "dragonflybsd";
-                else if (plat.Contains("miros bsd") || plat.Contains("mirbsd"))
-                    return "miros bsd";
-                else if (plat.Contains("desktopbsd"))
-                    return "desktopbsd";
+                    return "DragonFly";
                 else if (plat.Contains("darwin"))
-                    return "osx";
-                else return plat.Contains("unix") ? "unix" : "toaster (unknown)";
+                    return "Mac OS X";
+                else return plat.Contains("unix") ? "Unix" : "Windows";
             }
         }
 
         [JsonProperty("browser")]
         public string Browser
             => "Chrome";
+
         [JsonProperty("device")]
         public string Device
             => "";
+
         [JsonProperty("system_locale")]
         public string SystemLocale
-            => CultureInfo.CurrentCulture.Name;
+            => Utilities.GetDiscordLocale();
 
         [JsonProperty("browser_user_agent")]
         public string BrowserUserAgent
@@ -81,11 +82,11 @@ namespace DSharpPlus.Net.Abstractions
 
         [JsonProperty("browser_version")]
         public string BrowserVersion
-            => $"{70 + ((DateTime.Now.Year - 2020) * 12) + DateTime.Now.Month}.0.0.0";
+            => Utilities.BrowserVersion;
 
         [JsonProperty("os_version")]
         public string OSVersion
-            => Environment.OSVersion.Version.Major.ToString();
+            => RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "10" : Environment.OSVersion.Version.Major.ToString();
 
         [JsonProperty("referrer")]
         public string Referrer
@@ -114,5 +115,17 @@ namespace DSharpPlus.Net.Abstractions
         [JsonProperty("client_event_source")]
         public object ClientEventSource
             => null;
+
+        [JsonProperty("has_client_mods")]
+        public bool HasClientMods
+            => false;
+
+        [JsonProperty("client_launch_id")]
+        public string ClientLaunchId
+            => s_launchId;
+
+        [JsonProperty("client_heartbeat_session_id")]
+        public string ClientHeartbeatSessionId
+            => s_heartbeatSessionId;
     }
 }

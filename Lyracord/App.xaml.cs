@@ -188,10 +188,21 @@ namespace Unicord.Universal
             switch (args.TaskInstance.Task.Name)
             {
                 case TOAST_BACKGROUND_TASK_NAME:
-                    if (args.TaskInstance.TriggerDetails is not ToastNotificationActionTriggerDetail details || !DiscordManager.TryGetToken(out var token))
+                    if (args.TaskInstance.TriggerDetails is not ToastNotificationActionTriggerDetail details)
                         break;
 
                     var arguments = ParseArgs(details.Argument);
+
+                    // microphone / sound / leave buttons of the Action Center call notification
+                    if (arguments.TryGetValue(CallControlsToast.ArgumentName, out var callAction))
+                    {
+                        try { await CallControlsToast.TryHandleAsync(callAction); }
+                        catch (Exception ex) { VoiceDiagnostics.Log("Уведомление звонка", ex); }
+                        break;
+                    }
+
+                    if (!DiscordManager.TryGetToken(out var token))
+                        break;
                     var userInput = details.UserInput;
 
                     if (!arguments.TryGetValue("channelId", out var cId) || !ulong.TryParse(cId, out var channelId))
@@ -453,6 +464,12 @@ namespace Unicord.Universal
             OverlayService.Reset();
             SettingsService.Reset();
             SwipeOpenService.Reset();
+            DiscordAuthService.ResetSession();
+            DSharpPlus.DiscordClient.ClearGuildCache(); // the signed-out account's servers stay off the disk
+
+            // View models of the signed-out account stay subscribed until the GC collects them and kept handling
+            // events of the next account against torn-down pages (unread / read state errors after re-login).
+            CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default.Reset();
 
             var frame = (Window.Current.Content as Frame);
             frame.Navigate(typeof(Page));

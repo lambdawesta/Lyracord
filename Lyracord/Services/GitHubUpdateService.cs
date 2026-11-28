@@ -93,7 +93,7 @@ namespace Unicord.Universal.Services
                 }
                 catch (Exception)
                 {
-                    return new Version(1, 18, 13, 0);
+                    return new Version(2, 0, 0, 0);
                 }
             }
         }
@@ -132,7 +132,7 @@ namespace Unicord.Universal.Services
                 Timeout = TimeSpan.FromSeconds(20)
             };
             client.DefaultRequestHeaders.UserAgent.Clear();
-            client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Lyracord", "1.18"));
+            client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Lyracord", "2.0"));
             client.DefaultRequestHeaders.Accept.Clear();
             client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
             return client;

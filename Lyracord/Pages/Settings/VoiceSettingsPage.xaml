@@ -85,6 +85,54 @@
             <ToggleSwitch Grid.Column="1" Style="{ThemeResource NoTextToggleSwitchStyle}" IsOn="{Binding PhoneCallMode, Mode=TwoWay}" />
         </settings:SettingsBlockControl>
 
+        <TextBlock x:Uid="/Metro/ScreenShareSettingsHeader" Text="Трансляция экрана" Style="{ThemeResource BaseTextBlockStyle}" Margin="4,20,0,12"/>
+
+        <settings:SettingsBlockControl x:Uid="/Metro/ScreenShareResolutionBlock" Title="Разрешение"
+                                       Description="Длинная сторона кадра при демонстрации экрана. На Lumia 950: 768 — плавные 30 FPS, 960/720p чётче для текста.">
+            <settings:SettingsBlockControl.Icon>
+                <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE7F4;"/>
+            </settings:SettingsBlockControl.Icon>
+            <ComboBox SelectedIndex="{Binding ScreenShareResolutionIndex, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch"
+                      MinWidth="200">
+                <ComboBoxItem x:Uid="/Metro/ScreenShareRes480" Content="480 (экономия)"/>
+                <ComboBoxItem x:Uid="/Metro/ScreenShareRes768" Content="768 (оптимально для телефона)"/>
+                <ComboBoxItem x:Uid="/Metro/ScreenShareRes960" Content="960 (чётко)"/>
+                <ComboBoxItem x:Uid="/Metro/ScreenShareRes1280" Content="1280 (720p HD)"/>
+                <ComboBoxItem x:Uid="/Metro/ScreenShareRes1920" Content="1920 (1080p Full HD)"/>
+            </ComboBox>
+        </settings:SettingsBlockControl>
+
+        <settings:SettingsBlockControl x:Uid="/Metro/ScreenShareFpsBlock" Title="Частота кадров"
+                                       Description="Чаще выше плавность, но больше нагрузка и нагрев. Действует со следующего запуска трансляции.">
+            <settings:SettingsBlockControl.Icon>
+                <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE916;"/>
+            </settings:SettingsBlockControl.Icon>
+            <ComboBox SelectedIndex="{Binding ScreenShareFpsIndex, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch"
+                      MinWidth="200">
+                <ComboBoxItem Content="15 FPS"/>
+                <ComboBoxItem Content="24 FPS"/>
+                <ComboBoxItem Content="30 FPS"/>
+            </ComboBox>
+        </settings:SettingsBlockControl>
+
+        <settings:SettingsBlockControl x:Uid="/Metro/ScreenShareBitrateBlock" Title="Битрейт видео"
+                                       Description="Авто подбирает поток под разрешение и FPS.">
+            <settings:SettingsBlockControl.Icon>
+                <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xEC4A;"/>
+            </settings:SettingsBlockControl.Icon>
+            <ComboBox SelectedIndex="{Binding ScreenShareBitrateIndex, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch"
+                      MinWidth="200">
+                <ComboBoxItem x:Uid="/Metro/ScreenShareBitrateAuto" Content="Авто"/>
+                <ComboBoxItem Content="900 kbps"/>
+                <ComboBoxItem Content="1.4 Mbps"/>
+                <ComboBoxItem Content="2.5 Mbps"/>
+                <ComboBoxItem Content="4.0 Mbps"/>
+            </ComboBox>
+        </settings:SettingsBlockControl>
+
         <!-- Voice troubleshooting (Windows 10 Mobile). -->
         <TextBlock x:Uid="/Metro/VoiceDiagTitle" Text="Диагностика голоса" Style="{ThemeResource BaseTextBlockStyle}" Margin="4,24,0,8"/>
         <TextBlock TextWrapping="Wrap" Opacity="0.75" Margin="4,0,4,12"
@@ -93,6 +141,7 @@
             <Button x:Name="MicTestMediaButton" x:Uid="/Metro/MicTestMediaButton" Content="Тест: обычный звук" Click="MicTestMedia_Click" HorizontalAlignment="Stretch" Margin="0,0,0,8"/>
             <Button x:Name="MicTestCallButton" x:Uid="/Metro/MicTestCallButton" Content="Тест: режим звонка" Click="MicTestCall_Click" HorizontalAlignment="Stretch" Margin="0,0,0,8"/>
             <Button x:Uid="/Metro/VoiceRefreshReport" Content="Обновить отчёт" Click="RefreshReport_Click" HorizontalAlignment="Stretch" Margin="0,0,0,8"/>
+            <Button x:Uid="/Metro/VoiceSaveReport" Content="Сохранить отчёт (.txt)" Click="SaveReport_Click" HorizontalAlignment="Stretch" Margin="0,0,0,8"/>
             <Button x:Uid="/Metro/VoiceCopyReport" Content="Копировать отчёт" Click="CopyReport_Click" HorizontalAlignment="Stretch" Margin="0,0,0,8"/>
             <TextBlock x:Name="DiagStatus" TextWrapping="Wrap" Margin="0,0,0,8"/>
             <TextBox x:Name="DiagReport" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"

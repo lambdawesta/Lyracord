@@ -5,250 +5,400 @@
     xmlns:local="using:Unicord.Universal.Pages.Settings"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:lib="using:Microsoft.UI.Xaml.Controls"
     xmlns:toolkit="using:Microsoft.Toolkit.Uwp.UI.Controls"
     xmlns:models="using:Unicord.Universal.Models"
-    xmlns:presence="using:Unicord.Universal.Controls.Presence"
-    xmlns:users="using:Unicord.Universal.Controls.Users"
-    xmlns:settings="using:SettingsControl"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    Loaded="Page_Loaded">
     <Page.DataContext>
         <models:AccountsSettingsModel />
     </Page.DataContext>
 
-    <ScrollViewer>
-        <Grid>
+    <!-- Authentic Lyracord Metro account page: real Discord banner/color, square avatar with status tile,
+         badges, quick status switcher, localized details, integration toggles, 2-col stats, and sign out.
+         Square corners only; never Grid/Control.CornerRadius (1809+, phones run 1709). -->
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="HubBackground" Color="#FF000000"/>
+                    <SolidColorBrush x:Key="HubSurface" Color="#FF0D0D0D"/>
+                    <SolidColorBrush x:Key="HubBorder" Color="#FF262626"/>
+                    <SolidColorBrush x:Key="HubForeground" Color="#FFFFFFFF"/>
+                    <SolidColorBrush x:Key="HubSecondary" Color="#FF9A9A9A"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="HubBackground" Color="#FFFFFFFF"/>
+                    <SolidColorBrush x:Key="HubSurface" Color="#FFF5F5F5"/>
+                    <SolidColorBrush x:Key="HubBorder" Color="#FFE0E0E0"/>
+                    <SolidColorBrush x:Key="HubForeground" Color="#FF000000"/>
+                    <SolidColorBrush x:Key="HubSecondary" Color="#FF6B6B6B"/>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <Style x:Key="AccountSectionStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="13"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="CharacterSpacing" Value="100"/>
+                <Setter Property="Foreground" Value="{ThemeResource HubSecondary}"/>
+                <Setter Property="Margin" Value="0,24,0,10"/>
+            </Style>
+        </ResourceDictionary>
+    </Page.Resources>
+
+    <StackPanel>
+        <!-- Metro Profile Hero Card -->
+        <Border Background="{ThemeResource HubSurface}"
+                BorderBrush="{ThemeResource HubBorder}"
+                BorderThickness="1">
+            <StackPanel>
+                <Grid x:Name="BannerHost" Height="124" Background="#FF262626">
+                    <Image x:Name="BannerImage"
+                           Stretch="UniformToFill"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"/>
+                    <Border VerticalAlignment="Bottom" Height="44">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#00000000" Offset="0"/>
+                                <GradientStop Color="#66000000" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                    </Border>
+                </Grid>
+
+                <Grid Margin="14,-36,14,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0"
+                            Width="76"
+                            Height="76"
+                            VerticalAlignment="Top"
+                            BorderThickness="3"
+                            BorderBrush="{ThemeResource HubBackground}"
+                            Background="{ThemeResource HubSurface}">
+                        <Grid>
+                            <Image x:Name="AvatarImage" Stretch="UniformToFill"/>
+                            <Border x:Name="StatusBadge"
+                                    Width="16"
+                                    Height="16"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Bottom"
+                                    BorderThickness="2"
+                                    BorderBrush="{ThemeResource HubBackground}"
+                                    Background="#FF747F8D"/>
+                        </Grid>
+                    </Border>
+
+                    <StackPanel Grid.Column="1" Margin="14,42,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="HeroNameText"
+                                       FontFamily="Segoe UI"
+                                       FontWeight="SemiLight"
+                                       FontSize="22"
+                                       Foreground="{ThemeResource HubForeground}"
+                                       TextTrimming="CharacterEllipsis"/>
+                            <ContentControl x:Name="GuildTagHost"
+                                            Grid.Column="1"
+                                            Margin="8,2,0,0"
+                                            VerticalAlignment="Center"/>
+                        </Grid>
+                        <TextBlock x:Name="HandleLineText"
+                                   FontSize="13"
+                                   Foreground="{ThemeResource HubSecondary}"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <toolkit:WrapPanel x:Name="BadgesPanel"
+                                           Margin="0,6,0,0"
+                                           HorizontalSpacing="6"
+                                           VerticalSpacing="4"
+                                           Visibility="Collapsed"/>
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock x:Name="BioText"
+                           Margin="14,10,14,0"
+                           FontSize="14"
+                           Foreground="{ThemeResource HubForeground}"
+                           TextWrapping="Wrap"
+                           Visibility="Collapsed"/>
+
+                <Grid Margin="14,14,14,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="EditProfileButton"
+                            Grid.Column="0"
+                            Click="EditProfileButton_Click"
+                            BorderThickness="0"
+                            HorizontalAlignment="Stretch"
+                            Padding="12,9"
+                            Style="{ThemeResource AccentButtonStyle}"/>
+                    <Button x:Name="CopyIdButton"
+                            Grid.Column="2"
+                            Click="CopyIdButton_Click"
+                            Padding="12,9"
+                            BorderThickness="1"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Online Status Selector -->
+        <TextBlock x:Name="StatusSectionLabel" Style="{StaticResource AccountSectionStyle}"/>
+        <Grid x:Name="StatusGrid">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
+                <RowDefinition Height="8"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                BorderThickness="1"
-                CornerRadius="{ThemeResource AccountsSettings_ProfileCard_CornerRadius}">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <!-- Banner -->
-                        <RowDefinition Height="100"/>
-                        <!-- Content -->
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
+            <Button x:Name="StatusOnlineButton" Grid.Row="0" Grid.Column="0" Tag="Online" Click="StatusButton_Click"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,9">
+                <StackPanel Orientation="Horizontal">
+                    <Rectangle Width="10" Height="10" Fill="#FF43B581" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock x:Name="StatusOnlineLabel" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Button>
 
-                    <!-- Banner area (visual only) -->
-                    <Border Grid.Row="0"
-                        Background="{ThemeResource LayerFillColorAltBrush}"
-                        CornerRadius="{ThemeResource AccountsSettings_ProfileCard_BannerCornerRadius}" />
+            <Button x:Name="StatusIdleButton" Grid.Row="0" Grid.Column="2" Tag="Idle" Click="StatusButton_Click"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,9">
+                <StackPanel Orientation="Horizontal">
+                    <Rectangle Width="10" Height="10" Fill="#FFFAA61A" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock x:Name="StatusIdleLabel" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Button>
 
-                    <Button Grid.Row="0"
-                            HorizontalAlignment="Right"
-                            VerticalAlignment="Top"
-                            Margin="0,8,8,0"
-                            Padding="4"
-                            Background="Transparent"
-                            BorderBrush="Transparent"
-                            ToolTipService.ToolTip="More">
-                        <Button.Content>
-                            <FontIcon Glyph="&#xE10C;" FontFamily="{StaticResource SymbolThemeFontFamily}" />
-                        </Button.Content>
-                        <Button.Flyout>
-                            <MenuFlyout>
-                                <MenuFlyoutItem Text="Copy User ID" Command="{Binding CopyUserIdCommand}">
-                                    <MenuFlyoutItem.Icon>
-                                        <FontIcon Glyph="&#xEC7A;" FontFamily="{StaticResource SymbolThemeFontFamily}"/>
-                                    </MenuFlyoutItem.Icon>
-                                </MenuFlyoutItem>
-                            </MenuFlyout>
-                        </Button.Flyout>
-                    </Button>
+            <Button x:Name="StatusDndButton" Grid.Row="2" Grid.Column="0" Tag="DoNotDisturb" Click="StatusButton_Click"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,9">
+                <StackPanel Orientation="Horizontal">
+                    <Rectangle Width="10" Height="10" Fill="#FFF04747" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock x:Name="StatusDndLabel" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Button>
 
-                    <!-- Content area -->
-                    <Grid Grid.Row="1" Margin="16">
-                        <Grid.RowDefinitions>
-                            <!-- Avatar + name row (avatar overlaps banner) -->
-                            <RowDefinition Height="Auto"/>
-                            <!-- Details grid -->
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
+            <Button x:Name="StatusInvisibleButton" Grid.Row="2" Grid.Column="2" Tag="Invisible" Click="StatusButton_Click"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,9">
+                <StackPanel Orientation="Horizontal">
+                    <Rectangle Width="10" Height="10" Fill="#FF747F8D" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock x:Name="StatusInvisibleLabel" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Button>
+        </Grid>
 
-                        <Grid Grid.Row="0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
+        <!-- Account Details -->
+        <TextBlock x:Name="DetailsSectionLabel" Style="{StaticResource AccountSectionStyle}"/>
+        <Border BorderBrush="{ThemeResource HubBorder}" BorderThickness="0,1,0,0">
+            <StackPanel>
+                <Border BorderBrush="{ThemeResource HubBorder}" BorderThickness="0,0,0,1" Padding="0,10">
+                    <StackPanel>
+                        <TextBlock x:Name="DisplayNameLabel" FontSize="12" Foreground="{ThemeResource HubSecondary}" Margin="0,0,0,2"/>
+                        <TextBlock x:Name="DisplayNameValue" FontSize="15" Foreground="{ThemeResource HubForeground}" IsTextSelectionEnabled="True"/>
+                    </StackPanel>
+                </Border>
 
-                            <Grid Width="88" Height="88" Margin="0,-44,0,0">
-                                <Border CornerRadius="44"
-                                    BorderBrush="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                    BorderThickness="6"
-                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                <Border BorderBrush="{ThemeResource HubBorder}" BorderThickness="0,0,0,1" Padding="0,10">
+                    <StackPanel>
+                        <TextBlock x:Name="UsernameLabel" FontSize="12" Foreground="{ThemeResource HubSecondary}" Margin="0,0,0,2"/>
+                        <TextBlock x:Name="UsernameValue" FontSize="15" Foreground="{ThemeResource HubForeground}" IsTextSelectionEnabled="True"/>
+                    </StackPanel>
+                </Border>
 
-                                <users:AvatarControl Margin="6"
-                                    Style="{ThemeResource LargeAvatarWithPresenceStyle}"
-                                    Source="{Binding User.AvatarUrl}"
-                                    Presence="{Binding UserPresence, Mode=OneWay}" />
-                            </Grid>
+                <Border BorderBrush="{ThemeResource HubBorder}" BorderThickness="0,0,0,1" Padding="0,10">
+                    <StackPanel>
+                        <TextBlock x:Name="UserIdLabel" FontSize="12" Foreground="{ThemeResource HubSecondary}" Margin="0,0,0,2"/>
+                        <TextBlock x:Name="UserIdValue" FontSize="15" Foreground="{ThemeResource HubForeground}" IsTextSelectionEnabled="True"/>
+                    </StackPanel>
+                </Border>
 
-                            <StackPanel Grid.Column="1" VerticalAlignment="Top" Margin="12,-4,0,0">
-                                <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}"
-                                       Text="{Binding User.GlobalName, Mode=OneWay}"
-                                       Visibility="{Binding User.GlobalName, Converter={StaticResource BoolVisibilityConverter}}"
-                                       TextTrimming="CharacterEllipsis"
-                                       IsTextSelectionEnabled="True"/>
-                                <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}"
-                                       Text="{Binding User.Username, Mode=OneWay}"
-                                       Visibility="{Binding User.GlobalName, Converter={StaticResource InverseBoolVisibilityConverter}}"
-                                       TextTrimming="CharacterEllipsis"
-                                       IsTextSelectionEnabled="True"/>
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid Grid.Row="1" Margin="4,16,0,0">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-
-                            <Grid Grid.Row="0" Visibility="{Binding User.GlobalName, Converter={StaticResource BoolVisibilityConverter}}">
-                                <StackPanel>
-                                    <TextBlock Text="Display Name"
-                                           Style="{ThemeResource CaptionTextBlockStyle}"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           Margin="0,0,0,4"/>
-                                    <TextBlock Style="{ThemeResource BodyTextBlockStyle}"
-                                           FontWeight="SemiBold"
-                                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                                           Text="{Binding User.GlobalName, Mode=OneWay}"
-                                           IsTextSelectionEnabled="True"/>
-                                </StackPanel>
-                            </Grid>
-
-                            <StackPanel Grid.Row="1" Margin="0,16,0,0">
-                                <TextBlock Text="Username"
-                                           Style="{ThemeResource CaptionTextBlockStyle}"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           Margin="0,0,0,4"/>
-                                <TextBlock Style="{ThemeResource BodyTextBlockStyle}"
-                                           FontWeight="SemiBold"
-                                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                                           Text="{Binding User.Username, Mode=OneWay}"
-                                           IsTextSelectionEnabled="True"/>
-                            </StackPanel>
-
-                            <StackPanel Grid.Row="2" Margin="0,16,0,0">
-                                <TextBlock Text="Email"
-                                           Style="{ThemeResource CaptionTextBlockStyle}"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           Margin="0,0,0,4"/>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock x:Name="email" 
-                                                   VerticalAlignment="Center" 
-                                                   IsTextSelectionEnabled="True" 
-                                                   Style="{ThemeResource BodyTextBlockStyle}"
-                                                   FontWeight="SemiBold"
-                                                   Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
-                                    <HyperlinkButton Name="EmailRevealButton" Margin="8,0,0,0" x:Uid="/AccountsSettingsPage/EmailRevealButton" Style="{ThemeResource TextBlockButtonStyle}" VerticalAlignment="Center" Padding="2" Visibility="Visible" Click="EmailRevealButton_Click"/>
-                                    <HyperlinkButton Name="EmailHideButton" Margin="8,0,0,0" x:Uid="/AccountsSettingsPage/EmailHideButton" Style="{ThemeResource TextBlockButtonStyle}" VerticalAlignment="Center" Padding="2" Visibility="Collapsed" Click="EmailHideButton_Click"/>
-                                </StackPanel>
-                            </StackPanel>
-                        </Grid>
-                    </Grid>
-                </Grid>
-            </Border>
-
-            <TextBlock x:Uid="/AccountsSettingsPage/FriendsText" Grid.Row="1" Style="{ThemeResource BaseTextBlockStyle}" Margin="4,16"/>
-
-            <StackPanel Grid.Row="2">
-                <settings:SettingsBlockControl x:Uid="/AccountsSettingsPage/SyncContactsBlock"
-                                               Visibility="{Binding IsSyncContactsVisible, Converter={StaticResource BoolVisibilityConverter}}">
-                    <settings:SettingsBlockControl.Icon>
-                        <SymbolIcon Symbol="People"/>
-                    </settings:SettingsBlockControl.Icon>
-                    <ToggleSwitch x:Name="syncContactsSwitch" Style="{ThemeResource NoTextToggleSwitchStyle}" />
-                </settings:SettingsBlockControl>
-
-                <settings:SettingsBlockControl x:Uid="/AccountsSettingsPage/BackgroundNotificationsBlock"
-                                               Description="{Binding BackgroundNotificationDescription}">
-                    <settings:SettingsBlockControl.Icon>
-                        <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="{Binding BackgroundNotificationIcon}"/>
-                    </settings:SettingsBlockControl.Icon>
-                    <ToggleSwitch Style="{ThemeResource NoTextToggleSwitchStyle}" IsOn="{Binding BackgroundNotifications, Mode=TwoWay}" />
-                </settings:SettingsBlockControl>
-            </StackPanel>
-
-            <TextBlock x:Uid="/AccountsSettingsPage/StatisticsText" Grid.Row="3" Style="{ThemeResource BaseTextBlockStyle}" Margin="4,16"/>
-
-            <settings:SettingsBlockControl x:Uid="/AccountsSettingsPage/StatisticsBlock"
-                                           Grid.Row="4"
-                                           IsExpanded="True">
-                <settings:SettingsBlockControl.Icon>
-                    <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE9D9;"/>
-                </settings:SettingsBlockControl.Icon>
-                <Button x:Name="CopyStatisticsButton"
-                        x:Uid="/AccountsSettingsPage/CopyStatisticsButton"
-                        Command="{Binding CopyStatisticsCommand}"
-                        Margin="0,0,-12,0">
-                    <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE8C8;" FontSize="16"/>
-                </Button>
-                <settings:SettingsBlockControl.ExpandableContent>
-                    <Grid Padding="20,8">
+                <Border BorderBrush="{ThemeResource HubBorder}" BorderThickness="0,0,0,1" Padding="0,10">
+                    <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="24"/>
+                            <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-
-                        <TextBlock Grid.Row="0" Text="Friends" FontWeight="Normal" IsTextSelectionEnabled="False" />
-                        <TextBlock Grid.Row="0" Grid.Column="2" TextAlignment="Left" HorizontalAlignment="Left" Foreground="{ThemeResource ApplicationSecondaryForegroundThemeBrush}" IsTextSelectionEnabled="True" Text="{Binding FriendCountString}"/>
-
-                        <TextBlock Grid.Row="1" Text="Servers" FontWeight="Normal" IsTextSelectionEnabled="False" Margin="0,8,0,0" />
-                        <TextBlock Grid.Row="1" Grid.Column="2" TextAlignment="Left" HorizontalAlignment="Left" Foreground="{ThemeResource ApplicationSecondaryForegroundThemeBrush}" IsTextSelectionEnabled="True" Text="{Binding ServerCountString}" Margin="0,8,0,0"/>
-
-                        <TextBlock Grid.Row="2" Text="Server Channels" FontWeight="Normal" IsTextSelectionEnabled="False" Margin="0,8,0,0" />
-                        <TextBlock Grid.Row="2" Grid.Column="2" TextAlignment="Left" HorizontalAlignment="Left" Foreground="{ThemeResource ApplicationSecondaryForegroundThemeBrush}" IsTextSelectionEnabled="True" Text="{Binding ChannelsCountString}" Margin="0,8,0,0"/>
-
-                        <TextBlock Grid.Row="3" Text="Server Members" FontWeight="Normal" IsTextSelectionEnabled="False" Margin="0,8,0,0" />
-                        <TextBlock Grid.Row="3" Grid.Column="2" TextAlignment="Left" HorizontalAlignment="Left" Foreground="{ThemeResource ApplicationSecondaryForegroundThemeBrush}" IsTextSelectionEnabled="True" Text="{Binding MemberCountString}" Margin="0,8,0,0"/>
-
-                        <TextBlock Grid.Row="4" Text="DM Channels" FontWeight="Normal" IsTextSelectionEnabled="False" Margin="0,8,0,0" />
-                        <TextBlock Grid.Row="4" Grid.Column="2" TextAlignment="Left" HorizontalAlignment="Left" Foreground="{ThemeResource ApplicationSecondaryForegroundThemeBrush}" IsTextSelectionEnabled="True" Text="{Binding OpenDMCountString}" Margin="0,8,0,0"/>
-
-                        <TextBlock Grid.Row="5" Text="Synced Users" FontWeight="Normal" IsTextSelectionEnabled="False" Margin="0,8,0,0" />
-                        <TextBlock Grid.Row="5" Grid.Column="2" TextAlignment="Left" HorizontalAlignment="Left" Foreground="{ThemeResource ApplicationSecondaryForegroundThemeBrush}" IsTextSelectionEnabled="True" Text="{Binding SynchedUserCountString}" Margin="0,8,0,0"/>
-
-                        <TextBlock Grid.Row="6" Text="Synced Presences" FontWeight="Normal" IsTextSelectionEnabled="False" Margin="0,8,0,0" />
-                        <TextBlock Grid.Row="6" Grid.Column="2" TextAlignment="Left" HorizontalAlignment="Left" Foreground="{ThemeResource ApplicationSecondaryForegroundThemeBrush}" IsTextSelectionEnabled="True" Text="{Binding SynchedPresenceCountString}" Margin="0,8,0,0"/>
-
-                        <TextBlock Grid.Row="7" Text="Emotes" FontWeight="Normal" IsTextSelectionEnabled="False" Margin="0,8,0,0" />
-                        <TextBlock Grid.Row="7" Grid.Column="2" TextAlignment="Left" HorizontalAlignment="Left" Foreground="{ThemeResource ApplicationSecondaryForegroundThemeBrush}" IsTextSelectionEnabled="True" Text="{Binding EmoteCountString}" Margin="0,8,0,0"/>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock x:Name="EmailLabel" FontSize="12" Foreground="{ThemeResource HubSecondary}" Margin="0,0,0,2"/>
+                            <TextBlock x:Name="EmailValue" FontSize="15" Foreground="{ThemeResource HubForeground}" IsTextSelectionEnabled="True"/>
+                        </StackPanel>
+                        <Button x:Name="EmailToggleButton"
+                                Grid.Column="1"
+                                Click="EmailToggleButton_Click"
+                                VerticalAlignment="Center"
+                                Padding="10,6"/>
                     </Grid>
-                </settings:SettingsBlockControl.ExpandableContent>
-            </settings:SettingsBlockControl>
+                </Border>
 
-            <settings:SettingsBlockControl x:Uid="/AccountsSettingsPage/LogoutBlock"
-                                       Grid.Row="6">
-                <settings:SettingsBlockControl.Icon>
-                    <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xF3B1;"/>
-                </settings:SettingsBlockControl.Icon>
-                <Button x:Uid="/AccountsSettingsPage/LogoutButton" Click="LogoutButton_Click" Foreground="Red" />
-            </settings:SettingsBlockControl>
+                <Border BorderBrush="{ThemeResource HubBorder}" BorderThickness="0,0,0,1" Padding="0,10">
+                    <StackPanel>
+                        <TextBlock x:Name="SecurityLabel" FontSize="12" Foreground="{ThemeResource HubSecondary}" Margin="0,0,0,2"/>
+                        <TextBlock x:Name="SecurityValue" FontSize="15" Foreground="{ThemeResource HubForeground}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <HyperlinkButton x:Name="OpenSecurityButton" Click="OpenSecurityButton_Click" Padding="0"/>
+                    </StackPanel>
+                </Border>
+
+                <Border BorderBrush="{ThemeResource HubBorder}" BorderThickness="0,0,0,1" Padding="0,10">
+                    <StackPanel>
+                        <TextBlock x:Name="SubscriptionLabel" FontSize="12" Foreground="{ThemeResource HubSecondary}" Margin="0,0,0,2"/>
+                        <TextBlock x:Name="SubscriptionValue" FontSize="15" Foreground="{ThemeResource HubForeground}"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- Integration & Background -->
+        <TextBlock x:Name="IntegrationSectionLabel" Style="{StaticResource AccountSectionStyle}"/>
+        <Border BorderBrush="{ThemeResource HubBorder}" BorderThickness="0,1,0,0">
+            <StackPanel>
+                <Border BorderBrush="{ThemeResource HubBorder}" BorderThickness="0,0,0,1" Padding="0,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="BackgroundNotifTitle" FontSize="16" Foreground="{ThemeResource HubForeground}"/>
+                            <TextBlock x:Name="BackgroundNotifDesc" FontSize="13" Foreground="{ThemeResource HubSecondary}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1"
+                                      Style="{ThemeResource NoTextToggleSwitchStyle}"
+                                      IsOn="{Binding BackgroundNotifications, Mode=TwoWay}"
+                                      VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+
+                <Border x:Name="SyncContactsRow"
+                        BorderBrush="{ThemeResource HubBorder}"
+                        BorderThickness="0,0,0,1"
+                        Padding="0,10"
+                        Visibility="{Binding IsSyncContactsVisible, Converter={StaticResource BoolVisibilityConverter}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="SyncContactsTitle" FontSize="16" Foreground="{ThemeResource HubForeground}"/>
+                            <TextBlock x:Name="SyncContactsDesc" FontSize="13" Foreground="{ThemeResource HubSecondary}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="syncContactsSwitch"
+                                      Grid.Column="1"
+                                      Style="{ThemeResource NoTextToggleSwitchStyle}"
+                                      VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- Statistics -->
+        <Grid Margin="0,24,0,10">
+            <TextBlock x:Name="StatsSectionLabel"
+                       FontSize="13"
+                       FontWeight="SemiBold"
+                       CharacterSpacing="100"
+                       Foreground="{ThemeResource HubSecondary}"
+                       VerticalAlignment="Center"/>
+            <Button x:Name="CopyStatsButton"
+                    Click="CopyStatsButton_Click"
+                    HorizontalAlignment="Right"
+                    Padding="10,5"
+                    FontSize="12"/>
         </Grid>
-    </ScrollViewer>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="8"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="8"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="8"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Grid.Column="0" Background="{ThemeResource HubSurface}" BorderBrush="{ThemeResource HubBorder}" BorderThickness="1" Padding="12,10">
+                <StackPanel>
+                    <TextBlock Text="{Binding FriendCountString}" FontFamily="Segoe UI" FontWeight="Light" FontSize="24" Foreground="{ThemeResource HubForeground}"/>
+                    <TextBlock x:Name="StatFriendsLabel" FontSize="12" Foreground="{ThemeResource HubSecondary}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Row="0" Grid.Column="2" Background="{ThemeResource HubSurface}" BorderBrush="{ThemeResource HubBorder}" BorderThickness="1" Padding="12,10">
+                <StackPanel>
+                    <TextBlock Text="{Binding ServerCountString}" FontFamily="Segoe UI" FontWeight="Light" FontSize="24" Foreground="{ThemeResource HubForeground}"/>
+                    <TextBlock x:Name="StatServersLabel" FontSize="12" Foreground="{ThemeResource HubSecondary}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Row="2" Grid.Column="0" Background="{ThemeResource HubSurface}" BorderBrush="{ThemeResource HubBorder}" BorderThickness="1" Padding="12,10">
+                <StackPanel>
+                    <TextBlock Text="{Binding ChannelsCountString}" FontFamily="Segoe UI" FontWeight="Light" FontSize="24" Foreground="{ThemeResource HubForeground}"/>
+                    <TextBlock x:Name="StatChannelsLabel" FontSize="12" Foreground="{ThemeResource HubSecondary}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Row="2" Grid.Column="2" Background="{ThemeResource HubSurface}" BorderBrush="{ThemeResource HubBorder}" BorderThickness="1" Padding="12,10">
+                <StackPanel>
+                    <TextBlock Text="{Binding OpenDMCountString}" FontFamily="Segoe UI" FontWeight="Light" FontSize="24" Foreground="{ThemeResource HubForeground}"/>
+                    <TextBlock x:Name="StatDmsLabel" FontSize="12" Foreground="{ThemeResource HubSecondary}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Row="4" Grid.Column="0" Background="{ThemeResource HubSurface}" BorderBrush="{ThemeResource HubBorder}" BorderThickness="1" Padding="12,10">
+                <StackPanel>
+                    <TextBlock Text="{Binding MemberCountString}" FontFamily="Segoe UI" FontWeight="Light" FontSize="24" Foreground="{ThemeResource HubForeground}"/>
+                    <TextBlock x:Name="StatMembersLabel" FontSize="12" Foreground="{ThemeResource HubSecondary}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Row="4" Grid.Column="2" Background="{ThemeResource HubSurface}" BorderBrush="{ThemeResource HubBorder}" BorderThickness="1" Padding="12,10">
+                <StackPanel>
+                    <TextBlock Text="{Binding EmoteCountString}" FontFamily="Segoe UI" FontWeight="Light" FontSize="24" Foreground="{ThemeResource HubForeground}"/>
+                    <TextBlock x:Name="StatEmotesLabel" FontSize="12" Foreground="{ThemeResource HubSecondary}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Row="6" Grid.Column="0" Background="{ThemeResource HubSurface}" BorderBrush="{ThemeResource HubBorder}" BorderThickness="1" Padding="12,10">
+                <StackPanel>
+                    <TextBlock Text="{Binding SynchedUserCountString}" FontFamily="Segoe UI" FontWeight="Light" FontSize="24" Foreground="{ThemeResource HubForeground}"/>
+                    <TextBlock x:Name="StatUsersLabel" FontSize="12" Foreground="{ThemeResource HubSecondary}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Row="6" Grid.Column="2" Background="{ThemeResource HubSurface}" BorderBrush="{ThemeResource HubBorder}" BorderThickness="1" Padding="12,10">
+                <StackPanel>
+                    <TextBlock Text="{Binding SynchedPresenceCountString}" FontFamily="Segoe UI" FontWeight="Light" FontSize="24" Foreground="{ThemeResource HubForeground}"/>
+                    <TextBlock x:Name="StatPresencesLabel" FontSize="12" Foreground="{ThemeResource HubSecondary}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Session / Logout -->
+        <TextBlock x:Name="SessionSectionLabel" Style="{StaticResource AccountSectionStyle}"/>
+        <TextBlock x:Name="LogoutDescText"
+                   FontSize="13"
+                   Foreground="{ThemeResource HubSecondary}"
+                   TextWrapping="Wrap"
+                   Margin="0,0,0,12"/>
+        <Button x:Name="LogoutButton"
+                Click="LogoutButton_Click"
+                Background="#FFE51400"
+                Foreground="White"
+                BorderThickness="0"
+                HorizontalAlignment="Stretch"
+                Padding="14,12"
+                FontSize="16"
+                FontWeight="SemiBold"/>
+    </StackPanel>
 </Page>

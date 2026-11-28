@@ -76,7 +76,8 @@ namespace DSharpPlus.Net.Abstractions
         /// Gets the relationships available for this shard.
         /// </summary>
         [JsonProperty("read_state", NullValueHandling = NullValueHandling.Ignore)]
-        public IReadOnlyList<DiscordReadState> ReadStates { get; private set; }
+        [JsonConverter(typeof(DSharpPlus.Net.Serialization.VersionedListJsonConverter<DiscordReadState>))]
+        public IReadOnlyList<DiscordReadState> ReadStates { get; internal set; }
 
         /// <summary>
         /// Gets the user settings for this shard
@@ -88,6 +89,7 @@ namespace DSharpPlus.Net.Abstractions
         /// List of settings for guilds, includes data like muted channels 
         /// </summary>
         [JsonProperty("user_guild_settings", NullValueHandling = NullValueHandling.Ignore)]
+        [JsonConverter(typeof(DSharpPlus.Net.Serialization.VersionedListJsonConverter<DiscordUserGuildSettings>))]
         public IReadOnlyList<DiscordUserGuildSettings> UserGuildSettings { get; set; }
 
         /// <summary>

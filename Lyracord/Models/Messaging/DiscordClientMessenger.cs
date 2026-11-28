@@ -1,4 +1,5 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Threading.Tasks;
 using DSharpPlus;
 using DSharpPlus.EventArgs;
 using Unicord.Universal.Extensions;
@@ -42,6 +43,7 @@ namespace Unicord.Universal.Models.Messaging
             client.PresenceUpdated += OnPresenceUpdated;
             client.ReadStateUpdated += OnReadStateUpdated;
             client.VoiceStateUpdated += OnVoiceStateUpdated;
+            client.ClientErrored += OnClientErrored;
         }
         
         public static void Unregister(DiscordClient client)
@@ -75,6 +77,19 @@ namespace Unicord.Universal.Models.Messaging
             client.PresenceUpdated -= OnPresenceUpdated;
             client.ReadStateUpdated -= OnReadStateUpdated;
             client.VoiceStateUpdated -= OnVoiceStateUpdated;
+            client.ClientErrored -= OnClientErrored;
+        }
+
+        // Exceptions thrown by event handlers (here: the messenger's recipients) go to the report's app log
+        // instead of surfacing only as an unobserved-task error without the real cause.
+        private static Task OnClientErrored(DiscordClient client, ClientErrorEventArgs e)
+        {
+            try
+            {
+                Services.VoiceDiagnostics.Log("Discord: ошибка в обработчике " + e.EventName, e.Exception);
+            }
+            catch (Exception) { }
+            return Task.CompletedTask;
         }
 
         private static Task OnVoiceStateUpdated(DiscordClient client, VoiceStateUpdateEventArgs e)

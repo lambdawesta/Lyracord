@@ -18,6 +18,7 @@ namespace Unicord.Universal.Models.Voice
         private const int SampleRate = 48000;
         private static readonly object _lock = new object();
         private static MediaPlayer _player;
+        private static MediaPlayerAudioCategory _playerCategory = MediaPlayerAudioCategory.Communications;
 
         public static void Play(Kind kind)
         {
@@ -50,15 +51,28 @@ namespace Unicord.Universal.Models.Voice
                     writer.DetachStream();
                 }
 
+                var targetCategory = VoiceConnectionModel.IsCallModeActive
+                    ? MediaPlayerAudioCategory.Communications
+                    : MediaPlayerAudioCategory.GameEffects;
+
                 lock (_lock)
                 {
+                    if (_player != null && _playerCategory != targetCategory)
+                    {
+                        try { _player.Pause(); } catch { }
+                        try { _player.Source = null; } catch { }
+                        try { _player.Dispose(); } catch { }
+                        _player = null;
+                    }
+
                     if (_player == null)
                     {
                         _player = new MediaPlayer
                         {
-                            AudioCategory = MediaPlayerAudioCategory.Communications,
+                            AudioCategory = targetCategory,
                             AutoPlay = true,
                         };
+                        _playerCategory = targetCategory;
                     }
 
                     _player.Source = MediaSource.CreateFromStream(stream, "audio/wav");

@@ -25,6 +25,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Net;
+using System.Net.Http.Headers;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -32,7 +34,9 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using DSharpPlus.Entities;
 using DSharpPlus.Net;
+using DSharpPlus.Net.Abstractions;
 using Microsoft.Extensions.Logging;
+using Newtonsoft.Json;
 
 namespace DSharpPlus
 {
@@ -41,11 +45,15 @@ namespace DSharpPlus
     /// </summary>
     public static class Utilities
     {
+        public const string BrowserVersion = "136.0.0.0";
+
         /// <summary>
         /// Gets the version of the library
         /// </summary>
         private static string VersionHeader { get; set; }
         private static Dictionary<Permissions, string> PermissionStrings { get; set; }
+
+        public static CookieContainer SharedCookies { get; } = new CookieContainer();
 
         internal static UTF8Encoding UTF8 { get; } = new UTF8Encoding(false);
 
@@ -65,20 +73,7 @@ namespace DSharpPlus
                 PermissionStrings[xv] = xav.String;
             }
 
-            var a = typeof(DiscordClient).GetTypeInfo().Assembly;
-
-            var vs = "";
-            var iv = a.GetCustomAttribute<AssemblyInformationalVersionAttribute>();
-            if (iv != null)
-                vs = iv.InformationalVersion;
-            else
-            {
-                var v = a.GetName().Version;
-                vs = v.ToString(3);
-            }
-
-            var version = 70 + ((DateTime.Now.Year - 2020) * 12) + DateTime.Now.Month;
-            VersionHeader = $"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{version}.0.0.0 Safari/537.36";
+            VersionHeader = $"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{BrowserVersion} Safari/537.36";
         }
 
         internal static string GetApiBaseUri()
@@ -109,8 +104,50 @@ namespace DSharpPlus
         internal static Dictionary<string, string> GetBaseHeaders()
             => new();
 
-        internal static string GetUserAgent()
+        public static string GetUserAgent()
             => VersionHeader;
+
+        public static string GetDiscordLocale()
+        {
+            var name = CultureInfo.CurrentCulture.Name;
+            return string.IsNullOrWhiteSpace(name) ? "en-US" : name;
+        }
+
+        public static string GetSuperPropertiesBase64()
+            => Convert.ToBase64String(UTF8.GetBytes(JsonConvert.SerializeObject(new ClientProperties())));
+
+        public static void ClearSharedCookies()
+        {
+            try
+            {
+                foreach (Cookie cookie in SharedCookies.GetCookies(new Uri("https://discord.com")))
+                    cookie.Expired = true;
+            }
+            catch { }
+        }
+
+        public static void ApplyBrowserHeaders(HttpRequestHeaders headers, string referer)
+        {
+            if (headers == null)
+                return;
+
+            var locale = GetDiscordLocale();
+            headers.TryAddWithoutValidation("User-Agent", GetUserAgent());
+            headers.TryAddWithoutValidation("Accept", "*/*");
+            headers.TryAddWithoutValidation("Accept-Language", $"{locale},en-US;q=0.9,en;q=0.8");
+            headers.TryAddWithoutValidation("X-Super-Properties", GetSuperPropertiesBase64());
+            headers.TryAddWithoutValidation("X-Discord-Locale", locale);
+            headers.TryAddWithoutValidation("X-Debug-Options", "bugReporterEnabled");
+            headers.TryAddWithoutValidation("Origin", "https://discord.com");
+            if (!string.IsNullOrWhiteSpace(referer))
+                headers.TryAddWithoutValidation("Referer", referer);
+            headers.TryAddWithoutValidation("Sec-Ch-Ua", "\"Chromium\";v=\"136\", \"Google Chrome\";v=\"136\", \"Not.A/Brand\";v=\"99\"");
+            headers.TryAddWithoutValidation("Sec-Ch-Ua-Mobile", "?0");
+            headers.TryAddWithoutValidation("Sec-Ch-Ua-Platform", "\"Windows\"");
+            headers.TryAddWithoutValidation("Sec-Fetch-Dest", "empty");
+            headers.TryAddWithoutValidation("Sec-Fetch-Mode", "cors");
+            headers.TryAddWithoutValidation("Sec-Fetch-Site", "same-origin");
+        }
 
         internal static bool ContainsUserMentions(string message)
         {

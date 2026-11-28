@@ -5,7 +5,7 @@
 <h1 align="center">Lyracord</h1>
 
 <p align="center">
-  <strong>Unofficial Windows Phone Metro Discord client with modern DAVE E2EE voice, DM calls, and Go Live stream viewing for Windows 10 Mobile &amp; Windows 10/11</strong>
+  <strong>Unofficial Windows Phone Metro Discord client (v2.0.0) with DAVE E2EE voice &amp; two-way video calls, Go Live screen sharing, and native QR/password sign-in for Windows 10 Mobile &amp; Windows 10/11</strong>
 </p>
 
 <p align="center">
@@ -22,18 +22,20 @@ Lyracord is a fork of [Unicord](https://github.com/UnicordDev/Unicord) by Thomas
 
 ## Features
 
-- **Modern Discord Voice (DAVE E2EE):** voice gateway v8, `aead_xchacha20_poly1305_rtpsize` transport encryption, and end-to-end encryption via Discord's open-source [libdave](https://github.com/discord/libdave).
-- **Server Voice & Direct Message Calls:** join server voice channels or ring friends directly in 1-on-1 DMs and group DMs — with live participant tiles, join/leave chimes, speaking rings, VoIP audio route switcher (speaker / earpiece / headset / Bluetooth), and lock-screen background execution.
-- **Go Live Stream Viewer:** H.264 Annex B + Opus over DAVE with RTCP NACK/RTX packet recovery, full-screen landscape playback, and in-stream mic mute & deafen controls.
+- **Modern Discord Voice & Two-Way Video (DAVE E2EE):** voice gateway v8, `aead_xchacha20_poly1305_rtpsize` transport encryption, end-to-end encryption via Discord's open-source [libdave](https://github.com/discord/libdave), and two-way H.264 video calls (front/rear camera switching, picture-in-picture preview, fullscreen stage, and per-user volume `0%–200%`) powered by the native **Lyracord.Voice** engine.
+- **Server Voice & Direct Message Calls:** join server voice channels or ring friends directly in 1-on-1 DMs and group DMs — with live participant tiles, join/leave chimes, speaking rings, VoIP audio route switcher (speaker / earpiece / headset / Bluetooth), lock-screen background execution, and silent **Action Center call controls** (mute / deafen / leave on top of any app).
+- **Go Live Screen Sharing & Stream Viewer:** broadcast your phone's entire screen (plus system audio via WASAPI Loopback with **WebRTC AEC3** removing call voices) in voice channels and DM calls using DXGI Desktop Duplication + Adreno GPU downscaling, auto-rotation, and quality presets — plus full H.264/Opus stream viewing with RTCP NACK/RTX packet recovery.
+- **Native Sign-In & Built-In hCaptcha on W10M:** sign in directly via **QR Remote Auth v2**, **Email / Phone + Password + 2FA** (TOTP, SMS, backup codes), or Discord token — with built-in interactive **hCaptcha** via EdgeHTML WebView on Windows 10 Mobile (and WebView2 on Desktop) and Chrome-aligned DSharpPlus identity headers.
 - **Authentic Windows Phone Metro UI (AMOLED):**
   - Metro Start hub with accent-coloured tiles, live rolling friends tile, and active call tile;
   - Unified Windows Phone "Messaging" speech bubbles across both direct messages and server text channels (square avatars, role colours, Discord server tags `primary_guild`, stickers & attachments);
-  - Full-screen Metro profile cards with banners, badges, server tags, live & recent activity, game widgets, connected accounts, and one-tap message/call/friend actions;
+  - Full-screen Metro profile cards & redesigned Metro **Account** settings (Discord banners, badges, server tags, live status picker, activity & game widgets, connected accounts, and one-tap message/call/friend actions);
   - Instant search across servers, direct messages, and friends, plus **Add Friend**, incoming/outgoing request management, and **Join Server** by invite link;
   - Unified Metro settings, turnstile & feather animations, and optional **Rich Presence** (*Lyracord · Windows 10 Mobile*).
+- **Fast Startup & Low Bandwidth (`CLIENT_STATE_V2`):** binary local server cache, versioned read states and server notification settings (cutting `READY` payload sizes from ~4 MB to ~485 KB), streaming `JsonReader` guild channel parsing, and fast background `MESSAGE_ACK` badge updates.
 - **In-App GitHub Updates:** checks GitHub Releases automatically, syncs release notes on the *About* page, and downloads architecture-matched `.appx` updates directly to `Downloads`.
 - **Languages:** English, Русский, and Українська (switchable on the sign-in screen and in Metro settings).
-- **Performance & Privacy:** fast streaming `READY` parsing, lazy guild emojis/stickers, 50 MB capped local image cache with one-tap clear, DPAPI-encrypted background token copy, and clean diagnostic reports with no tokens or private keys.
+- **Privacy & Diagnostics:** 50 MB capped local image cache with one-tap clear, DPAPI-encrypted background token copy, saveable `.txt` / clipboard diagnostic reports with no tokens or private keys, and optional settings override for `ClientBuildNumber` / guild cache.
 
 > **Unofficial client.** Lyracord is not affiliated with, endorsed, or supported by Discord Inc. "Discord" is a trademark of Discord Inc. Discord's Terms of Service do not permit unofficial clients — use at your own risk.
 
@@ -46,9 +48,9 @@ Lyracord is a fork of [Unicord](https://github.com/UnicordDev/Unicord) by Thomas
 2. On your phone, enable **Developer Mode** and **Device Portal** (*Settings → Update & security → For developers*).
 3. Open Windows Device Portal in your browser → **Apps → Apps manager → Install app**.
 4. Select `Lyracord_<version>_ARM.appx`, attach `Lyracord.cer` (first install) and any missing dependency `.appx` files, then click **Go**.
-5. Launch **Lyracord** and sign in with your Discord token (step-by-step instructions are included inside the sign-in dialog). Never share your token with anyone.
+5. Launch **Lyracord** and sign in using **QR Code** (scan with the official Discord mobile app), **Email/Phone + Password (+ 2FA)**, or your Discord token. Never share your token with anyone.
 
-Future updates install cleanly right on top of existing Lyracord installs while keeping your sign-in and settings.
+Future updates install cleanly right on top of existing Lyracord installs while keeping your sign-in and settings (use **Settings → In-App Updates** to update from GitHub Releases on your phone).
 
 ## Community & Support
 
@@ -61,10 +63,10 @@ Future updates install cleanly right on top of existing Lyracord installs while 
 | --- | --- |
 | `Lyracord/` | Main UWP app (C#, min contract `10.0.15063` / W10M `15254`). |
 | `Lyracord.Package/` | Desktop packaging project (`Lyracord.Desktop`). |
-| `Lyracord.Shared/` | Shared constants & interop models. |
+| `Lyracord.Shared/` | Shared constants, badge/tile helpers & interop models. |
 | `Lyracord.Background/` & `Lyracord.Background.Tasks/` | Background notifications & live tile tasks. |
-| `Libraries/DSharpPlus/` | Vendored DSharpPlus with Lyracord patches (fast `READY` reader, `primary_guild`, DM voice & `CALL_CONNECT`, friend/invite APIs, configurable `ClientBuildNumber`). |
-| `Libraries/LocalPackages/` | Local NuGet feed containing the native C++/WinRT voice & stream module `Unicord.Universal.Voice` (`1.18.0`). |
+| `Libraries/DSharpPlus/` | Vendored DSharpPlus with Lyracord patches (`CLIENT_STATE_V2` binary guild/read-state/settings cache, streaming channel reader, `primary_guild`, DM voice & `CALL_CONNECT`, friend/invite APIs, Chrome-aligned headers). |
+| `Libraries/LocalPackages/` | Local NuGet feed containing the native C++/WinRT voice, H.264 video & Go Live module `Lyracord.Voice` (`1.19.12`). |
 | `tools/build.ps1` | Sideload build script for ARM (phones) and x64 (PCs). |
 | `tools/branding/` | Procedural generator for Lyracord's geometric Metro icons & wordmarks. |
 | `docs/` | Project branding assets. |

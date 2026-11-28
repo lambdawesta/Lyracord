@@ -9,7 +9,7 @@
          xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
          xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
 				 IgnorableNamespaces="uap mp uap2 uap3 uap4 uap5 rescap">
-  <Identity Name="Lyracord.Desktop" Publisher="CN=Lyracord" Version="1.18.16.0" />
+  <Identity Name="Lyracord.Desktop" Publisher="CN=Lyracord" Version="2.0.0.0" />
   <mp:PhoneIdentity PhoneProductId="3d72a3a6-b07d-4686-93bb-873d1a566730" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
   <Properties>
     <DisplayName>ms-resource:AppDisplayName</DisplayName>
@@ -96,11 +96,11 @@
             <Task Type="timer"/>
           </BackgroundTasks>
         </Extension>
-        <uap:Extension Category="windows.appService" EntryPoint="Unicord.Universal.Voice.Background.ServiceBackgroundTask">
-          <uap:AppService Name="com.wankerr.Unicord.Voice" ServerName="Unicord.Universal.Voice.Background.ServiceBackgroundTask" />
+        <uap:Extension Category="windows.appService" EntryPoint="Lyracord.Voice.Background.ServiceBackgroundTask">
+          <uap:AppService Name="com.lyracord.Voice" ServerName="Lyracord.Voice.Background.ServiceBackgroundTask" />
         </uap:Extension>
-        <Extension Category="windows.backgroundTasks" EntryPoint="Unicord.Universal.Voice.Background.VoiceBackgroundTask">
-          <BackgroundTasks ServerName="Unicord.Universal.Voice.Background.ServiceBackgroundTask">
+        <Extension Category="windows.backgroundTasks" EntryPoint="Lyracord.Voice.Background.VoiceBackgroundTask">
+          <BackgroundTasks ServerName="Lyracord.Voice.Background.ServiceBackgroundTask">
             <Task Type="systemEvent" />
           </BackgroundTasks>
         </Extension>
@@ -138,20 +138,24 @@
     <rescap:Capability Name="runFullTrust"/>
     <rescap:Capability Name="extendedBackgroundTaskTime"/>
     <rescap:Capability Name="extendedExecutionUnconstrained"/>
+    <rescap:Capability Name="screenDuplication"/>
     <DeviceCapability Name="microphone" />
     <DeviceCapability Name="webcam" />
   </Capabilities>
   <Extensions>
     <Extension Category="windows.activatableClass.inProcessServer">
       <InProcessServer>
-        <Path>Unicord.Universal.Voice.dll</Path>
-        <ActivatableClass ActivatableClassId="Unicord.Universal.Voice.VoiceClientStats" ThreadingModel="both"/>
-        <ActivatableClass ActivatableClassId="Unicord.Universal.Voice.VoiceClientOptions" ThreadingModel="both"/>
-        <ActivatableClass ActivatableClassId="Unicord.Universal.Voice.VoiceClient" ThreadingModel="both"/>
-        <ActivatableClass ActivatableClassId="Unicord.Universal.Voice.StreamViewer" ThreadingModel="both"/>
-        <ActivatableClass ActivatableClassId="Unicord.Universal.Voice.StreamViewerOptions" ThreadingModel="both"/>
-        <ActivatableClass ActivatableClassId="Unicord.Universal.Voice.Background.VoiceBackgroundTask" ThreadingModel="both"/>
-        <ActivatableClass ActivatableClassId="Unicord.Universal.Voice.Background.ServiceBackgroundTask" ThreadingModel="both"/>
+        <Path>Lyracord.Voice.dll</Path>
+        <ActivatableClass ActivatableClassId="Lyracord.Voice.VoiceClientStats" ThreadingModel="both"/>
+        <ActivatableClass ActivatableClassId="Lyracord.Voice.VoiceClientOptions" ThreadingModel="both"/>
+        <ActivatableClass ActivatableClassId="Lyracord.Voice.VoiceClient" ThreadingModel="both"/>
+        <ActivatableClass ActivatableClassId="Lyracord.Voice.StreamViewer" ThreadingModel="both"/>
+        <ActivatableClass ActivatableClassId="Lyracord.Voice.StreamViewerOptions" ThreadingModel="both"/>
+        <ActivatableClass ActivatableClassId="Lyracord.Voice.ScreenStreamer" ThreadingModel="both"/>
+        <ActivatableClass ActivatableClassId="Lyracord.Voice.ScreenStreamerOptions" ThreadingModel="both"/>
+        <ActivatableClass ActivatableClassId="Lyracord.Voice.H264VideoEncoder" ThreadingModel="both"/>
+        <ActivatableClass ActivatableClassId="Lyracord.Voice.Background.VoiceBackgroundTask" ThreadingModel="both"/>
+        <ActivatableClass ActivatableClassId="Lyracord.Voice.Background.ServiceBackgroundTask" ThreadingModel="both"/>
       </InProcessServer>
     </Extension>
   </Extensions>

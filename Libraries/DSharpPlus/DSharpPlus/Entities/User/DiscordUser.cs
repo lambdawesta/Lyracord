@@ -70,8 +70,10 @@ namespace DSharpPlus.Entities
         public virtual string Discriminator { get; internal set; }
 
         [JsonIgnore]
+        // the placeholder user from the token (before READY) has no discriminator: int.Parse(null) threw inside a XAML
+        // binding of the avatar at every start
         internal int DiscriminatorInt
-            => int.Parse(this.Discriminator, NumberStyles.Integer, CultureInfo.InvariantCulture);
+            => int.TryParse(this.Discriminator, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : 0;
 
         /// <summary>
         /// Gets the user's banner color, if set. Mutually exclusive with <see cref="BannerHash"/>.
@@ -113,7 +115,11 @@ namespace DSharpPlus.Entities
         /// </summary>
         [JsonIgnore]
         public string DefaultAvatarUrl
-            => $"https://cdn.discordapp.com/embed/avatars/{(this.DiscriminatorInt % 5).ToString(CultureInfo.InvariantCulture)}.png?size=1024";
+            => $"https://cdn.discordapp.com/embed/avatars/{this.DefaultAvatarIndex.ToString(CultureInfo.InvariantCulture)}.png?size=1024";
+
+        // Discord: new usernames (discriminator 0 or none) use (id >> 22) % 6, legacy tags discriminator % 5
+        private int DefaultAvatarIndex
+            => this.DiscriminatorInt == 0 ? (int)((this.Id >> 22) % 6) : this.DiscriminatorInt % 5;
 
         [JsonIgnore]
         public virtual string DisplayName

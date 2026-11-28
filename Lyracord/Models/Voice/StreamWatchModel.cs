@@ -9,7 +9,7 @@ using DSharpPlus.Net.Abstractions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Unicord.Universal.Services;
-using Unicord.Universal.Voice;
+using Lyracord.Voice;
 
 namespace Unicord.Universal.Models.Voice
 {

@@ -169,7 +169,7 @@ namespace Unicord.Universal.Services
         /// Tail of the native voice module's log (LocalState\voice-native.log). The module never
         /// writes the voice token or encryption keys there.
         /// </summary>
-        public static string NativeLogTail(int maxLines = 200)
+        public static string NativeLogTail(int maxLines = 350)
         {
             try
             {
@@ -238,6 +238,46 @@ namespace Unicord.Universal.Services
                    "\n\n== Журнал голосового модуля (последние строки)\n" + NativeLogTail();
         }
 
+        /// <summary>Builds the report and saves it as a UTF-8 .txt file (DownloadsFolder first, FileSavePicker fallback).</summary>
+        public static async Task<(StorageFile file, string report)> SaveReportTxtAsync(string tests = null)
+        {
+            var report = await BuildReportAsync(tests);
+            var fileName = $"Lyracord-report-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.txt";
+            StorageFile file = null;
+
+            try
+            {
+                file = await DownloadsFolder.CreateFileAsync(fileName, CreationCollisionOption.GenerateUniqueName);
+            }
+            catch
+            {
+                file = null;
+            }
+
+            if (file == null)
+            {
+                try
+                {
+                    var picker = new Windows.Storage.Pickers.FileSavePicker
+                    {
+                        SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.Downloads,
+                        SuggestedFileName = System.IO.Path.GetFileNameWithoutExtension(fileName)
+                    };
+                    picker.FileTypeChoices.Add("Text Document", new List<string> { ".txt" });
+                    file = await picker.PickSaveFileAsync();
+                }
+                catch
+                {
+                    file = null;
+                }
+            }
+
+            if (file != null)
+                await FileIO.WriteTextAsync(file, report, Windows.Storage.Streams.UnicodeEncoding.Utf8);
+
+            return (file, report);
+        }
+
         public static string CurrentRouting()
         {
             if (!ApiInformation.IsTypePresent("Windows.Phone.Media.Devices.AudioRoutingManager"))
@@ -285,6 +325,7 @@ namespace Unicord.Universal.Services
             sb.AppendLine($"PhoneCallMode={App.LocalSettings.Read("PhoneCallMode", true)}, VoiceActivity={App.LocalSettings.Read("VoiceActivity", true)}, " +
                           $"NoiseSuppression={App.LocalSettings.Read("NoiseSuppression", 2u)}, AGC={App.LocalSettings.Read("AutomaticGainControl", true)}, " +
                           $"EchoCancellation={App.LocalSettings.Read("EchoCancellation", true)}");
+            sb.AppendLine($"ScreenShare={Models.Voice.ScreenShareSettings.FormatSummary()}");
             return sb.ToString();
         }
 

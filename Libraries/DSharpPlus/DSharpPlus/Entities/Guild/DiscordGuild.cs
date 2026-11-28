@@ -279,6 +279,39 @@ namespace DSharpPlus.Entities
         [JsonConverter(typeof(RawJsonStringConverter))]
         internal string _rawEmojis;
 
+        // ---- gateway guild fields of CLIENT_STATE_V2 (guild cache); used while handling READY / GUILD_CREATE, then cleared
+
+        /// <summary>"full" or "partial" (data already in the client's guild cache was left out).</summary>
+        [JsonProperty("data_mode", NullValueHandling = NullValueHandling.Ignore)]
+        internal string _gatewayDataMode;
+
+        /// <summary>Snapshot version (ms timestamp) to send back in client_state.guild_versions.</summary>
+        [JsonProperty("version", NullValueHandling = NullValueHandling.Ignore)]
+        internal long? _gatewayVersion;
+
+        /// <summary>The guild's own fields (name, icon, owner...), a separate object with CLIENT_STATE_V2.</summary>
+        [JsonProperty("properties", NullValueHandling = NullValueHandling.Ignore)]
+        internal Newtonsoft.Json.Linq.JObject _gatewayProperties;
+
+        /// <summary>Partial guild: channels / roles / emojis / stickers changed since the cached version, and deletions.</summary>
+        [JsonProperty("partial_updates", NullValueHandling = NullValueHandling.Ignore)]
+        internal Newtonsoft.Json.Linq.JObject _gatewayPartialUpdates;
+
+        /// <summary>Partial guild: new last_message_id / last_pin_timestamp of channels.</summary>
+        [JsonProperty("channel_updates", NullValueHandling = NullValueHandling.Ignore)]
+        internal Newtonsoft.Json.Linq.JArray _gatewayChannelUpdates;
+
+        /// <summary>Moves the separate "properties" object of a CLIENT_STATE_V2 guild onto the guild itself.</summary>
+        internal void ApplyGatewayProperties()
+        {
+            var properties = this._gatewayProperties;
+            if (properties == null)
+                return;
+            this._gatewayProperties = null;
+            using var reader = properties.CreateReader();
+            new JsonSerializer().Populate(reader, this);
+        }
+
         private readonly object _lazyLock = new();
 
         /// <summary>Makes sure both collections exist without turning raw JSON into objects.</summary>

@@ -80,10 +80,11 @@ namespace Unicord.Universal.Models.Voice
         private void Rebuild()
         {
             // VoiceMembers is replaced as a whole on every voice state change (UI thread)
+            var selfId = Services.DiscordManager.Discord?.CurrentUser?.Id ?? 0;
             Tiles.Clear();
             foreach (var member in _channel.VoiceMembers)
             {
-                if (member.IsStreaming)
+                if (member.IsStreaming && member.UserId != selfId)
                     Tiles.Add(new VoiceTile(member, true));
             }
             foreach (var member in _channel.VoiceMembers)
