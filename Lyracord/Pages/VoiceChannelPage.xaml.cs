@@ -727,6 +727,27 @@ namespace Unicord.Universal.Pages
             }
         }
 
+        /// <summary>
+        /// The voice channel's own text chat: the channel list joins the call on tap and the navigation service turns
+        /// voice channels away, so the chat was unreachable. The channel page reads and sends its messages as usual;
+        /// Back returns to the call.
+        /// </summary>
+        private async void VoiceChat_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var channel = _model?.Channel;
+                if (channel == null || Frame == null)
+                    return;
+                VoiceDiagnostics.Log("Плитки: открываю чат голосового канала");
+                await DiscordNavigationService.OpenChatAsync(Frame, channel);
+            }
+            catch (Exception ex)
+            {
+                VoiceDiagnostics.Log("Плитки: чат голосового канала", ex);
+            }
+        }
+
         private async void Settings_Click(object sender, RoutedEventArgs e)
         {
             try

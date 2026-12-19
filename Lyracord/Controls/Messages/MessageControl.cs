@@ -78,13 +78,7 @@ namespace Unicord.Universal.Controls.Messages
             if (_imageBrush == null || message.Author == null || message.Author.AvatarUrl == null)
                 return;
 
-            _imageBrush.ImageSource = new BitmapImage
-            {
-                UriSource = new Uri(message.Author.AvatarUrl),
-                DecodePixelHeight = 64,
-                DecodePixelWidth = 64,
-                DecodePixelType = DecodePixelType.Physical
-            };
+            _imageBrush.ImageSource = Services.ImageDiskCache.GetOrCreateBitmap(message.Author.AvatarUrl, 64);
         }
     }
 }

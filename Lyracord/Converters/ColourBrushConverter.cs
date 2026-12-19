@@ -46,28 +46,46 @@ namespace Unicord.Universal.Converters
             if (!App.RoamingSettings.Read(ADJUST_ROLE_COLOURS, true))
                 return GetOrCreateBrush(background, winCol);
 
-            var hslCol = ColorHelper.ToHsl(winCol);
+            // WCAG contrast from relative luminance. HSL lightness said pure blue (L = 0.5) was light enough on the
+            // dark background, so dark blue role names stayed unreadable (contrast about 2.4 for the 3.5 asked).
             var contrast = App.RoamingSettings.Read(MINIMUM_CONTRAST, MINIMUM_CONTRAST_DEFAULT);
-            var backgroundCol = ColorHelper.ToHsl(background);
+            var bgLum = RelativeLuminance(background);
+            if (Contrast(RelativeLuminance(winCol), bgLum) >= contrast)
+                return GetOrCreateBrush(background, winCol);
 
-            var targetCol = winCol;
+            // keep hue and saturation, move the lightness towards white (dark background) or black (light one)
+            // just far enough: binary search for the smallest change that reaches the contrast
+            var hslCol = ColorHelper.ToHsl(winCol);
+            var dark = bgLum < 0.18;
+            double lo = dark ? hslCol.L : 0.0, hi = dark ? 1.0 : hslCol.L;
+            var best = ColorHelper.FromHsl(hslCol.H, hslCol.S, dark ? 1.0 : 0.0, hslCol.A);
+            for (var i = 0; i < 16; i++)
+            {
+                var mid = (lo + hi) / 2;
+                var candidate = ColorHelper.FromHsl(hslCol.H, hslCol.S, mid, hslCol.A);
+                var enough = Contrast(RelativeLuminance(candidate), bgLum) >= contrast;
+                if (enough)
+                    best = candidate;
+                if (dark == enough)
+                    hi = mid;
+                else
+                    lo = mid;
+            }
 
-            var dark = backgroundCol.L < 0.5;
-            var luma = hslCol.L;
-
-            var targetLuma = 0.0;
-
-            if (dark)
-                targetLuma = (contrast * (backgroundCol.L + 0.05)) - 0.05;
-            else
-                targetLuma = ((backgroundCol.L + 0.05) / contrast) - 0.05;
-
-            if (dark ? luma < targetLuma : luma > targetLuma)
-                targetCol = TargetLuma(hslCol, targetLuma);
-
-
-            return GetOrCreateBrush(background, winCol, targetCol);
+            return GetOrCreateBrush(background, winCol, best);
         }
+
+        private static double Channel(byte c)
+        {
+            var v = c / 255.0;
+            return v <= 0.03928 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4);
+        }
+
+        private static double RelativeLuminance(Color c)
+            => 0.2126 * Channel(c.R) + 0.7152 * Channel(c.G) + 0.0722 * Channel(c.B);
+
+        private static double Contrast(double a, double b)
+            => (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
 
         private Color TargetLuma(HslColor col, double target)
         {

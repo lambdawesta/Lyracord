@@ -205,6 +205,7 @@
                     <Thickness x:Key="ChannelPage_MessageInput_BorderThickness">0</Thickness>
                     <CornerRadius x:Key="ChannelPage_MessageInput_CornerRadius">0</CornerRadius>
                     <Thickness x:Key="ChannelPage_MessageInput_Margin">0</Thickness>
+                    <StaticResource x:Key="MetroInputBorderBrush" ResourceKey="SystemControlForegroundBaseMediumLowBrush"/>
 
                     <StaticResource x:Key="SettingsPage_MainBorder_Background" ResourceKey="General_Page_BackgroundBrush"/>
 

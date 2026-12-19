@@ -1367,9 +1367,11 @@ namespace DSharpPlus.Entities
         public async Task<ThreadQueryResult> ListActiveThreadsAsync()
         {
             var threads = await this.Discord.ApiClient.ListActiveThreadsAsync(this.Id);
-            // Gateway handles thread cache (if it does it properly
-            /*foreach (var thread in threads)
-                this._threads[thread.Id] = thread;*/
+            if (threads?.Threads != null)
+            {
+                foreach (var thread in threads.Threads)
+                    this._threads.AddOrUpdate(thread.Id, thread, (_, __) => thread);
+            }
             return threads;
         }
 

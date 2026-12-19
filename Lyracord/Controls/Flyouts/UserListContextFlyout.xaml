@@ -34,6 +34,14 @@
                     Command="{Binding BanCommand}"
                     Icon="Remove"  />
     
+    <MenuFlyoutItem Text="{Binding RolesMenuText}"
+                    Visibility="{Binding RolesVisibility}"
+                    Command="{Binding RolesCommand}">
+        <MenuFlyoutItem.Icon>
+            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8D7;"/>
+        </MenuFlyoutItem.Icon>
+    </MenuFlyoutItem>
+
     <MenuFlyoutItem x:Name="changeNickname"
                     x:Uid="/Flyouts/ChangeNickname"
                     Command="{Binding ChangeNicknameCommand}"

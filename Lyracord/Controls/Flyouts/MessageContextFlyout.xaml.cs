@@ -17,10 +17,11 @@ namespace Unicord.Universal.Controls.Flyouts
         private void AddReactionButton_Click(object sender, RoutedEventArgs e)
         {
             this.Hide();
-            var control = this.Target.FindParent<MessageControl>();
-            var page = this.Target.FindParent<ChannelPage>();
-
-            page.ShowReactionPicker(control.MessageViewModel);
+            var model = (this.Target as FrameworkElement)?.DataContext as Models.Messages.MessageViewModel
+                        ?? this.Target?.FindParent<MessageControl>()?.MessageViewModel;
+            var page = this.Target?.FindParent<ChannelPage>();
+            if (model != null)
+                page?.ShowReactionPicker(model);
         }
 
         // HACK

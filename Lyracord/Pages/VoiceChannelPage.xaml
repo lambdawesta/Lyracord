@@ -35,6 +35,10 @@
                 </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <!-- text chat of the voice channel (Discord has messages in voice channels too) -->
+                <Button x:Name="VoiceChatButton" Click="VoiceChat_Click" Background="Transparent" Foreground="White" Padding="10,8" Margin="2,0">
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8BD;" FontSize="16"/>
+                </Button>
                 <Button x:Name="VoiceSettingsButton" Click="Settings_Click" Background="Transparent" Foreground="White" Padding="10,8" Margin="2,0">
                     <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE713;" FontSize="16"/>
                 </Button>

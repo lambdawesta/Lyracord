@@ -42,6 +42,8 @@ namespace Unicord
         public const string AUTHENTICATION_TIME = "AuthenticationTime";
 
         public const string GIF_AUTOPLAY = "AutoPlayGifs";
+        /// <summary>Enter sends the message (default); off: Enter is a new line, the send button sends.</summary>
+        public const string ENTER_SENDS_MESSAGE = "EnterSendsMessage";
         public const string SAVE_CAPTURED_PHOTOS = "SavedPhotos";
         public const string TIMESTAMP_STYLE = "TimestampStyle_1";
 

@@ -10,12 +10,16 @@ namespace Unicord.Universal.Commands.Guild
 
         public override bool CanExecute(object parameter)
         {
-            return false;
+            return viewModel?.Guild != null;
         }
 
-        public override void Execute(object parameter)
+        public override async void Execute(object parameter)
         {
+            if (viewModel?.Guild == null)
+                return;
 
+            if (await Dialogs.NotificationSettingsDialog.ShowForGuildAsync(viewModel.Guild))
+                viewModel.NotifyMuteChanged();
         }
     }
 }

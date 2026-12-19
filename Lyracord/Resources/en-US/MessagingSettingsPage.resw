@@ -169,4 +169,7 @@
   <data name="TimestampStyleRelative.Text" xml:space="preserve">
     <value>Relative</value>
   </data>
+  <data name="EnterSendsBlock.Title" xml:space="preserve">
+    <value>Enter sends the message (off: Enter starts a new line, send with the button)</value>
+  </data>
 </root>

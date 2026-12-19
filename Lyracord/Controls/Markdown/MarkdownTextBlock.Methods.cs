@@ -41,6 +41,53 @@ namespace Unicord.Universal.Controls
             renderertype = typeof(T);
         }
 
+        internal static bool ShowHugeEmojiEnabled { get; set; }
+            = App.RoamingSettings.Read(SHOW_HUGE_EMOJI, SHOW_HUGE_EMOJI_DEFAULT);
+
+        private static bool CanUseFastPlainText(string text, bool checkHugeEmoji)
+        {
+            var len = text.Length;
+            var checkEmoji = checkHugeEmoji && len <= 32;
+
+            for (int i = 0; i < len; i++)
+            {
+                var c = text[i];
+                switch (c)
+                {
+                    case '*':
+                    case '_':
+                    case '`':
+                    case '~':
+                    case '|':
+                    case '<':
+                    case '>':
+                    case '[':
+                    case '\\':
+                    case '&':
+                    case ':':
+                    case '@':
+                    case '#':
+                        return false;
+
+                    case '.':
+                        if (i >= 3 && text[i - 3] == 'w' && text[i - 2] == 'w' && text[i - 1] == 'w')
+                            return false;
+                        break;
+
+                    case '/':
+                        if ((i + 1 < len && (text[i + 1] == 'r' || text[i + 1] == 'u'))
+                            || (i > 0 && (text[i - 1] == 'r' || text[i - 1] == 'u')))
+                            return false;
+                        break;
+                }
+
+                if (checkEmoji && (char.IsSurrogate(c) || (c >= 0x2000 && c <= 0x3300) || c >= 0xFE00))
+                    return false;
+            }
+
+            return true;
+        }
+
         private bool IsHuge(MarkdownDocument markdown)
         {
             if (!AllowHugeEmoji)
@@ -49,7 +96,7 @@ namespace Unicord.Universal.Controls
             if (string.IsNullOrWhiteSpace(Text))
                 return false;
 
-            if (!App.RoamingSettings.Read(SHOW_HUGE_EMOJI, SHOW_HUGE_EMOJI_DEFAULT))
+            if (!ShowHugeEmojiEnabled)
                 return false;
 
             foreach (var item in markdown.Blocks)
@@ -99,37 +146,66 @@ namespace Unicord.Universal.Controls
             // Disconnect from OnClick handlers.
             UnhookListeners();
 
-            var markdownRenderedArgs = new MarkdownRenderedEventArgs(null);
-
             // Make sure we have something to parse.
             if (string.IsNullOrWhiteSpace(Text))
             {
                 _rootElement.Child = null;
+                MarkdownRendered?.Invoke(this, new MarkdownRenderedEventArgs(null));
+                return;
             }
-            else
+
+            if (MarkdownRendered == null && CanUseFastPlainText(Text, AllowHugeEmoji && ShowHugeEmojiEnabled))
             {
-                try
+                var fast = _fastTextBlock ??= new TextBlock();
+                var text = InlineOnly ? Text.Replace("\n", " ").Replace("\r", "").Replace("\t", "") : Text;
+                if (!string.Equals(fast.Text, text, StringComparison.Ordinal))
+                    fast.Text = text;
+                fast.FontSize = FontSize;
+                fast.FontFamily = FontFamily;
+                fast.FontWeight = FontWeight;
+                fast.FontStyle = FontStyle;
+                fast.FontStretch = FontStretch;
+                fast.CharacterSpacing = CharacterSpacing;
+                fast.Foreground = Foreground;
+                fast.TextWrapping = TextWrapping;
+                fast.IsTextSelectionEnabled = IsTextSelectionEnabled;
+                fast.Padding = Padding;
+
+                if (!ReferenceEquals(_rootElement.Child, fast))
+                    _rootElement.Child = fast;
+                return;
+            }
+
+            var markdownRenderedArgs = new MarkdownRenderedEventArgs(null);
+
+            try
+            {
+                // Try to parse the markdown.
+                var markdown = new MarkdownDocument();
+                markdown.InlineOnly = InlineOnly;
+                if (!string.IsNullOrEmpty(SchemeList))
                 {
-                    // Try to parse the markdown.
-                    var markdown = new MarkdownDocument();
-                    markdown.InlineOnly = InlineOnly;
-                    foreach (var str in SchemeList.Split(',').ToList())
+                    foreach (var str in SchemeList.Split(','))
                     {
                         if (!string.IsNullOrEmpty(str))
                         {
                             MarkdownDocument.KnownSchemes.Add(str);
                         }
                     }
+                }
 
-                    markdown.Parse(Text);
-                    markdownRenderedArgs.Document = markdown;
+                markdown.Parse(Text);
+                markdownRenderedArgs.Document = markdown;
 
 
-                    // Now try to display it
-                    if (Activator.CreateInstance(renderertype, markdown, this, this, this) is not MarkdownRenderer renderer)
-                    {
-                        throw new Exception("Markdown Renderer was not of the correct type.");
-                    }
+                // Now try to display it
+                var renderer = renderertype == typeof(MarkdownRenderer)
+                    ? new MarkdownRenderer(markdown, this, this, this)
+                    : Activator.CreateInstance(renderertype, markdown, this, this, this) as MarkdownRenderer;
+                if (renderer == null)
+                {
+                    throw new Exception("Markdown Renderer was not of the correct type.");
+                }
 
                     renderer.IsHuge = IsHuge(markdown);
                     renderer.Background = Background;
@@ -211,20 +287,19 @@ namespace Unicord.Universal.Controls
                     renderer.InlineCodeCornerRadius = InlineCodeCornerRadius;
 
                     _rootElement.Child = renderer.Render();
-                }
-                catch (Exception ex)
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex);
+                Debug.WriteLine("Error while parsing and rendering: " + ex.Message);
+                Debug.WriteLine(Text);
+
+                if (Debugger.IsAttached)
                 {
-                    Logger.LogError(ex);
-                    Debug.WriteLine("Error while parsing and rendering: " + ex.Message);
-                    Debug.WriteLine(Text);
-
-                    if (Debugger.IsAttached)
-                    {
-                        //Debugger.Break();
-                    }
-
-                    markdownRenderedArgs = new MarkdownRenderedEventArgs(ex);
+                    //Debugger.Break();
                 }
+
+                markdownRenderedArgs = new MarkdownRenderedEventArgs(ex);
             }
 
             // Indicate that the parse is done.
@@ -351,7 +426,7 @@ namespace Unicord.Universal.Controls
                         }
                         else
                         {
-                            var theme = themeListener.CurrentTheme == ApplicationTheme.Dark ? ElementTheme.Dark : ElementTheme.Light;
+                            var theme = CurrentApplicationTheme == ApplicationTheme.Dark ? ElementTheme.Dark : ElementTheme.Light;
                             if (RequestedTheme != ElementTheme.Default)
                             {
                                 theme = RequestedTheme;

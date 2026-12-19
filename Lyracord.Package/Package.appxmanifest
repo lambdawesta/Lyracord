@@ -9,7 +9,7 @@
          xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
          xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
 				 IgnorableNamespaces="uap mp uap2 uap3 uap4 uap5 rescap">
-  <Identity Name="Lyracord.Desktop" Publisher="CN=Lyracord" Version="2.0.0.0" />
+  <Identity Name="Lyracord.Desktop" Publisher="CN=Lyracord" Version="2.1.0.0" />
   <mp:PhoneIdentity PhoneProductId="3d72a3a6-b07d-4686-93bb-873d1a566730" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
   <Properties>
     <DisplayName>ms-resource:AppDisplayName</DisplayName>
@@ -41,7 +41,7 @@
             <uap:ShowOn Tile="square310x310Logo" />
           </uap:ShowNameOnTiles>
         </uap:DefaultTile>
-        <uap:SplashScreen Image="Assets\Store\SplashScreen.png" BackgroundColor="transparent" uap5:Optional="true" />
+        <uap:SplashScreen Image="Assets\Store\SplashScreen.png" BackgroundColor="#000000" uap5:Optional="true" />
         <uap:InitialRotationPreference>
           <uap:Rotation Preference="portrait" />
           <uap:Rotation Preference="landscape"/>

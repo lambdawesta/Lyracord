@@ -34,6 +34,8 @@ namespace Unicord.Universal.Models.Guild
 
             AcknowledgeCommand = new AcknowledgeGuildCommand(this);
             ToggleMuteCommand = new MuteGuildCommand(this);
+            EditGuildCommand = new EditGuildCommand(this);
+            LeaveServerCommand = new LeaveGuildCommand(this);
             CopyUrlCommand = new CopyUrlCommand(this);
             CopyIdCommand = new CopyIdCommand(this);
         }
@@ -79,11 +81,18 @@ namespace Unicord.Universal.Models.Guild
         public ICommand CopyUrlCommand { get; }
         public ICommand CopyIdCommand { get; }
 
+        internal void NotifyMuteChanged()
+        {
+            InvokePropertyChanged(nameof(Muted));
+            InvokePropertyChanged(nameof(Unread));
+        }
+
         private Task OnReadStateUpdated(ReadStateUpdateEventArgs e)
         {
             if (Guild.Channels.ContainsKey(e.ReadState.Id))
             {
                 InvokePropertyChanged(nameof(Unread));
+                InvokePropertyChanged(nameof(Muted));
                 OnReadStateUpdatedCore(e);
             }
 

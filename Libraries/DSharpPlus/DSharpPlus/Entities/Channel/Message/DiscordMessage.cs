@@ -71,6 +71,8 @@ namespace DSharpPlus.Entities
             this._timestampRaw = other._timestampRaw;
             this.WebhookId = other.WebhookId;
             this.ApplicationId = other.ApplicationId;
+            this.Poll = other.Poll;
+            this._snapshots = other._snapshots;
         }
 
         /// <summary>
@@ -321,6 +323,23 @@ namespace DSharpPlus.Entities
         [JsonProperty("application_id", NullValueHandling = NullValueHandling.Ignore)]
         public ulong? ApplicationId { get; internal set; }
 
+        [JsonProperty("message_snapshots", NullValueHandling = NullValueHandling.Ignore)]
+        internal List<DiscordMessageSnapshot> _snapshots { get; set; }
+
+        /// <summary>The copy of the original when this message is a forward, otherwise null.</summary>
+        [JsonIgnore]
+        public DiscordMessageSnapshotContent ForwardedMessage
+            => this._snapshots != null && this._snapshots.Count > 0 ? this._snapshots[0].Message : null;
+
+        /// <summary>A voice message (flag IS_VOICE_MESSAGE, 1 &lt;&lt; 13).</summary>
+        [JsonIgnore]
+        public bool IsVoiceMessage
+            => this.Flags.HasValue && (((int)this.Flags.Value) & (1 << 13)) != 0;
+
+        /// <summary>The poll of this message, if any.</summary>
+        [JsonProperty("poll", NullValueHandling = NullValueHandling.Ignore)]
+        public DiscordPoll Poll { get; internal set; }
+
         internal DiscordMessageReference InternalBuildMessageReference()
         {
             var client = this.Discord as DiscordClient;
@@ -396,58 +415,62 @@ namespace DSharpPlus.Entities
             this._mentionedRoles ??= new List<DiscordRole>();
             this._mentionedChannels ??= new List<DiscordChannel>();
 
-            var mentionedUsers = new HashSet<DiscordUser>(new DiscordUserComparer());
-            if (guild != null)
+            if (this._mentionedUsers.Count > 0)
             {
-                foreach (var usr in this._mentionedUsers)
-                {
-                    var member = usr as DiscordMember;
-                    if (member != null)
-                    {
-                        this.Discord.UpdateUserCache(new DiscordUser()
-                        {
-                            Id = member.Id,
-                            Username = member.Username,
-                            Discriminator = member.Discriminator,
-                            GlobalName = member.GlobalName,
-                            PrimaryGuild = member.PrimaryGuild,
-                            AvatarHash = member.AvatarHash,
-                            _bannerColor = member._bannerColor,
-                            BannerHash = member.BannerHash,
-                            IsBot = member.IsBot,
-                            MfaEnabled = member.MfaEnabled,
-                            Verified = member.Verified,
-                            Email = member.Email,
-                            PremiumType = member.PremiumType,
-                            Locale = member.Locale,
-                            Flags = member.Flags,
-                            OAuthFlags = member.OAuthFlags,
-                            Discord = this.Discord
-                        });
-                    }
-                    else
-                    {
-                        usr.Discord = this.Discord;
-                        this.Discord.UpdateUserCache(usr);
-                    }
-
-                    mentionedUsers.Add(member ?? (guild._members.TryGetValue(usr.Id, out var cachedMember) ? cachedMember : usr));
-                }
-            }
-            if (!string.IsNullOrWhiteSpace(this.Content))
-            {
-                //uncomment if this breaks
-                //mentionedUsers.UnionWith(Utilities.GetUserMentions(this).Select(this.Discord.GetCachedOrEmptyUserInternal));
-
                 if (guild != null)
                 {
-                    //uncomment if this breaks
-                    //this._mentionedRoles = this._mentionedRoles.Union(Utilities.GetRoleMentions(this).Select(xid => guild.GetRole(xid))).ToList();
-                    this._mentionedRoles = this._mentionedRoles.Union(this._mentionedRoleIds.Select(xid => guild.GetRole(xid))).ToList();
-                    this._mentionedChannels = this._mentionedChannels.Union(Utilities.GetChannelMentions(this).Select(xid => guild.GetChannel(xid))).ToList();
+                    var mentionedUsers = new HashSet<DiscordUser>(new DiscordUserComparer());
+                    foreach (var usr in this._mentionedUsers)
+                    {
+                        var member = usr as DiscordMember;
+                        if (member != null)
+                        {
+                            this.Discord.UpdateUserCache(new DiscordUser()
+                            {
+                                Id = member.Id,
+                                Username = member.Username,
+                                Discriminator = member.Discriminator,
+                                GlobalName = member.GlobalName,
+                                PrimaryGuild = member.PrimaryGuild,
+                                AvatarDecoration = member.AvatarDecoration,
+                                DisplayNameStyles = member.DisplayNameStyles,
+                                AvatarHash = member.AvatarHash,
+                                _bannerColor = member._bannerColor,
+                                BannerHash = member.BannerHash,
+                                IsBot = member.IsBot,
+                                MfaEnabled = member.MfaEnabled,
+                                Verified = member.Verified,
+                                Email = member.Email,
+                                PremiumType = member.PremiumType,
+                                Locale = member.Locale,
+                                Flags = member.Flags,
+                                OAuthFlags = member.OAuthFlags,
+                                Discord = this.Discord
+                            });
+                        }
+                        else
+                        {
+                            usr.Discord = this.Discord;
+                            this.Discord.UpdateUserCache(usr);
+                        }
+
+                        mentionedUsers.Add(member ?? (guild._members.TryGetValue(usr.Id, out var cachedMember) ? cachedMember : usr));
+                    }
+                    this._mentionedUsers = mentionedUsers.ToList();
+                }
+                else
+                {
+                    this._mentionedUsers.Clear();
                 }
             }
-            this._mentionedUsers = mentionedUsers.ToList();
+
+            if (guild != null && !string.IsNullOrWhiteSpace(this.Content))
+            {
+                if (this._mentionedRoleIds != null && this._mentionedRoleIds.Count > 0)
+                    this._mentionedRoles = this._mentionedRoles.Union(this._mentionedRoleIds.Select(xid => guild.GetRole(xid))).ToList();
+                if (this.Content.IndexOf("<#", StringComparison.Ordinal) >= 0)
+                    this._mentionedChannels = this._mentionedChannels.Union(Utilities.GetChannelMentions(this).Select(xid => guild.GetChannel(xid))).ToList();
+            }
         }
 
         /// <summary>

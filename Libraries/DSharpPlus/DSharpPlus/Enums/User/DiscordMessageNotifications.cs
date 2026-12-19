@@ -27,6 +27,7 @@ namespace DSharpPlus.Enums
     {
         All,
         OnlyAtMentions,
-        Nothing
+        Nothing,
+        UseGuildDefault = 3
     }
 }

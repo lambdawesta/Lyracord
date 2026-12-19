@@ -40,7 +40,7 @@ namespace Unicord.Universal.Pages.Subpages
                 App.RoamingSettings.Save("NSFW_All", true);
             }
 
-            Frame.Navigate(typeof(ChannelPage), _channel, new DrillInNavigationTransitionInfo());
+            Frame.Navigate(Unicord.Universal.Services.DiscordNavigationService.PageFor(_channel), _channel, new DrillInNavigationTransitionInfo());
         }
     }
 }

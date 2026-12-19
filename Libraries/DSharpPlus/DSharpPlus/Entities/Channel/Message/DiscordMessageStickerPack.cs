@@ -21,6 +21,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 using System.Collections.Generic;
+using DSharpPlus.Net.Serialization;
 using Newtonsoft.Json;
 
 namespace DSharpPlus.Entities
@@ -36,6 +37,7 @@ namespace DSharpPlus.Entities
         public IReadOnlyDictionary<ulong, DiscordMessageSticker> Stickers => this._stickers;
 
         [JsonProperty("stickers")]
+        [JsonConverter(typeof(SnowflakeArrayAsDictionaryJsonConverter))]
         internal Dictionary<ulong, DiscordMessageSticker> _stickers = new();
 
         /// <summary>

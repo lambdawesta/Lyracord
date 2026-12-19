@@ -59,7 +59,7 @@ namespace DSharpPlus.Entities
         /// </summary>
         [JsonIgnore]
         public DiscordChannel Parent
-            => this.ParentId.HasValue ? this.Guild.GetChannel(this.ParentId.Value) : null;
+            => this.ParentId.HasValue ? this.Guild?.GetChannel(this.ParentId.Value) : null;
 
         /// <summary>
         /// Gets the name of this channel.
@@ -975,7 +975,7 @@ namespace DSharpPlus.Entities
             // Two: Threads always have a parent present(?). //
             // If this is a thread, calculate on the parent; doing this on a thread does not work. //
             if (this.IsThread)
-                return this.Parent.PermissionsFor(mbr);
+                return this.Parent != null ? this.Parent.PermissionsFor(mbr) : Permissions.None;
 
             if (this.IsPrivate || this.Guild == null)
                 return Permissions.None;

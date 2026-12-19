@@ -8,6 +8,7 @@
     xmlns:toolkit="using:Microsoft.Toolkit.Uwp.UI.Controls"
     xmlns:guild="using:Unicord.Universal.Models.Guild"
     xmlns:user="using:Unicord.Universal.Models.User"
+    xmlns:converters="using:Unicord.Universal.Converters"
     x:DefaultBindMode="OneWay" mc:Ignorable="d" MaxWidth="560">
 
     <UserControl.Resources>
@@ -109,11 +110,8 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="user:ProfileBadge">
-                                    <Image Width="22" Height="22" ToolTipService.ToolTip="{x:Bind Description}">
-                                        <Image.Source>
-                                            <BitmapImage UriSource="{x:Bind Icon}" DecodePixelWidth="22" DecodePixelHeight="22" DecodePixelType="Logical"/>
-                                        </Image.Source>
-                                    </Image>
+                                    <Image Width="22" Height="22" ToolTipService.ToolTip="{x:Bind Description}"
+                                           Source="{x:Bind converters:Static.BadgeImage(Icon)}"/>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -212,6 +210,12 @@
                             BorderThickness="0,1,0,0" BorderBrush="{ThemeResource ProfileLine}">
                     <TextBlock x:Uid="/Metro/ProfileAboutMe" Text="ОБО МНЕ" Style="{StaticResource ProfileSectionStyle}"/>
                     <TextBlock x:Name="BioText" FontSize="14" Foreground="{ThemeResource ProfileFg}" TextWrapping="Wrap" IsTextSelectionEnabled="True" MaxLines="12" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+
+                <!-- When the account was made -->
+                <StackPanel Padding="20,14,20,14" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource ProfileLine}">
+                    <TextBlock x:Uid="/Metro/ProfileMemberSince" Text="В DISCORD С" Style="{StaticResource ProfileSectionStyle}"/>
+                    <TextBlock FontSize="14" Foreground="{ThemeResource ProfileFg}" Text="{x:Bind User.MemberSinceText}"/>
                 </StackPanel>
 
                 <!-- Live activities from Gateway presence -->

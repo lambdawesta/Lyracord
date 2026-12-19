@@ -26,12 +26,44 @@ namespace Unicord.Universal.Models.Voice
         {
             Member = member;
             IsStream = isStream;
-            Background = new SolidColorBrush(isStream ? Color.FromArgb(255, 0x18, 0x19, 0x1C) : Palette[member.UserId % (ulong)Palette.Length]);
+            _background = new SolidColorBrush(isStream ? Color.FromArgb(255, 0x18, 0x19, 0x1C) : Palette[member.UserId % (ulong)Palette.Length]);
+            if (!isStream)
+                ApplyAvatarColor();
         }
+
+        /// <summary>
+        /// The tile takes the colour of the person's avatar (dark tone of its dominant hue, see AvatarColors), like the
+        /// official client. Known colours are set at once (tiles are rebuilt on every voice state change); a new
+        /// avatar keeps the palette tone until its colour is worked out.
+        /// </summary>
+        private async void ApplyAvatarColor()
+        {
+            try
+            {
+                var url = Member.AvatarUri?.ToString();
+                if (string.IsNullOrEmpty(url))
+                    return;
+                if (Services.AvatarColors.TryGetCached(url, out var known))
+                {
+                    if (known is Color c)
+                        _background.Color = c;
+                    return;
+                }
+                var color = await Services.AvatarColors.GetAsync(url);
+                if (color is Color found)
+                    _background.Color = found; // back on the UI thread (no ConfigureAwait here)
+            }
+            catch (Exception)
+            {
+                // the palette tone stays
+            }
+        }
+
+        private readonly SolidColorBrush _background;
 
         public VoiceMemberViewModel Member { get; }
         public bool IsStream { get; }
-        public Brush Background { get; }
+        public Brush Background => _background;
         public ICommand WatchCommand => Member.WatchCommand;
 
         public Visibility PersonVisibility => IsStream ? Visibility.Collapsed : Visibility.Visible;

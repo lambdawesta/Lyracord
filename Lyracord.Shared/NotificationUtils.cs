@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using System.Web;
 using DSharpPlus;
 using DSharpPlus.Entities;
+using DSharpPlus.Enums;
 using Microsoft.Toolkit.Uwp.Notifications;
 using MomentSharp;
 using Unicord.Universal.Extensions;
@@ -25,31 +26,46 @@ namespace Unicord.Universal.Shared
             if (client is DiscordClient discord && discord.UserSettings?.Status == "dnd")
                 return false;
 
-            if (message.Channel.IsMuted() || (message.Channel.Guild != null && message.Channel.Guild.IsMuted()))
+            if (message.Channel.IsMuted()
+                || message.Channel.IsCategoryMuted()
+                || (message.Channel.Guild != null && message.Channel.Guild.IsMuted()))
                 return false;
 
-            bool willNotify = false;
-
-            if (message.MentionedUsers.Any(m => m?.Id == message.Discord.CurrentUser.Id))
-            {
-                willNotify = true;
-            }
-
             if (message.Channel is DiscordDmChannel)
-            {
-                willNotify = true;
-            }
+                return true;
 
             if (message.Channel.Guild != null)
             {
-                var usr = message.Channel.Guild.CurrentMember;
-                if (message.MentionedRoleIds.Any(r => (usr.RoleIds.Contains(r))) == true)
+                var level = message.Channel.GetEffectiveNotificationLevel();
+                if (level == DiscordMessageNotifications.Nothing)
+                    return false;
+                if (level == DiscordMessageNotifications.All)
+                    return true;
+
+                bool suppressEveryone = false;
+                bool suppressRoles = false;
+                if (client is DiscordClient dc
+                    && dc.UserGuildSettings.TryGetValue(message.Channel.Guild.Id, out var guildSettings)
+                    && guildSettings != null)
                 {
-                    willNotify = true;
+                    suppressEveryone = guildSettings.SuppressEveryone;
+                    suppressRoles = guildSettings.SuppressRoles;
                 }
+
+                if (message.MentionedUsers.Any(m => m?.Id == message.Discord.CurrentUser.Id))
+                    return true;
+
+                if (!suppressEveryone && message.MentionEveryone)
+                    return true;
+
+                var usr = message.Channel.Guild.CurrentMember;
+                if (!suppressRoles && usr != null && message.MentionedRoleIds.Any(r => usr.RoleIds.Contains(r)))
+                    return true;
+
+                return false;
             }
 
-            return willNotify;
+            return message.MentionedUsers.Any(m => m?.Id == message.Discord.CurrentUser.Id);
         }
 
         private static readonly Regex UserRegex = new Regex(@"<@!?(\d+)>", RegexOptions.ECMAScript | RegexOptions.Compiled);

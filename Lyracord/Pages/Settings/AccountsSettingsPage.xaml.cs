@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Threading.Tasks;
 using DSharpPlus.Entities;
+using Unicord.Universal.Dialogs;
 using Unicord.Universal.Extensions;
 using Unicord.Universal.Integration;
 using Unicord.Universal.Models;
@@ -71,6 +72,7 @@ namespace Unicord.Universal.Pages.Settings
             StatPresencesLabel.Text = Loc.T("Account_StatPresences");
 
             SessionSectionLabel.Text = Loc.T("Account_SectionSession");
+            SwitchAccountButton.Content = Loc.T("Accounts_SwitchButton");
             LogoutDescText.Text = Loc.T("Account_LogoutDesc");
             LogoutButton.Content = Loc.T("Account_LogoutButton");
         }
@@ -118,6 +120,7 @@ namespace Unicord.Universal.Pages.Settings
             if (_activeStatus == UserStatus.Offline)
                 _activeStatus = UserStatus.Invisible;
             UpdateStatusUi();
+            UpdateCustomStatusUi();
         }
 
         private async void Page_Loaded(object sender, RoutedEventArgs e)
@@ -275,6 +278,48 @@ namespace Unicord.Universal.Pages.Settings
             }
         }
 
+        private void UpdateCustomStatusUi()
+        {
+            var text = CustomStatusDialog.FormatCurrentStatus(DiscordManager.Discord);
+            var hasStatus = !string.IsNullOrWhiteSpace(text);
+            CustomStatusButtonText.Text = hasStatus ? text : Loc.T("CustomStatus_SetPrompt");
+            CustomStatusButtonText.Opacity = hasStatus ? 1.0 : 0.7;
+            ClearCustomStatusButton.Visibility = hasStatus ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private async void CustomStatusButton_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                if (await CustomStatusDialog.ShowAsync())
+                    UpdateCustomStatusUi();
+            }
+            catch (Exception ex)
+            {
+                VoiceDiagnostics.Log("Свой статус: диалог", ex);
+            }
+        }
+
+        private async void ClearCustomStatusButton_Click(object sender, RoutedEventArgs e)
+        {
+            ClearCustomStatusButton.IsEnabled = false;
+            try
+            {
+                if (DiscordManager.Discord != null)
+                    await DiscordManager.Discord.UpdateCustomStatusAsync(null);
+                UpdateCustomStatusUi();
+            }
+            catch (Exception ex)
+            {
+                VoiceDiagnostics.Log("Свой статус: очистка", ex);
+                await UIUtilities.ShowErrorDialogAsync(Loc.T("CustomStatus_FailedTitle"), Loc.T("CustomStatus_Failed"));
+            }
+            finally
+            {
+                ClearCustomStatusButton.IsEnabled = true;
+            }
+        }
+
         private void EmailToggleButton_Click(object sender, RoutedEventArgs e)
         {
             _emailRevealed = !_emailRevealed;
@@ -344,6 +389,11 @@ namespace Unicord.Universal.Pages.Settings
             {
                 syncContactsSwitch.IsEnabled = true;
             }
+        }
+
+        private async void SwitchAccountButton_Click(object sender, RoutedEventArgs e)
+        {
+            await AccountSwitcherDialog.ShowAsync();
         }
 
         private async void LogoutButton_Click(object sender, RoutedEventArgs e)

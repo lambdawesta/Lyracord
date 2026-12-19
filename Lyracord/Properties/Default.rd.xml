@@ -26,6 +26,10 @@
     <!-- created by Newtonsoft from [JsonConverter] on DiscordGuild (emojis/stickers kept as raw JSON) -->
     <Type Name="DSharpPlus.Net.Serialization.RawJsonStringConverter" Activate="Required All" />
     <Type Name="DSharpPlus.Net.Serialization.DiscordRoleJsonConverter" Activate="Required All" />
+    <!-- [JsonConverter] on DiscordChannel: forum and media channels as DiscordForumChannel -->
+    <Type Name="DSharpPlus.Net.Serialization.DiscordForumChannelJsonConverter" Activate="Required All" />
+    <!-- [JsonConverter] on DiscordComponent: buttons and select menus of bots as their own types -->
+    <Type Name="DSharpPlus.Net.Serialization.DiscordComponentJsonConverter" Activate="Required All" />
     <Namespace Name="Microsoft.Extensions.Options" Activate="Required Public" />
     <Namespace Name="Microsoft.Extensions.Logging" Activate="Required Public" />
 

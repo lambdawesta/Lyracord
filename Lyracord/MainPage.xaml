@@ -204,19 +204,43 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
+                <!-- kept for the splash screen positioning code, not shown -->
                 <Image x:Name="ExtendedSplashImage"
                        Grid.RowSpan="3"
-                       Source="{ThemeResource DiscordSplashScreen}"
-                       VerticalAlignment="Center"
-                       Stretch="Uniform"
-                       MaxWidth="620"/>
+                       Visibility="Collapsed"
+                       Source="{ThemeResource DiscordSplashScreen}"/>
 
-                <!-- Metro loader: a snake of small blue squares -->
-                <controls1:SnakeLoader x:Name="ConnectingProgress"
-                                       Grid.Row="2"
-                                       VerticalAlignment="Top"
-                                       HorizontalAlignment="Center"
-                                       Margin="0,16,0,0"/>
+                <!-- loading screen: the logo as four Metro tiles flipping clockwise, the name under it -->
+                <!-- sizes and place come from the system splash screen's rectangle when the app starts (PositionSplash),
+                     so the first frame is exactly the splash picture -->
+                <StackPanel x:Name="SplashContent"
+                            Grid.RowSpan="3"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Center">
+                    <controls1:TileFlipLoader x:Name="ConnectingProgress"
+                                              TileSize="56"
+                                              Gap="4"/>
+                    <TextBlock x:Name="SplashTitle"
+                               Text="Lyracord"
+                               FontFamily="Segoe UI"
+                               FontWeight="Light"
+                               FontSize="31"
+                               LineHeight="42"
+                               LineStackingStrategy="BlockLineHeight"
+                               TextAlignment="Center"
+                               HorizontalAlignment="Center"
+                               Margin="0,9,0,0"
+                               Foreground="{ThemeResource SystemControlForegroundBaseHighBrush}"/>
+                </StackPanel>
+
+                <!-- version, year and author at the bottom -->
+                <TextBlock x:Name="SplashFooter"
+                           Grid.Row="2"
+                           VerticalAlignment="Bottom"
+                           HorizontalAlignment="Center"
+                           Margin="0,0,0,28"
+                           FontSize="13"
+                           Foreground="{ThemeResource ApplicationSecondaryForegroundThemeBrush}"/>
             </Grid>
         </Grid>
 

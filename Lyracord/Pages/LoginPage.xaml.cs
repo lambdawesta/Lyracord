@@ -95,6 +95,43 @@ namespace Unicord.Universal.Pages
 
             TokenWarningText.Text = Loc.T("Login_TokenWarning");
             TokenLoginButton.Content = Loc.T("Login_TokenButton");
+            RefreshSavedAccountsButton();
+        }
+
+        private void RefreshSavedAccountsButton()
+        {
+            if (SavedAccountsButton == null)
+                return;
+
+            try
+            {
+                var saved = AccountManager.GetSavedAccounts();
+                if (saved != null && saved.Count > 0)
+                {
+                    SavedAccountsButton.Content = Loc.F("Account_SavedCountButton", saved.Count);
+                    SavedAccountsButton.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    SavedAccountsButton.Visibility = Visibility.Collapsed;
+                }
+            }
+            catch (Exception)
+            {
+                SavedAccountsButton.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private async void SavedAccountsButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isSigningIn)
+                return;
+
+            StopQrSession();
+            await Dialogs.AccountSwitcherDialog.ShowAsync(allowAddAccount: false);
+            RefreshSavedAccountsButton();
+            if (_activeTab == "qr" && _remoteAuth == null && !_isSigningIn && Frame?.Content == this)
+                _ = StartQrSessionAsync();
         }
 
         private void UpdateTabUi()
@@ -722,6 +759,7 @@ namespace Unicord.Universal.Pages
 
             var mainPage = this.FindParent<MainPage>();
             mainPage?.HideConnectingOverlay();
+            RefreshSavedAccountsButton();
 
             if (_activeTab == "qr" && _remoteAuth == null && !_isSigningIn)
                 _ = StartQrSessionAsync();

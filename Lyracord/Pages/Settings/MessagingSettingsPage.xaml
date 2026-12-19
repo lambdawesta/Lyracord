@@ -43,6 +43,13 @@
             <ToggleSwitch Grid.Column="1" Style="{ThemeResource NoTextToggleSwitchStyle}" IsOn="{Binding AutoPlayGifs, Mode=TwoWay}" />
         </settings:SettingsBlockControl>
 
+        <settings:SettingsBlockControl x:Uid="/MessagingSettingsPage/EnterSendsBlock">
+            <settings:SettingsBlockControl.Icon>
+                <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE724;"/>
+            </settings:SettingsBlockControl.Icon>
+            <ToggleSwitch Grid.Column="1" Style="{ThemeResource NoTextToggleSwitchStyle}" IsOn="{Binding EnterSendsMessage, Mode=TwoWay}" />
+        </settings:SettingsBlockControl>
+
         <settings:SettingsBlockControl x:Uid="/MessagingSettingsPage/EnableSpoilersBlock">
             <settings:SettingsBlockControl.Icon>
                 <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE890;"/>

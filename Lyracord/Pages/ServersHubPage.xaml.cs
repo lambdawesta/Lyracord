@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using DSharpPlus;
 using DSharpPlus.Entities;
 using DSharpPlus.Enums;
@@ -33,17 +35,60 @@ namespace Unicord.Universal.Pages
             ToolTipService.SetToolTip(SearchToggleButton, Loc.T("Common_Search"));
             ToolTipService.SetToolTip(AddFriendButton, Loc.T("Social_AddFriendTitle"));
             ToolTipService.SetToolTip(JoinServerButton, Loc.T("Social_JoinServerTitle"));
+            ToolTipService.SetToolTip(NewGroupButton, Loc.T("Group_NewTitle"));
+            MentionsEveryoneCheck.Content = Loc.T("Mentions_Everyone");
+            MentionsRolesCheck.Content = Loc.T("Mentions_Roles");
+            ToolTipService.SetToolTip(MentionsRefreshButton, Loc.T("Mentions_Refresh"));
+            MentionsEveryoneCheck.Checked += MentionsFilter_Changed;
+            MentionsEveryoneCheck.Unchecked += MentionsFilter_Changed;
+            MentionsRolesCheck.Checked += MentionsFilter_Changed;
+            MentionsRolesCheck.Unchecked += MentionsFilter_Changed;
 
             // Only the visible tab is built (on the page showing up, also when coming back); the others wait until the
             // user swipes to them. Building all three at once made opening the page slow on the phone.
             Loaded += (s, e) => { _onScreen = true; _built.Clear(); BuildVisible(); };
             Unloaded += (s, e) => _onScreen = false;
-            MainPivot.SelectionChanged += (s, e) => { if (_onScreen) BuildVisible(); };
+            MainPivot.SelectionChanged += (s, e) =>
+            {
+                // the direct messages tab has "new group" where the others have "join a server"
+                var direct = MainPivot.SelectedIndex == 1;
+                NewGroupButton.Visibility = direct ? Visibility.Visible : Visibility.Collapsed;
+                JoinServerButton.Visibility = direct ? Visibility.Collapsed : Visibility.Visible;
+                if (_onScreen) BuildVisible();
+            };
+        }
+
+        private async void NewGroup_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                await GroupDmActions.NewGroupAsync();
+            }
+            catch (Exception ex)
+            {
+                VoiceDiagnostics.Log("Личные: новая группа", ex);
+            }
+        }
+
+        private void ShowDirectMenu(FrameworkElement anchor, DiscordDmChannel dm)
+        {
+            var flyout = new MenuFlyout();
+            GroupDmActions.AddMenuItems(flyout.Items, dm, RebuildDirect, RebuildDirect);
+            flyout.ShowAt(anchor);
+        }
+
+        // names and members arrive with CHANNEL_UPDATE / CHANNEL_RECIPIENT_* a moment after the request
+        private async void RebuildDirect()
+        {
+            await System.Threading.Tasks.Task.Delay(700);
+            Safe("личные", BuildDirect);
         }
 
         private readonly HashSet<int> _built = new HashSet<int>();
         private bool _onScreen;
         private string _searchQuery = "";
+        private IReadOnlyList<DiscordMessage> _cachedMentions;
+        private int _mentionsRequestId;
 
         private void SearchToggle_Click(object sender, RoutedEventArgs e)
         {
@@ -109,18 +154,20 @@ namespace Unicord.Universal.Pages
             var index = MainPivot.SelectedIndex < 0 ? 0 : MainPivot.SelectedIndex;
             if (!_built.Add(index))
                 return;
-            using (PerfTimings.Measure($"вкладка «{(index == 0 ? "серверы" : index == 1 ? "личные" : "друзья")}»"))
+            var tabName = index == 0 ? "серверы" : index == 1 ? "личные" : index == 2 ? "друзья" : "упоминания";
+            using (PerfTimings.Measure($"вкладка «{tabName}»"))
             {
                 switch (index)
                 {
                     case 0: Safe("серверы", BuildServers); break;
                     case 1: Safe("личные", BuildDirect); break;
                     case 2: Safe("друзья", BuildFriends); break;
+                    case 3: Safe("упоминания", () => _ = LoadMentionsAsync(forceRefresh: _cachedMentions == null)); break;
                 }
             }
             // the freshly built tab's tiles or rows swing in one by one
             if (animate)
-                MetroTransitions.FeatherAfterLayout(index == 0 ? (Panel)ServersGrid : index == 1 ? DirectList : FriendsList, 30, 28, index == 0 ? 15 : 10);
+                MetroTransitions.FeatherAfterLayout(index == 0 ? (Panel)ServersGrid : index == 1 ? DirectList : index == 2 ? FriendsList : MentionsList, 30, 28, index == 0 ? 15 : 10);
         }
 
         private static void Safe(string part, Action action)
@@ -226,7 +273,132 @@ namespace Unicord.Universal.Pages
 
             MetroUi.Tilt(tile);
             tile.Tapped += (s, e) => Frame.Navigate(typeof(GuildHubPage), guild);
+            tile.RightTapped += (s, e) =>
+            {
+                e.Handled = true;
+                ShowGuildNotificationsMenu(tile, guild);
+            };
+            tile.Holding += (s, e) =>
+            {
+                if (e.HoldingState == Windows.UI.Input.HoldingState.Started)
+                {
+                    e.Handled = true;
+                    ShowGuildNotificationsMenu(tile, guild);
+                }
+            };
             return tile;
+        }
+
+        private void ShowGuildNotificationsMenu(FrameworkElement anchor, DiscordGuild guild)
+        {
+            var muted = SafeBool(() => guild.IsMuted());
+            var flyout = new MenuFlyout();
+            var item = new MenuFlyoutItem
+            {
+                Text = Loc.T("Notif_MenuItem"),
+                Icon = new FontIcon
+                {
+                    FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                    Glyph = muted ? "\uE74F" : "\uE91C",
+                }
+            };
+            item.Click += async (s, e) =>
+            {
+                if (await Dialogs.NotificationSettingsDialog.ShowForGuildAsync(guild))
+                    BuildServers();
+            };
+            flyout.Items.Add(item);
+
+            if (Dialogs.CreateInviteDialog.CanCreateInviteInGuild(guild))
+            {
+                var inviteItem = new MenuFlyoutItem
+                {
+                    Text = Loc.T("Header_Invite"),
+                    Icon = new FontIcon
+                    {
+                        FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                        Glyph = "\uE8FA",
+                    }
+                };
+                inviteItem.Click += async (s, e) => await Dialogs.CreateInviteDialog.ShowForGuildAsync(guild);
+                flyout.Items.Add(inviteItem);
+            }
+
+            if (Dialogs.EditGuildDialog.CanEdit(guild))
+            {
+                var editItem = new MenuFlyoutItem
+                {
+                    Text = Loc.T("GuildMenu_Edit"),
+                    Icon = new FontIcon
+                    {
+                        FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                        Glyph = "",
+                    }
+                };
+                editItem.Click += async (s, e) =>
+                {
+                    if (await Dialogs.EditGuildDialog.ShowAsync(guild))
+                        BuildServers();
+                };
+                flyout.Items.Add(editItem);
+            }
+
+            if (GuildManage.Has(guild, GuildManage.ManageRoles))
+            {
+                var rolesItem = new MenuFlyoutItem
+                {
+                    Text = Loc.T("GuildMenu_Roles"),
+                    Icon = new FontIcon { FontFamily = new FontFamily("Segoe MDL2 Assets"), Glyph = "\uE8D7" }
+                };
+                rolesItem.Click += async (s, e) => await Dialogs.RolesDialog.ShowAsync(guild);
+                flyout.Items.Add(rolesItem);
+            }
+
+            if (Dialogs.AuditLogDialog.CanView(guild))
+            {
+                var auditItem = new MenuFlyoutItem
+                {
+                    Text = Loc.T("GuildMenu_AuditLog"),
+                    Icon = new FontIcon { FontFamily = new FontFamily("Segoe MDL2 Assets"), Glyph = "\uE81C" }
+                };
+                auditItem.Click += async (s, e) => await Dialogs.AuditLogDialog.ShowAsync(guild);
+                flyout.Items.Add(auditItem);
+            }
+
+            if (Commands.Guild.LeaveGuildCommand.CanLeave(guild))
+            {
+                var leaveItem = new MenuFlyoutItem
+                {
+                    Text = Loc.T("LeaveGuild_MenuItem"),
+                    Icon = new FontIcon
+                    {
+                        FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                        Glyph = "",
+                    }
+                };
+                leaveItem.Click += async (s, e) =>
+                {
+                    if (await Commands.Guild.LeaveGuildCommand.ConfirmAndLeaveAsync(guild))
+                        await RemoveLeftGuildAsync(guild.Id);
+                };
+                flyout.Items.Add(leaveItem);
+            }
+
+            flyout.ShowAt(anchor);
+        }
+
+        // Discord confirms the leave right away, the gateway's GUILD_DELETE that drops the server from the cache
+        // comes a moment later: rebuild once it has gone (or after a few seconds anyway)
+        private async System.Threading.Tasks.Task RemoveLeftGuildAsync(ulong guildId)
+        {
+            for (var i = 0; i < 15; i++)
+            {
+                var discord = DiscordManager.Discord;
+                if (discord == null || !discord.Guilds.ContainsKey(guildId))
+                    break;
+                await System.Threading.Tasks.Task.Delay(200);
+            }
+            Safe("серверы", BuildServers);
         }
 
         private void ServersScroll_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateTileSize(e.NewSize.Width);
@@ -344,6 +516,19 @@ namespace Unicord.Universal.Pages
                 try { await DiscordNavigationService.GetForCurrentView().NavigateAsync(dm); }
                 catch (Exception ex) { VoiceDiagnostics.Log("Личные: открыть", ex); }
             };
+            row.RightTapped += (s, e) =>
+            {
+                e.Handled = true;
+                ShowDirectMenu(row, dm);
+            };
+            row.Holding += (s, e) =>
+            {
+                if (e.HoldingState == Windows.UI.Input.HoldingState.Started)
+                {
+                    e.Handled = true;
+                    ShowDirectMenu(row, dm);
+                }
+            };
             return row;
         }
 
@@ -391,6 +576,257 @@ namespace Unicord.Universal.Pages
                     FontSize = 18,
                     Foreground = MetroUi.Secondary(this)
                 });
+        }
+
+        // ------------------------------------------------------------------ mentions
+
+        private void MentionsFilter_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_onScreen && MainPivot.SelectedIndex == 3)
+                _ = LoadMentionsAsync(forceRefresh: true);
+            else
+                _cachedMentions = null;
+        }
+
+        private void MentionsRefresh_Click(object sender, RoutedEventArgs e)
+            => _ = LoadMentionsAsync(forceRefresh: true);
+
+        private async Task LoadMentionsAsync(bool forceRefresh)
+        {
+            var discord = DiscordManager.Discord;
+            if (discord == null)
+                return;
+
+            if (!forceRefresh && _cachedMentions != null)
+            {
+                RenderMentions(_cachedMentions);
+                return;
+            }
+
+            var reqId = ++_mentionsRequestId;
+            MentionsEmptyText.Visibility = Visibility.Collapsed;
+            MentionsLoading.IsActive = true;
+            MentionsLoading.Visibility = Visibility.Visible;
+            MentionsRefreshButton.IsEnabled = false;
+
+            try
+            {
+                var roles = MentionsRolesCheck.IsChecked == true;
+                var everyone = MentionsEveryoneCheck.IsChecked == true;
+                var list = await discord.GetMentionsAsync(limit: 25, roles: roles, everyone: everyone);
+                if (reqId != _mentionsRequestId)
+                    return;
+
+                _cachedMentions = list ?? Array.Empty<DiscordMessage>();
+                RenderMentions(_cachedMentions);
+            }
+            catch (Exception ex)
+            {
+                if (reqId != _mentionsRequestId)
+                    return;
+                VoiceDiagnostics.Log("Упоминания: загрузка", ex);
+                MentionsList.Children.Clear();
+                MentionsEmptyText.Text = Loc.T("Mentions_Error");
+                MentionsEmptyText.Visibility = Visibility.Visible;
+            }
+            finally
+            {
+                if (reqId == _mentionsRequestId)
+                {
+                    MentionsLoading.IsActive = false;
+                    MentionsLoading.Visibility = Visibility.Collapsed;
+                    MentionsRefreshButton.IsEnabled = true;
+                }
+            }
+        }
+
+        private void RenderMentions(IReadOnlyList<DiscordMessage> mentions)
+        {
+            MentionsList.Children.Clear();
+            var discord = DiscordManager.Discord;
+            if (discord == null || mentions == null)
+                return;
+
+            var q = _searchQuery;
+            var searching = !string.IsNullOrEmpty(q);
+            var shown = 0;
+
+            foreach (var msg in mentions)
+            {
+                try
+                {
+                    var context = FormatMentionContext(discord, msg);
+                    var preview = FormatMentionPreview(discord, msg);
+                    var author = msg.Author?.DisplayName ?? msg.Author?.Username ?? "?";
+
+                    if (searching &&
+                        author.IndexOf(q, StringComparison.CurrentCultureIgnoreCase) < 0 &&
+                        context.IndexOf(q, StringComparison.CurrentCultureIgnoreCase) < 0 &&
+                        preview.IndexOf(q, StringComparison.CurrentCultureIgnoreCase) < 0)
+                        continue;
+
+                    MentionsList.Children.Add(CreateMentionCard(discord, msg, context, author, preview));
+                    shown++;
+                }
+                catch (Exception ex)
+                {
+                    VoiceDiagnostics.Log("Упоминания: строка", ex);
+                }
+            }
+
+            if (shown == 0)
+            {
+                MentionsEmptyText.Text = searching ? Loc.T("Common_NothingFound") : Loc.T("Mentions_Empty");
+                MentionsEmptyText.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                MentionsEmptyText.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private static string FormatMentionContext(DiscordClient discord, DiscordMessage msg)
+        {
+            DiscordChannel ch = msg.Channel;
+            if (ch == null)
+                discord.TryGetCachedChannel(msg.ChannelId, out ch);
+
+            if (ch is DiscordDmChannel dm)
+            {
+                var recipients = dm.Recipients ?? new List<DiscordUser>();
+                return !string.IsNullOrWhiteSpace(dm.Name)
+                    ? dm.Name
+                    : "@" + string.Join(", ", recipients.Select(r => r?.DisplayName ?? "?"));
+            }
+
+            if (ch != null)
+            {
+                var guildName = ch.Guild?.Name;
+                return string.IsNullOrWhiteSpace(guildName) ? "#" + ch.Name : $"#{ch.Name} · {guildName}";
+            }
+
+            return "#...";
+        }
+
+        private static string FormatMentionPreview(DiscordClient discord, DiscordMessage msg)
+        {
+            var raw = msg.Content;
+            if (string.IsNullOrWhiteSpace(raw))
+                raw = msg.ForwardedMessage?.Content;
+            if (string.IsNullOrWhiteSpace(raw) && msg.Embeds?.Count > 0)
+                raw = msg.Embeds[0]?.Title ?? msg.Embeds[0]?.Description;
+            if (string.IsNullOrWhiteSpace(raw))
+                return Loc.T("Mentions_Attachment");
+
+            DiscordChannel ch = msg.Channel;
+            if (ch == null)
+                discord.TryGetCachedChannel(msg.ChannelId, out ch);
+
+            return Regex.Replace(raw.Trim(), @"<@!?(\d+)>", match =>
+            {
+                if (!ulong.TryParse(match.Groups[1].Value, out var uid))
+                    return match.Value;
+                if (ch?.Guild?.Members != null && ch.Guild.Members.TryGetValue(uid, out var mbr))
+                    return "@" + (mbr.DisplayName ?? mbr.Username);
+                if (discord.TryGetCachedUser(uid, out var u))
+                    return "@" + (u.DisplayName ?? u.Username);
+                return match.Value;
+            });
+        }
+
+        private FrameworkElement CreateMentionCard(DiscordClient discord, DiscordMessage msg, string context, string authorName, string preview)
+        {
+            var card = new Grid
+            {
+                Margin = new Thickness(0, 0, 0, 12),
+                Padding = new Thickness(0, 8, 10, 8),
+                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x16, 0x80, 0x80, 0x80)),
+            };
+            card.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(4) });
+            card.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            card.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            card.Children.Add(new Border { Background = MetroUi.Solid(0xE51400) });
+
+            var authorId = msg.Author?.Id ?? 0;
+            var avatarUrl = msg.Author?.GetAvatarUrl(ImageFormat.Png, 64);
+            var photo = MetroUi.Photo(avatarUrl, authorName, authorId, 44);
+            photo.Margin = new Thickness(10, 2, 0, 0);
+            photo.VerticalAlignment = VerticalAlignment.Top;
+            Grid.SetColumn(photo, 1);
+            card.Children.Add(photo);
+
+            var stack = new StackPanel { Margin = new Thickness(12, 0, 0, 0) };
+            var header = new Grid();
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            header.Children.Add(new TextBlock
+            {
+                Text = context,
+                FontSize = 12,
+                Foreground = MetroUi.Secondary(this),
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            var localTime = msg.Timestamp.ToLocalTime();
+            var timeText = localTime.Date == DateTimeOffset.Now.Date ? localTime.ToString("HH:mm") : localTime.ToString("dd.MM");
+            var timeBlock = new TextBlock
+            {
+                Text = timeText,
+                FontSize = 12,
+                Foreground = MetroUi.Secondary(this),
+                Margin = new Thickness(8, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            Grid.SetColumn(timeBlock, 1);
+            header.Children.Add(timeBlock);
+            stack.Children.Add(header);
+
+            stack.Children.Add(new TextBlock
+            {
+                Text = authorName,
+                FontFamily = new FontFamily("Segoe UI"),
+                FontWeight = Windows.UI.Text.FontWeights.SemiBold,
+                FontSize = 15,
+                Foreground = MetroUi.Foreground(this),
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(0, 2, 0, 2),
+            });
+
+            stack.Children.Add(new TextBlock
+            {
+                Text = preview,
+                FontSize = 14,
+                Foreground = MetroUi.Foreground(this),
+                Opacity = 0.85,
+                TextWrapping = TextWrapping.Wrap,
+                MaxLines = 3,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+
+            Grid.SetColumn(stack, 2);
+            card.Children.Add(stack);
+            MetroUi.Tilt(card, 0.98);
+
+            card.Tapped += async (s, e) =>
+            {
+                try
+                {
+                    DiscordChannel target = msg.Channel;
+                    if (target == null && !discord.TryGetCachedChannel(msg.ChannelId, out target))
+                        target = await discord.GetChannelAsync(msg.ChannelId);
+                    if (target == null)
+                        return;
+
+                    ChannelPage.PendingJumpTarget = (msg.ChannelId, msg.Id);
+                    await DiscordNavigationService.GetForCurrentView().NavigateAsync(target);
+                }
+                catch (Exception ex)
+                {
+                    VoiceDiagnostics.Log("Упоминания: открыть канал", ex);
+                }
+            };
+            return card;
         }
 
         // ------------------------------------------------------------------ helpers
@@ -443,6 +879,9 @@ namespace Unicord.Universal.Pages
         {
             base.OnNavigatedTo(e);
             SearchBox.PlaceholderText = Loc.T("Servers_SearchPlaceholder");
+            MentionsEveryoneCheck.Content = Loc.T("Mentions_Everyone");
+            MentionsRolesCheck.Content = Loc.T("Mentions_Roles");
+            ToolTipService.SetToolTip(MentionsRefreshButton, Loc.T("Mentions_Refresh"));
             MetroTransitions.PageIn(this, e.NavigationMode);
         }
     }

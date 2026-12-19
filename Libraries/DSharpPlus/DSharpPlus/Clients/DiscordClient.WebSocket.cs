@@ -23,7 +23,9 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -239,6 +241,12 @@ namespace DSharpPlus
                 else
                 {
                     this.Logger.LogInformation(LoggerEvents.ConnectionClose, "Connection terminated ({CloseCode}, '{CloseMessage}')", e.CloseCode, e.CloseMessage);
+                    // the app's own close (4002 on suspend, kept so the session can be resumed) is not Discord's
+                    var own = Interlocked.Exchange(ref this._closeRequestedByApp, 0);
+                    if (own != 0 && own == e.CloseCode)
+                        this.AddDiagnostic($"соединение закрыто приложением ({own}): ушло в фон или выход");
+                    else
+                        this.ReportGatewayClose(e.CloseCode, e.CloseMessage);
                 }
             }
         }
@@ -498,16 +506,26 @@ namespace DSharpPlus
 
             if (this.CurrentUser != null)
             {
-                var activitiesArray = localActivity != null
-                    ? new[] { localActivity }
-                    : Array.Empty<DiscordActivity>();
+                var nextActivities = new List<DiscordActivity>();
+                if (this._presences.TryGetValue(this.CurrentUser.Id, out var existingPr) && existingPr._internalActivities != null)
+                {
+                    foreach (var existing in existingPr._internalActivities)
+                    {
+                        if (existing != null && existing.ActivityType == ActivityType.Custom)
+                            nextActivities.Add(existing);
+                    }
+                }
+                if (localActivity != null)
+                    nextActivities.Add(localActivity);
 
-                if (!this._presences.TryGetValue(this.CurrentUser.Id, out var pr))
+                var activitiesArray = nextActivities.ToArray();
+
+                if (existingPr == null)
                 {
                     this._presences[this.CurrentUser.Id] = new DiscordPresence
                     {
                         Discord = this,
-                        Activity = localActivity,
+                        Activity = localActivity ?? activitiesArray.FirstOrDefault(),
                         _internalActivities = activitiesArray,
                         Status = resolvedStatus,
                         InternalUser = new TransportUser { Id = this.CurrentUser.Id }
@@ -515,9 +533,9 @@ namespace DSharpPlus
                 }
                 else
                 {
-                    pr.Activity = localActivity;
-                    pr._internalActivities = activitiesArray;
-                    pr.Status = resolvedStatus;
+                    existingPr.Activity = localActivity ?? activitiesArray.FirstOrDefault();
+                    existingPr._internalActivities = activitiesArray;
+                    existingPr.Status = resolvedStatus;
                 }
             }
         }
@@ -643,6 +661,7 @@ namespace DSharpPlus
             // IDENTIFY and RESUME carry the token: never write them to the log, even with tracing turned on
             if (this.Logger.IsEnabled(LogLevel.Trace))
                 this.Logger.LogTrace(LoggerEvents.GatewayWsTx, jsonPayload.Contains("\"token\"") ? "<payload with the token, not logged>" : jsonPayload);
+            this.RememberSentPayload(jsonPayload);
             await this._webSocketClient.SendMessageAsync(jsonPayload).ConfigureAwait(false);
         }
 

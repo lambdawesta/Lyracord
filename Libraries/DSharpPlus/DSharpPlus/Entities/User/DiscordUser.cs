@@ -55,6 +55,8 @@ namespace DSharpPlus.Entities
             this.OAuthFlags = transport.OAuthFlags;
             this.GlobalName = transport.GlobalName;
             this.PrimaryGuild = transport.PrimaryGuild;
+            this.AvatarDecoration = transport.AvatarDecoration;
+            this.DisplayNameStyles = transport.DisplayNameStyles;
         }
 
         /// <summary>
@@ -192,6 +194,14 @@ namespace DSharpPlus.Entities
         /// </summary>
         [JsonProperty("primary_guild", NullValueHandling = NullValueHandling.Ignore)]
         public virtual DiscordPrimaryGuild PrimaryGuild { get; internal set; }
+
+        /// <summary>Gets this user's avatar decoration, if any.</summary>
+        [JsonProperty("avatar_decoration_data", NullValueHandling = NullValueHandling.Ignore)]
+        public virtual DiscordAvatarDecoration AvatarDecoration { get; internal set; }
+
+        /// <summary>Gets this user's display name style (font, effect, colours), if any.</summary>
+        [JsonProperty("display_name_styles", NullValueHandling = NullValueHandling.Ignore)]
+        public virtual DiscordDisplayNameStyles DisplayNameStyles { get; internal set; }
 
         /// <summary>
         /// Gets the user's mention string.

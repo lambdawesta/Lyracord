@@ -14,13 +14,16 @@ namespace Unicord.Universal.Converters
         public DataTemplate DangerButtonTemplate { get; set; }
         public DataTemplate LinkButtonTemplate { get; set; }
         public DataTemplate UnknownTemplate { get; set; }
+        public DataTemplate SelectTemplate { get; set; }
 
         protected override DataTemplate SelectTemplateCore(object item)
         {
             switch (item)
             {
-                case ActionRowComponentViewModel _: 
+                case ActionRowComponentViewModel _:
                     return ActionRowTemplate;
+                case SelectComponentViewModel _:
+                    return SelectTemplate ?? UnknownTemplate;
                 case ButtonComponentViewModel button:
                     switch (button.Style)
                     {

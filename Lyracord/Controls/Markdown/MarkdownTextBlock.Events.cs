@@ -30,7 +30,20 @@ namespace Unicord.Universal.Controls
         /// </summary>
         private void OnPropertyChanged(DependencyObject d, DependencyProperty prop)
         {
-            RenderMarkdown();
+            // a message with no text (a sticker, a call, a system message) has neither a child nor the fast block:
+            // ReferenceEquals(null, null) used to be true here, and the NullReferenceException inside an x:Bind update
+            // (the bubble's foreground) is fatal for XAML: the app closed with a stowed exception (18.12.2026)
+            if (_rootElement != null && _fastTextBlock != null && prop == ForegroundProperty && ReferenceEquals(_rootElement.Child, _fastTextBlock))
+            {
+                _fastTextBlock.Foreground = Foreground;
+                return;
+            }
+
+            _isDirty = true;
+            if (_rootElement != null)
+            {
+                InvalidateMeasure();
+            }
         }
 
         /// <summary>

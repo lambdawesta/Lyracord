@@ -107,6 +107,14 @@ namespace DSharpPlus.Entities
         public override DiscordPrimaryGuild PrimaryGuild
             => this.User.PrimaryGuild;
 
+        [JsonIgnore]
+        public override DiscordAvatarDecoration AvatarDecoration
+            => this.User.AvatarDecoration;
+
+        [JsonIgnore]
+        public override DiscordDisplayNameStyles DisplayNameStyles
+            => this.User.DisplayNameStyles;
+
         /// <summary>
         /// How long this member's communication will be suppressed for.
         /// </summary>

@@ -1,4 +1,5 @@
-﻿using Unicord.Universal.Models.Messages;
+﻿using System.Collections.Generic;
+using Unicord.Universal.Models.Messages;
 using Windows.UI;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Media;
@@ -31,6 +32,7 @@ namespace Unicord.Universal.Converters
         // Brushes are created once and shared by every bubble: asking the system for the accent colour and making new
         // brushes per message made scrolling a long conversation noticeably slower on the phone.
         private static Brush _mineBrush, _otherBrush, _mineText, _otherText;
+        private static readonly Dictionary<uint, SolidColorBrush> _roleBrushes = new Dictionary<uint, SolidColorBrush>();
 
         public static Brush BubbleBackground(bool mine)
         {
@@ -72,10 +74,26 @@ namespace Unicord.Universal.Converters
             => ShowBubbleAuthor(channel, mine) ? Visibility.Visible : Visibility.Collapsed;
 
         /// <summary>Role colour for a bubble author in a server channel, or the system accent colour when the user has no role colour.</summary>
+        /// <summary>Author name in a Metro bubble: role colour, else the display name style (colour or gradient), else the accent.</summary>
+        public static Brush BubbleAuthorBrush(object nameColor)
+            => nameColor is Brush brush
+                ? brush
+                : BubbleAuthorForeground(nameColor is DSharpPlus.Entities.DiscordColor color ? color : default);
+
         public static Brush BubbleAuthorForeground(DSharpPlus.Entities.DiscordColor color)
-            => color.Value != 0
-                ? new SolidColorBrush(Color.FromArgb(255, color.R, color.G, color.B))
-                : (_mineBrush ?? (_mineBrush = new SolidColorBrush(Services.MetroColors.Accent())));
+        {
+            var value = (uint)color.Value;
+            if (value == 0)
+                return _mineBrush ?? (_mineBrush = new SolidColorBrush(Services.MetroColors.Accent()));
+
+            if (_roleBrushes.TryGetValue(value, out var cached))
+                return cached;
+
+            var brush = new SolidColorBrush(Color.FromArgb(255, color.R, color.G, color.B));
+            if (_roleBrushes.Count < 256)
+                _roleBrushes[value] = brush;
+            return brush;
+        }
 
         /// <summary>Quoted reply line inside a Metro bubble ("↩ Author: text").</summary>
         public static string BubbleReplyText(MessageViewModel reply)
@@ -95,25 +113,19 @@ namespace Unicord.Universal.Converters
         /// Safely converts a URL string (including null/empty) to an ImageSource for compiled {x:Bind} on Image.Source.
         /// Direct {x:Bind} of string -> ImageSource calls XamlBindingHelper.ConvertValue, which throws ArgumentException on null.
         /// </summary>
+        /// <summary>The decoration shows with the avatar: a user who has one, on a message that is not collapsed.</summary>
+        public static bool ShowDecoration(bool hasDecoration, Unicord.Universal.Models.Messages.MessageViewModelState state)
+            => hasDecoration && state != Unicord.Universal.Models.Messages.MessageViewModelState.Collapsed;
+
+        /// <summary>Avatar decoration image (decoded at 48 px; the file itself is the static first frame).</summary>
+        public static ImageSource DecorationImageFromUrl(string url)
+            => Services.ImageDiskCache.GetOrCreateBitmap(url, 48, autoPlay: false, byHeight: false);
+
         public static ImageSource SmallImageFromUrl(string url)
-        {
-            if (string.IsNullOrWhiteSpace(url))
-                return null;
-            if (!System.Uri.TryCreate(url, System.UriKind.Absolute, out var uri))
-                return null;
-            try
-            {
-                return new Windows.UI.Xaml.Media.Imaging.BitmapImage(uri)
-                {
-                    DecodePixelWidth = 32,
-                    DecodePixelHeight = 32,
-                    DecodePixelType = Windows.UI.Xaml.Media.Imaging.DecodePixelType.Logical
-                };
-            }
-            catch (System.Exception)
-            {
-                return null;
-            }
-        }
+            => Services.ImageDiskCache.GetOrCreateBitmap(url, 32, autoPlay: false, byHeight: false);
+
+        /// <summary>A profile badge: kept on the phone once loaded, tried again when the network drops.</summary>
+        public static ImageSource BadgeImage(System.Uri icon)
+            => icon == null ? null : Services.ImageDiskCache.GetOrCreateBitmap(icon.AbsoluteUri, 24, autoPlay: false, byHeight: false);
     }
 }

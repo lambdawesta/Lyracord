@@ -27,6 +27,12 @@ namespace Unicord.Universal.Models.Messages.Components
             Emoji = new EmojiViewModel(component.Emoji);
             Label = component.Label;
             ShowExternalLinkIcon = false;
+            // a press goes to the bot (POST /interactions); the button stays busy until the bot answers
+            Execute = new AsyncRelayCommand(async () =>
+            {
+                if (!await Services.InteractionService.PressAsync(messageViewModel.Message, component))
+                    await Services.InteractionService.ShowFailureAsync();
+            }, () => !component.Disabled);
         }
 
         public ButtonStyle Style { get; }

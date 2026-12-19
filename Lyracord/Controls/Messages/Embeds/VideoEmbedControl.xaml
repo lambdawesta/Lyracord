@@ -23,7 +23,8 @@
             <Grid x:Name="posterContainer" Tapped="Canvas_Tapped">
                 <controls:ImageEx x:Name="posterImage" 
                               IsCacheEnabled="True" 
-                              Source="{x:Bind ViewModel.Thumbnail.Source}" 
+                              Source="{x:Bind ViewModel.Thumbnail.PosterSource}" 
+                              ImageExFailed="Poster_ImageExFailed"
                               VerticalContentAlignment="Center"
                               HorizontalContentAlignment="Center"
                               Stretch="UniformToFill"/>

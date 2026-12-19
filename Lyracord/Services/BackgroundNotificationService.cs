@@ -1,7 +1,11 @@
 ﻿using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
+using DSharpPlus.Entities;
 using DSharpPlus.EventArgs;
 using Microsoft.Extensions.Logging;
 using Unicord.Universal.Background.Tasks;
@@ -222,21 +226,84 @@ namespace Unicord.Universal.Services
                 (r, e) => r.OnMessageCreated(e.Event));
         }
 
-        private async Task OnMessageCreated(MessageCreateEventArgs e)
+        private Task OnMessageCreated(MessageCreateEventArgs e)
         {
             try
             {
-                if (NotificationUtils.WillShowToast(DiscordManager.Discord, e.Message))
-                {
+                var message = e.Message;
+                var isToast = NotificationUtils.WillShowToast(DiscordManager.Discord, message);
+                if (isToast)
                     ScheduleBadgeUpdate();
-                    await _tileManager.HandleMessageAsync(e.Message);
-                }
 
-                await _secondaryTileManager.HandleMessageAsync(DiscordManager.Discord, e.Message);
+                _tileQueue.Enqueue((message, isToast));
+                StartTilePump();
             }
             catch (Exception ex)
             {
                 Logger.LogError(ex);
+            }
+
+            return Task.CompletedTask;
+        }
+
+        private readonly ConcurrentQueue<(DiscordMessage Message, bool IsToast)> _tileQueue
+            = new ConcurrentQueue<(DiscordMessage Message, bool IsToast)>();
+        private int _tilePumpRunning;
+
+        private void StartTilePump()
+        {
+            if (Interlocked.Exchange(ref _tilePumpRunning, 1) != 0)
+                return;
+
+            _ = Task.Run(DrainTileQueueAsync);
+        }
+
+        private async Task DrainTileQueueAsync()
+        {
+            try
+            {
+                while (true)
+                {
+                    await Task.Delay(350).ConfigureAwait(false);
+
+                    Dictionary<ulong, (DiscordMessage Message, bool IsToast)> latest = null;
+                    while (_tileQueue.TryDequeue(out var item))
+                    {
+                        latest ??= new Dictionary<ulong, (DiscordMessage, bool)>();
+                        var cid = item.Message.ChannelId;
+                        if (latest.TryGetValue(cid, out var prev))
+                            latest[cid] = (item.Message, prev.IsToast || item.IsToast);
+                        else
+                            latest[cid] = item;
+                    }
+
+                    if (latest != null)
+                    {
+                        foreach (var entry in latest.Values)
+                        {
+                            try
+                            {
+                                if (entry.IsToast && _tileManager != null)
+                                    await _tileManager.HandleMessageAsync(entry.Message).ConfigureAwait(false);
+                                if (_secondaryTileManager != null)
+                                    await _secondaryTileManager.HandleMessageAsync(DiscordManager.Discord, entry.Message).ConfigureAwait(false);
+                            }
+                            catch (Exception ex)
+                            {
+                                Logger.LogError(ex);
+                            }
+                        }
+                    }
+
+                    Interlocked.Exchange(ref _tilePumpRunning, 0);
+                    if (_tileQueue.IsEmpty || Interlocked.Exchange(ref _tilePumpRunning, 1) != 0)
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex);
+                Interlocked.Exchange(ref _tilePumpRunning, 0);
             }
         }
 

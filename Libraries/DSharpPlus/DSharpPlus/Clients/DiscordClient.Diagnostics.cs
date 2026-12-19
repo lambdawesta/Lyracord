@@ -33,6 +33,28 @@ namespace DSharpPlus
         private double _rxDecompressMs, _rxParseMs;
         private string _rxEvent;
 
+        // the last payloads sent to the gateway: when Discord closes with 4002 ("could not decode what you sent")
+        // the log says what it was. IDENTIFY and RESUME (they carry the token) and heartbeats are not kept.
+        private readonly ConcurrentQueue<string> _recentSends = new ConcurrentQueue<string>();
+
+        internal void RememberSentPayload(string json)
+        {
+            if (string.IsNullOrEmpty(json) || json.Contains("\"token\"") || json.StartsWith("{\"op\":1,", StringComparison.Ordinal))
+                return;
+            var line = $"{DateTime.Now:HH:mm:ss} {json.Length} B: " + (json.Length > 240 ? json.Substring(0, 240) + "…" : json);
+            this._recentSends.Enqueue(line);
+            while (this._recentSends.Count > 5 && this._recentSends.TryDequeue(out _)) { }
+        }
+
+        internal void ReportGatewayClose(int code, string message)
+        {
+            if (code < 4000 || code >= 5000)
+                return;
+            var sends = this._recentSends.ToArray();
+            this.AddDiagnostic($"соединение закрыто Discord: {code} '{message}'; последние отправленные: " +
+                               (sends.Length == 0 ? "нет" : string.Join(" | ", sends)));
+        }
+
         internal static double Ms(long fromTimestamp)
             => (Stopwatch.GetTimestamp() - fromTimestamp) * 1000.0 / Stopwatch.Frequency;
 

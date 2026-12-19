@@ -24,6 +24,7 @@
     </UserControl.Resources>
 
     <Grid x:Name="TopGrid"
+          SizeChanged="OnHeaderLayoutChanged"
           VerticalAlignment="Top"
           Background="{ThemeResource ChannelPage_Header_Background}"
           BorderBrush="{ThemeResource ChannelPage_Header_BorderBrush}"
@@ -64,9 +65,9 @@
                     <Border x:Name="UserImage"
                             Visibility="{x:Bind ViewModel.IsDM, Converter={StaticResource BoolVisibilityConverter}, Mode=OneWay}"
                             Grid.Column="1"
-                            Width="24"
-                            Height="24"
-                            Margin="12,0,0,0"
+                            Width="32"
+                            Height="32"
+                            Margin="8,0,0,0"
                             Background="#FF262626"
                             VerticalAlignment="Center">
                         <Image Source="{x:Bind converters:Static.SmallImageFromUrl(ViewModel.ChannelIconUrl), Mode=OneWay}"
@@ -88,10 +89,10 @@
                                Margin="8,0,8,0"
                                VerticalAlignment="Center"
                                FontFamily="Segoe UI"
-                               FontSize="19"
+                               FontSize="20"
                                FontWeight="SemiLight"
                                Foreground="{ThemeResource SystemControlForegroundBaseHighBrush}"
-                               TextTrimming="Clip"
+                               TextTrimming="CharacterEllipsis"
                                TextWrapping="NoWrap"
                                Text="{x:Bind ViewModel.DisplayName, Mode=OneWay}"/>
 
@@ -115,6 +116,7 @@
 
             <Grid x:Name="TitleBarControls">
                 <StackPanel x:Name="DefaultControls"
+                            SizeChanged="OnHeaderLayoutChanged"
                             HorizontalAlignment="Right"
                             Opacity="1"
                             Padding="2,0"
@@ -130,25 +132,6 @@
                             Content="&#xE717;"
                             Style="{ThemeResource ChannelPageHeaderButtonStyle}"/>
 
-                    <ToggleButton x:Name="MuteButton"
-                                  x:Uid="/ChannelPage/MuteButton"
-                                  Content="&#xE74F;"
-                                  IsChecked="{x:Bind ViewModel.Muted, Mode=OneWay}"
-                                  Style="{ThemeResource ChannelPageHeaderToggleButtonStyle}">
-                        <w1709:ToggleButton.KeyboardAccelerators>
-                            <w1709:KeyboardAccelerator Modifiers="Control" Key="M"/>
-                        </w1709:ToggleButton.KeyboardAccelerators>
-                    </ToggleButton>
-                    <Button x:Name="PinsButton"
-                            x:Uid="/ChannelPage/PinsButton"
-                            Visibility="{x:Bind ViewModel.ShowPinsButton, Converter={StaticResource BoolVisibilityConverter}, Mode=OneWay}"
-                            Command="{x:Bind ViewModel.PinsCommand, Mode=OneWay}"
-                            Content="&#xE718;"
-                            Style="{ThemeResource ChannelPageHeaderButtonStyle}">
-                        <w1709:Button.KeyboardAccelerators>
-                            <w1709:KeyboardAccelerator Modifiers="Control" Key="P"/>
-                        </w1709:Button.KeyboardAccelerators>
-                    </Button>
                     <Button x:Name="UserListButton"
                             x:Uid="/ChannelPage/UserListButton"
                             Visibility="{x:Bind ViewModel.ShowUserlistButton, Converter={StaticResource BoolVisibilityConverter}, Mode=OneWay}"
@@ -159,51 +142,107 @@
                             <w1709:KeyboardAccelerator Modifiers="Control" Key="U"/>
                         </w1709:Button.KeyboardAccelerators>
                     </Button>
-                    <Button x:Name="SearchButton"
-                            x:Uid="/ChannelPage/SearchButton"
-                            Command="{x:Bind ViewModel.SearchCommand, Mode=OneWay}"
-                            Content="&#xE721;"
+                    <!-- wide windows: every button in the header -->
+                    <StackPanel x:Name="WideButtons" Orientation="Horizontal">
+                        <ToggleButton x:Name="MuteButton"
+                                      x:Uid="/ChannelPage/MuteButton"
+                                      Content="&#xE74F;"
+                                      IsChecked="{x:Bind ViewModel.Muted, Mode=OneWay}"
+                                      Command="{x:Bind ViewModel.ToggleMuteCommand, Mode=OneWay}"
+                                      Style="{ThemeResource ChannelPageHeaderToggleButtonStyle}">
+                            <w1709:ToggleButton.KeyboardAccelerators>
+                                <w1709:KeyboardAccelerator Modifiers="Control" Key="M"/>
+                            </w1709:ToggleButton.KeyboardAccelerators>
+                        </ToggleButton>
+                        <Button x:Name="ThreadsButton"
+                                Visibility="{x:Bind ViewModel.ShowThreadsButton, Converter={StaticResource BoolVisibilityConverter}, Mode=OneWay}"
+                                Command="{x:Bind ViewModel.ThreadsCommand, Mode=OneWay}"
+                                Content="&#xE8BD;"
+                                Style="{ThemeResource ChannelPageHeaderButtonStyle}"/>
+                        <Button x:Name="ThreadJoinButton"
+                                Visibility="{x:Bind ViewModel.IsThreadChannel, Converter={StaticResource BoolVisibilityConverter}, Mode=OneWay}"
+                                Command="{x:Bind ViewModel.ToggleJoinThreadCommand, Mode=OneWay}"
+                                Content="{x:Bind ViewModel.ThreadJoinGlyph, Mode=OneWay}"
+                                Style="{ThemeResource ChannelPageHeaderButtonStyle}"/>
+                        <Button x:Name="PinsButton"
+                                x:Uid="/ChannelPage/PinsButton"
+                                Visibility="{x:Bind ViewModel.ShowPinsButton, Converter={StaticResource BoolVisibilityConverter}, Mode=OneWay}"
+                                Command="{x:Bind ViewModel.PinsCommand, Mode=OneWay}"
+                                Content="&#xE718;"
+                                Style="{ThemeResource ChannelPageHeaderButtonStyle}">
+                            <w1709:Button.KeyboardAccelerators>
+                                <w1709:KeyboardAccelerator Modifiers="Control" Key="P"/>
+                            </w1709:Button.KeyboardAccelerators>
+                        </Button>
+                        <Button x:Name="SearchButton"
+                                x:Uid="/ChannelPage/SearchButton"
+                                Command="{x:Bind ViewModel.SearchCommand, Mode=OneWay}"
+                                Content="&#xE721;"
+                                Style="{ThemeResource ChannelPageHeaderButtonStyle}">
+                            <w1709:Button.KeyboardAccelerators>
+                                <w1709:KeyboardAccelerator Modifiers="Control" Key="S"/>
+                            </w1709:Button.KeyboardAccelerators>
+                        </Button>
+                        <Button x:Name="InviteButton"
+                                Visibility="{x:Bind ViewModel.ShowInviteButton, Converter={StaticResource BoolVisibilityConverter}, Mode=OneWay}"
+                                Command="{x:Bind ViewModel.InviteCommand, Mode=OneWay}"
+                                Content="&#xE8FA;"
+                                Style="{ThemeResource ChannelPageHeaderButtonStyle}"/>
+
+                        <lib:DropDownButton
+                            x:Name="MoreOptionsButton"
+                            x:Uid="/ChannelPage/MoreOptionsButton"
+                            x:Load="{x:Bind ViewModel.ShowExtendedItems}"
+                            Content="&#xE712;"
                             Style="{ThemeResource ChannelPageHeaderButtonStyle}">
-                        <w1709:Button.KeyboardAccelerators>
-                            <w1709:KeyboardAccelerator Modifiers="Control" Key="S"/>
-                        </w1709:Button.KeyboardAccelerators>
+                            <lib:DropDownButton.Flyout>
+                                <lib:MenuBarItemFlyout>
+                                    <MenuFlyoutItem x:Name="PinToStartItem"
+                                                    x:Uid="/ChannelPage/PinToStart"
+                                                    Icon="Pin"
+                                                    Visibility="{x:Bind ViewModel.IsPinned, Converter={StaticResource InverseBoolVisibilityConverter}}"
+                                                    Command="{x:Bind ViewModel.PinToStartCommand}"/>
+
+                                    <MenuFlyoutItem x:Uid="/ChannelPage/UnpinFromStart"
+                                                    Icon="Unpin"
+                                                    Visibility="{x:Bind ViewModel.IsPinned, Converter={StaticResource BoolVisibilityConverter}}"/>
+                                    <MenuFlyoutSeparator />
+
+                                    <MenuFlyoutItem x:Uid="/ChannelPage/NewWindowNormal"
+                                                    Command="{x:Bind ViewModel.OpenInNewWindowCommand}">
+                                        <MenuFlyoutItem.Icon>
+                                            <FontIcon Glyph="&#xE8A7;" FontFamily="{StaticResource SymbolThemeFontFamily}" />
+                                        </MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+
+                                    <MenuFlyoutItem x:Uid="/ChannelPage/NewWindowOverlay" 
+                                                    Command="{x:Bind ViewModel.OpenInCompactOverlayWindowCommand}">
+                                        <MenuFlyoutItem.Icon>
+                                            <FontIcon Glyph="&#xE78B;" FontFamily="{StaticResource SymbolThemeFontFamily}" />
+                                        </MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                </lib:MenuBarItemFlyout>
+                            </lib:DropDownButton.Flyout>
+                        </lib:DropDownButton>
+                    </StackPanel>
+
+                    <!-- phones: mute, pins, search and pin to Start in one menu, so the name has room -->
+                    <Button x:Name="NarrowMoreButton"
+                            Visibility="Collapsed"
+                            Content="&#xE712;"
+                            Style="{ThemeResource ChannelPageHeaderButtonStyle}">
+                        <Button.Flyout>
+                            <MenuFlyout x:Name="NarrowMenu" Opening="NarrowMenu_Opening">
+                                <MenuFlyoutItem x:Name="NarrowMuteItem" Command="{x:Bind ViewModel.ToggleMuteCommand, Mode=OneWay}"/>
+                                <MenuFlyoutItem x:Name="NarrowThreadsItem" Command="{x:Bind ViewModel.ThreadsCommand, Mode=OneWay}"/>
+                                <MenuFlyoutItem x:Name="NarrowThreadJoinItem" Command="{x:Bind ViewModel.ToggleJoinThreadCommand, Mode=OneWay}"/>
+                                <MenuFlyoutItem x:Name="NarrowPinsItem" Command="{x:Bind ViewModel.PinsCommand, Mode=OneWay}"/>
+                                <MenuFlyoutItem x:Name="NarrowSearchItem" Command="{x:Bind ViewModel.SearchCommand, Mode=OneWay}"/>
+                                <MenuFlyoutItem x:Name="NarrowInviteItem" Command="{x:Bind ViewModel.InviteCommand, Mode=OneWay}"/>
+                                <MenuFlyoutItem x:Name="NarrowPinStartItem" Command="{x:Bind ViewModel.PinToStartCommand, Mode=OneWay}"/>
+                            </MenuFlyout>
+                        </Button.Flyout>
                     </Button>
-
-                    <lib:DropDownButton
-                        x:Name="MoreOptionsButton"
-                        x:Uid="/ChannelPage/MoreOptionsButton"
-                        x:Load="{x:Bind ViewModel.ShowExtendedItems}"
-                        Content="&#xE712;"
-                        Style="{ThemeResource ChannelPageHeaderButtonStyle}">
-                        <lib:DropDownButton.Flyout>
-                            <lib:MenuBarItemFlyout>
-                                <MenuFlyoutItem x:Name="PinToStartItem"
-                                                x:Uid="/ChannelPage/PinToStart"
-                                                Icon="Pin"
-                                                Visibility="{x:Bind ViewModel.IsPinned, Converter={StaticResource InverseBoolVisibilityConverter}}"
-                                                Command="{x:Bind ViewModel.PinToStartCommand}"/>
-
-                                <MenuFlyoutItem x:Uid="/ChannelPage/UnpinFromStart"
-                                                Icon="Unpin"
-                                                Visibility="{x:Bind ViewModel.IsPinned, Converter={StaticResource BoolVisibilityConverter}}"/>
-                                <MenuFlyoutSeparator />
-
-                                <MenuFlyoutItem x:Uid="/ChannelPage/NewWindowNormal"
-                                                Command="{x:Bind ViewModel.OpenInNewWindowCommand}">
-                                    <MenuFlyoutItem.Icon>
-                                        <FontIcon Glyph="&#xE8A7;" FontFamily="{StaticResource SymbolThemeFontFamily}" />
-                                    </MenuFlyoutItem.Icon>
-                                </MenuFlyoutItem>
-
-                                <MenuFlyoutItem x:Uid="/ChannelPage/NewWindowOverlay" 
-                                                Command="{x:Bind ViewModel.OpenInCompactOverlayWindowCommand}">
-                                    <MenuFlyoutItem.Icon>
-                                        <FontIcon Glyph="&#xE78B;" FontFamily="{StaticResource SymbolThemeFontFamily}" />
-                                    </MenuFlyoutItem.Icon>
-                                </MenuFlyoutItem>
-                            </lib:MenuBarItemFlyout>
-                        </lib:DropDownButton.Flyout>
-                    </lib:DropDownButton>
                 </StackPanel>
 
                 <StackPanel x:Name="EditingControls"

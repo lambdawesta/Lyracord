@@ -244,6 +244,15 @@ namespace Unicord.Universal.Models.Channels
         public ICommand OpenInNewWindowCommand { get; }
         public ICommand OpenInCompactOverlayWindowCommand { get; }
 
+        internal void NotifyMuteChanged()
+        {
+            InvokePropertyChanged(nameof(Muted));
+            InvokePropertyChanged(nameof(MutedOpacity));
+            InvokePropertyChanged(nameof(NotificationMuted));
+            InvokePropertyChanged(nameof(Unread));
+            InvokePropertyChanged(nameof(ShouldShowNotificaitonIndicator));
+        }
+
         private void OnReadStateUpdated(ReadStateUpdateEventArgs e)
         {
             if (e.ReadState.Id != Channel.Id)
@@ -252,6 +261,9 @@ namespace Unicord.Universal.Models.Channels
             InvokePropertyChanged(nameof(Unread));
             InvokePropertyChanged(nameof(ShouldShowNotificaitonIndicator));
             InvokePropertyChanged(nameof(NullableMentionCount));
+            InvokePropertyChanged(nameof(Muted));
+            InvokePropertyChanged(nameof(MutedOpacity));
+            InvokePropertyChanged(nameof(NotificationMuted));
         }
 
         protected virtual Task OnChannelUpdated(ChannelUpdateEventArgs e)

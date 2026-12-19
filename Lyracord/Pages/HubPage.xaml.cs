@@ -216,6 +216,7 @@ namespace Unicord.Universal.Pages
 
             NameText.Text = name;
             UsernameText.Text = username;
+            UpdateCustomStatusText();
             ApplyGuildTag(guildTag, guildTagBadge);
             try
             {
@@ -376,7 +377,7 @@ namespace Unicord.Universal.Pages
         // Windows Phone live tile flip: rotate to the edge, swap the side, rotate back
         private void FlipFriendsTile()
         {
-            if (_flipping || (!_showingBack && FriendsBack.Children.Count == 0))
+            if (_flipping || Services.LiteModeService.IsEnabled || (!_showingBack && FriendsBack.Children.Count == 0))
                 return;
             _flipping = true;
 
@@ -638,6 +639,58 @@ namespace Unicord.Universal.Pages
         }
 
         private void Settings_Click(object sender, RoutedEventArgs e) => OpenFromHub(typeof(SettingsHubPage));
+
+        private async void Accounts_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                await Dialogs.AccountSwitcherDialog.ShowAsync();
+            }
+            catch (Exception ex)
+            {
+                VoiceDiagnostics.Log("Хаб: аккаунты", ex);
+            }
+        }
+
+        private async void QuickSwitch_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                await Dialogs.QuickSwitcherDialog.ShowAsync();
+            }
+            catch (Exception ex)
+            {
+                VoiceDiagnostics.Log("Хаб: быстрый переход", ex);
+            }
+        }
+
+        private async void CustomStatus_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                if (await Dialogs.CustomStatusDialog.ShowAsync())
+                    UpdateCustomStatusText();
+            }
+            catch (Exception ex)
+            {
+                VoiceDiagnostics.Log("Хаб: свой статус", ex);
+            }
+        }
+
+        private void UpdateCustomStatusText()
+        {
+            var status = Dialogs.CustomStatusDialog.FormatCurrentStatus(DiscordManager.Discord);
+            if (!string.IsNullOrWhiteSpace(status))
+            {
+                CustomStatusText.Text = status;
+                CustomStatusText.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                CustomStatusText.Text = "";
+                CustomStatusText.Visibility = Visibility.Collapsed;
+            }
+        }
 
         // the Metro page: the old settings "about" page does not load on the phone
         private void About_Tapped(object sender, TappedRoutedEventArgs e) => OpenFromHub(typeof(AboutHubPage));

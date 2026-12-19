@@ -12,12 +12,15 @@ namespace Unicord.Universal.Converters
         public DataTemplate VideoTemplate { get; set; }
         public DataTemplate SvgTemplate { get; set; }
         public DataTemplate GenericTemplate { get; set; }
+        public DataTemplate VoiceTemplate { get; set; }
 
         protected override DataTemplate SelectTemplateCore(object item)
         {
             var attachmentType = AttachmentType.Generic;
             if (item is AttachmentViewModel viewModel)
             {
+                if (viewModel.IsVoiceMessage && VoiceTemplate != null)
+                    return VoiceTemplate;
                 attachmentType = viewModel.Type;
             }
 

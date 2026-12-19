@@ -76,34 +76,34 @@
     <value>НЕДАВНИЕ</value>
   </data>
   <data name="HubEditProfile.Content" xml:space="preserve">
-    <value>изменить профиль</value>
+    <value>Изменить профиль</value>
   </data>
   <data name="HubTileColor.Content" xml:space="preserve">
-    <value>цвет плиток</value>
+    <value>Цвет плиток</value>
   </data>
   <data name="HubSettings.Content" xml:space="preserve">
-    <value>настройки</value>
+    <value>Настройки</value>
   </data>
   <data name="Hub_Version" xml:space="preserve">
-    <value>версия {0}</value>
+    <value>Версия {0}</value>
   </data>
   <data name="Hub_Online" xml:space="preserve">
     <value>{0} в сети</value>
   </data>
   <data name="Hub_People" xml:space="preserve">
-    <value>люди</value>
+    <value>Люди</value>
   </data>
   <data name="Hub_ChannelsAndMessages" xml:space="preserve">
-    <value>каналы и личные</value>
+    <value>Каналы и личные</value>
   </data>
   <data name="Hub_InCall" xml:space="preserve">
-    <value>в звонке · {0} · {1}</value>
+    <value>В звонке · {0} · {1}</value>
   </data>
   <data name="Hub_ColorsMulti" xml:space="preserve">
-    <value>разноцветные</value>
+    <value>Разноцветные</value>
   </data>
   <data name="Hub_ColorsAccent" xml:space="preserve">
-    <value>цвет акцента системы</value>
+    <value>Цвет акцента системы</value>
   </data>
   <data name="Hub_SupportTitle" xml:space="preserve">
     <value>Поддержать проект</value>
@@ -148,64 +148,64 @@
     <value>{0} новых сообщений</value>
   </data>
   <data name="Color_lime" xml:space="preserve">
-    <value>лайм</value>
+    <value>Лайм</value>
   </data>
   <data name="Color_green" xml:space="preserve">
-    <value>зелёный</value>
+    <value>Зелёный</value>
   </data>
   <data name="Color_emerald" xml:space="preserve">
-    <value>изумрудный</value>
+    <value>Изумрудный</value>
   </data>
   <data name="Color_teal" xml:space="preserve">
-    <value>бирюзовый</value>
+    <value>Бирюзовый</value>
   </data>
   <data name="Color_cyan" xml:space="preserve">
-    <value>голубой</value>
+    <value>Голубой</value>
   </data>
   <data name="Color_cobalt" xml:space="preserve">
-    <value>кобальт</value>
+    <value>Кобальт</value>
   </data>
   <data name="Color_indigo" xml:space="preserve">
-    <value>индиго</value>
+    <value>Индиго</value>
   </data>
   <data name="Color_violet" xml:space="preserve">
-    <value>фиолетовый</value>
+    <value>Фиолетовый</value>
   </data>
   <data name="Color_pink" xml:space="preserve">
-    <value>розовый</value>
+    <value>Розовый</value>
   </data>
   <data name="Color_magenta" xml:space="preserve">
-    <value>пурпурный</value>
+    <value>Пурпурный</value>
   </data>
   <data name="Color_crimson" xml:space="preserve">
-    <value>малиновый</value>
+    <value>Малиновый</value>
   </data>
   <data name="Color_red" xml:space="preserve">
-    <value>красный</value>
+    <value>Красный</value>
   </data>
   <data name="Color_orange" xml:space="preserve">
-    <value>оранжевый</value>
+    <value>Оранжевый</value>
   </data>
   <data name="Color_amber" xml:space="preserve">
-    <value>янтарный</value>
+    <value>Янтарный</value>
   </data>
   <data name="Color_yellow" xml:space="preserve">
-    <value>жёлтый</value>
+    <value>Жёлтый</value>
   </data>
   <data name="Color_brown" xml:space="preserve">
-    <value>коричневый</value>
+    <value>Коричневый</value>
   </data>
   <data name="Color_olive" xml:space="preserve">
-    <value>оливковый</value>
+    <value>Оливковый</value>
   </data>
   <data name="Color_steel" xml:space="preserve">
-    <value>стальной</value>
+    <value>Стальной</value>
   </data>
   <data name="Color_mauve" xml:space="preserve">
-    <value>лиловый</value>
+    <value>Лиловый</value>
   </data>
   <data name="Color_taupe" xml:space="preserve">
-    <value>серо-коричневый</value>
+    <value>Серо-коричневый</value>
   </data>
   <data name="ServersTabServers.Header" xml:space="preserve">
     <value>серверы</value>
@@ -217,34 +217,34 @@
     <value>друзья</value>
   </data>
   <data name="Servers_Group" xml:space="preserve">
-    <value>группа · {0}</value>
+    <value>Группа · {0}</value>
   </data>
   <data name="Servers_NobodyOnline" xml:space="preserve">
-    <value>никого нет в сети</value>
+    <value>Никого нет в сети</value>
   </data>
   <data name="Presence_Offline" xml:space="preserve">
-    <value>не в сети</value>
+    <value>Не в сети</value>
   </data>
   <data name="Presence_Online" xml:space="preserve">
-    <value>в сети</value>
+    <value>В сети</value>
   </data>
   <data name="Presence_Idle" xml:space="preserve">
-    <value>не активен</value>
+    <value>Не активен</value>
   </data>
   <data name="Presence_DoNotDisturb" xml:space="preserve">
-    <value>не беспокоить</value>
+    <value>Не беспокоить</value>
   </data>
   <data name="Presence_Playing" xml:space="preserve">
-    <value>играет в {0}</value>
+    <value>Играет в {0}</value>
   </data>
   <data name="Presence_Listening" xml:space="preserve">
-    <value>слушает {0}</value>
+    <value>Слушает {0}</value>
   </data>
   <data name="Presence_Watching" xml:space="preserve">
-    <value>смотрит {0}</value>
+    <value>Смотрит {0}</value>
   </data>
   <data name="Presence_Streaming" xml:space="preserve">
-    <value>стримит {0}</value>
+    <value>Стримит {0}</value>
   </data>
   <data name="GuildTabChannels.Header" xml:space="preserve">
     <value>каналы</value>
@@ -256,37 +256,37 @@
     <value>участники</value>
   </data>
   <data name="Guild_NoMembers" xml:space="preserve">
-    <value>участники ещё не загружены</value>
+    <value>Участники ещё не загружены</value>
   </data>
   <data name="Guild_MembersOnline" xml:space="preserve">
-    <value>в сети</value>
+    <value>В сети</value>
   </data>
   <data name="Guild_MembersOffline" xml:space="preserve">
-    <value>не в сети</value>
+    <value>Не в сети</value>
   </data>
   <data name="Guild_Error" xml:space="preserve">
-    <value>ошибка: {0}</value>
+    <value>Ошибка: {0}</value>
   </data>
   <data name="Guild_NoChannels" xml:space="preserve">
-    <value>нет доступных каналов</value>
+    <value>Нет доступных каналов</value>
   </data>
   <data name="Guild_NoVoice" xml:space="preserve">
-    <value>голосовых каналов нет</value>
+    <value>Голосовых каналов нет</value>
   </data>
   <data name="Guild_Announcements" xml:space="preserve">
-    <value>объявления · </value>
+    <value>Объявления · </value>
   </data>
   <data name="Guild_Forum" xml:space="preserve">
-    <value>форум · </value>
+    <value>Форум · </value>
   </data>
   <data name="Guild_Stage" xml:space="preserve">
-    <value>трибуна · </value>
+    <value>Трибуна · </value>
   </data>
   <data name="Guild_YouAreHere" xml:space="preserve">
-    <value>вы здесь</value>
+    <value>Вы здесь</value>
   </data>
   <data name="Guild_Empty" xml:space="preserve">
-    <value>пусто</value>
+    <value>Пусто</value>
   </data>
   <data name="Guild_OneStream" xml:space="preserve">
     <value> · идёт трансляция</value>
@@ -295,7 +295,7 @@
     <value> · трансляций: {0}</value>
   </data>
   <data name="Guild_AndMore" xml:space="preserve">
-    <value>и ещё {0}</value>
+    <value>И ещё {0}</value>
   </data>
   <data name="FriendsTitle.Text" xml:space="preserve">
     <value>друзья</value>
@@ -316,16 +316,16 @@
     <value>профиль</value>
   </data>
   <data name="ProfileLoading.Text" xml:space="preserve">
-    <value>загрузка…</value>
+    <value>Загрузка…</value>
   </data>
   <data name="ProfileBanner.Text" xml:space="preserve">
     <value>БАННЕР</value>
   </data>
   <data name="PickBannerButton.Content" xml:space="preserve">
-    <value>выбрать картинку</value>
+    <value>Выбрать картинку</value>
   </data>
   <data name="RemoveBannerButton.Content" xml:space="preserve">
-    <value>убрать картинку</value>
+    <value>Убрать картинку</value>
   </data>
   <data name="NitroNote.Text" xml:space="preserve">
     <value>Картинку баннера Discord разрешает только с Nitro. Цвет баннера можно поставить и без него.</value>
@@ -334,7 +334,7 @@
     <value>ЦВЕТ БАННЕРА</value>
   </data>
   <data name="ProfileNoColor.Content" xml:space="preserve">
-    <value>без цвета</value>
+    <value>Без цвета</value>
   </data>
   <data name="ProfileAboutMe.Text" xml:space="preserve">
     <value>ОБО МНЕ</value>
@@ -346,10 +346,10 @@
     <value>МЕСТОИМЕНИЯ</value>
   </data>
   <data name="PronounsBox.PlaceholderText" xml:space="preserve">
-    <value>например, он/его</value>
+    <value>Например, он/его</value>
   </data>
   <data name="SaveButton.Content" xml:space="preserve">
-    <value>сохранить</value>
+    <value>Сохранить</value>
   </data>
   <data name="Profile_LoadFailed" xml:space="preserve">
     <value>Не удалось загрузить профиль: {0}</value>
@@ -442,133 +442,133 @@
     <value>серия {0} дн.</value>
   </data>
   <data name="Profile_MessageButton" xml:space="preserve">
-    <value>написать</value>
+    <value>Написать</value>
   </data>
   <data name="SettingsTitle.Text" xml:space="preserve">
     <value>настройки</value>
   </data>
   <data name="Settings_Profile" xml:space="preserve">
-    <value>профиль</value>
+    <value>Профиль</value>
   </data>
   <data name="Settings_Profile_Desc" xml:space="preserve">
-    <value>обо мне, местоимения, баннер и его цвет</value>
+    <value>Обо мне, местоимения, баннер и его цвет</value>
   </data>
   <data name="Settings_Account" xml:space="preserve">
-    <value>аккаунт</value>
+    <value>Аккаунт</value>
   </data>
   <data name="Settings_Account_Desc" xml:space="preserve">
-    <value>имя, аватарка, учётные записи</value>
+    <value>Имя, аватарка, учётные записи</value>
   </data>
   <data name="Settings_Messages" xml:space="preserve">
-    <value>сообщения</value>
+    <value>Сообщения</value>
   </data>
   <data name="Settings_Messages_Desc" xml:space="preserve">
-    <value>отображение чатов, вложения, эмодзи</value>
+    <value>Отображение чатов, вложения, эмодзи</value>
   </data>
   <data name="Settings_Notifications" xml:space="preserve">
-    <value>уведомления</value>
+    <value>Уведомления</value>
   </data>
   <data name="Settings_Notifications_Desc" xml:space="preserve">
-    <value>оповещения, живая плитка, друзья на плитке</value>
+    <value>Оповещения, живая плитка, друзья на плитке</value>
   </data>
   <data name="Settings_Appearance" xml:space="preserve">
-    <value>оформление</value>
+    <value>Оформление</value>
   </data>
   <data name="Settings_Appearance_Desc" xml:space="preserve">
-    <value>тема и цвета приложения</value>
+    <value>Тема и цвета приложения</value>
   </data>
   <data name="Settings_Media" xml:space="preserve">
-    <value>медиа</value>
+    <value>Медиа</value>
   </data>
   <data name="Settings_Media_Desc" xml:space="preserve">
-    <value>фото, видео, перекодирование</value>
+    <value>Фото, видео, перекодирование</value>
   </data>
   <data name="Settings_Voice" xml:space="preserve">
-    <value>голос</value>
+    <value>Голос</value>
   </data>
   <data name="Settings_Voice_Desc" xml:space="preserve">
-    <value>микрофон, динамик, режим звонка, отчёт</value>
+    <value>Микрофон, динамик, режим звонка, отчёт</value>
   </data>
   <data name="Settings_Security" xml:space="preserve">
-    <value>безопасность</value>
+    <value>Безопасность</value>
   </data>
   <data name="Settings_Security_Desc" xml:space="preserve">
     <value>Windows Hello, скрытый контент</value>
   </data>
   <data name="Settings_About" xml:space="preserve">
-    <value>о программе</value>
+    <value>О программе</value>
   </data>
   <data name="Settings_About_Desc" xml:space="preserve">
-    <value>версия, что нового, лицензии</value>
+    <value>Версия, что нового, лицензии</value>
   </data>
   <data name="Settings_Animations" xml:space="preserve">
-    <value>анимации</value>
+    <value>Анимации</value>
   </data>
   <data name="Settings_Report" xml:space="preserve">
-    <value>отчёт</value>
+    <value>Отчёт</value>
   </data>
   <data name="Settings_Report_Desc" xml:space="preserve">
-    <value>сохранить в .txt или скопировать в буфер</value>
+    <value>Сохранить в .txt или скопировать в буфер</value>
   </data>
   <data name="Settings_GuildCache" xml:space="preserve">
-    <value>кэш серверов</value>
+    <value>Кэш серверов</value>
   </data>
   <data name="Settings_GuildCacheOn" xml:space="preserve">
-    <value>вкл: серверы хранятся на телефоне, при входе Discord присылает только изменения (примерно в 5 раз меньше данных)</value>
+    <value>Вкл: серверы хранятся на телефоне, при входе Discord присылает только изменения (примерно в 5 раз меньше данных)</value>
   </data>
   <data name="Settings_GuildCacheOff" xml:space="preserve">
-    <value>выкл: при каждом входе все серверы загружаются целиком</value>
+    <value>Выкл: при каждом входе все серверы загружаются целиком</value>
   </data>
   <data name="Settings_CacheProbe" xml:space="preserve">
-    <value>проба: версии прочитанного</value>
+    <value>Проба: версии прочитанного</value>
   </data>
   <data name="Settings_CacheProbe_Desc" xml:space="preserve">
-    <value>проверить, что Discord пришлёт для прочитанного и настроек уведомлений серверов, если сказать ему их версии (исследование, ничего не меняет)</value>
+    <value>Проверить, что Discord пришлёт для прочитанного и настроек уведомлений серверов, если сказать ему их версии (исследование, ничего не меняет)</value>
   </data>
   <data name="Settings_CacheProbe_Running" xml:space="preserve">
     <value>Подключаю к Discord две отдельные короткие сессии… обычно 5–10 с.</value>
   </data>
   <data name="Settings_CacheProbe_Copy" xml:space="preserve">
-    <value>копировать</value>
+    <value>Копировать</value>
   </data>
   <data name="Settings_Build" xml:space="preserve">
-    <value>сборка клиента</value>
+    <value>Сборка клиента</value>
   </data>
   <data name="Settings_AnimationsOn" xml:space="preserve">
-    <value>включены: страницы и плитки влетают, как на Windows Phone</value>
+    <value>Включены: страницы и плитки влетают, как на Windows Phone</value>
   </data>
   <data name="Settings_AnimationsOff" xml:space="preserve">
-    <value>выключены: страницы открываются сразу</value>
+    <value>Выключены: страницы открываются сразу</value>
   </data>
   <data name="Settings_RichPresence" xml:space="preserve">
-    <value>статус Lyracord</value>
+    <value>Статус Lyracord</value>
   </data>
   <data name="Settings_RichPresenceOn" xml:space="preserve">
-    <value>вкл: показывает «Играет в Lyracord · Windows 10 Mobile» в Discord</value>
+    <value>Вкл: показывает «Играет в Lyracord · Windows 10 Mobile» в Discord</value>
   </data>
   <data name="Settings_RichPresenceOff" xml:space="preserve">
-    <value>выкл: не отправлять статус Lyracord</value>
+    <value>Выкл: не отправлять статус Lyracord</value>
   </data>
   <data name="Login_Language" xml:space="preserve">
     <value>Язык интерфейса</value>
   </data>
   <data name="Settings_Language" xml:space="preserve">
-    <value>язык</value>
+    <value>Язык</value>
   </data>
   <data name="Settings_LanguageSystem" xml:space="preserve">
     <value>Системный</value>
   </data>
   <data name="Settings_Cache" xml:space="preserve">
-    <value>кэш картинок</value>
+    <value>Кэш картинок</value>
   </data>
   <data name="Settings_CacheLoading" xml:space="preserve">
-    <value>подсчёт размера…</value>
+    <value>Подсчёт размера…</value>
   </data>
   <data name="Settings_CacheStats" xml:space="preserve">
     <value>{0} файлов · {1} МБ (нажмите, чтобы очистить)</value>
   </data>
   <data name="Settings_CacheCleared" xml:space="preserve">
-    <value>кэш очищен</value>
+    <value>Кэш очищен</value>
   </data>
   <data name="Settings_BuildCustom" xml:space="preserve">
     <value>{0} (своя). Новые функции Discord зависят от неё; применяется после перезапуска</value>
@@ -580,13 +580,13 @@
     <value>Номер сборки из веб-версии Discord: настройки → внизу левого меню, «Stable NNNNNN». Пусто — встроенная. Применяется после перезапуска.</value>
   </data>
   <data name="Common_Save" xml:space="preserve">
-    <value>сохранить</value>
+    <value>Сохранить</value>
   </data>
   <data name="Common_Cancel" xml:space="preserve">
-    <value>отмена</value>
+    <value>Отмена</value>
   </data>
   <data name="Common_Close" xml:space="preserve">
-    <value>закрыть</value>
+    <value>Закрыть</value>
   </data>
   <data name="Settings_ReportCopiedTitle" xml:space="preserve">
     <value>Отчёт</value>
@@ -646,10 +646,10 @@
     <value>Микрофон: {0} · Звук: {1}</value>
   </data>
   <data name="CallToast_On" xml:space="preserve">
-    <value>вкл</value>
+    <value>Вкл</value>
   </data>
   <data name="CallToast_Off" xml:space="preserve">
-    <value>выкл</value>
+    <value>Выкл</value>
   </data>
   <data name="CallToast_MicOff" xml:space="preserve">
     <value>Выкл. микрофон</value>
@@ -748,67 +748,67 @@
     <value>Свободный клиент Discord для Windows 10 Mobile: голос с шифрованием DAVE, просмотр трансляций, оформление Metro.</value>
   </data>
   <data name="About_Developer" xml:space="preserve">
-    <value>разработчик: {0}</value>
+    <value>Разработчик: {0}</value>
   </data>
   <data name="About_WhatsNew" xml:space="preserve">
-    <value>что нового</value>
+    <value>Что нового</value>
   </data>
   <data name="About_Thanks" xml:space="preserve">
-    <value>благодарности</value>
+    <value>Благодарности</value>
   </data>
   <data name="About_License" xml:space="preserve">
-    <value>лицензия {0}</value>
+    <value>Лицензия {0}</value>
   </data>
   <data name="Credit_Unicord" xml:space="preserve">
-    <value>клиент, на котором основан Lyracord · © 2020 Thomas May (WamWooWam), UnicordDev</value>
+    <value>Клиент, на котором основан Lyracord · © 2020 Thomas May (WamWooWam), UnicordDev</value>
   </data>
   <data name="Credit_Libdave" xml:space="preserve">
-    <value>сквозное шифрование голоса DAVE · © 2024 Discord</value>
+    <value>Сквозное шифрование голоса DAVE · © 2024 Discord</value>
   </data>
   <data name="Credit_Mlspp" xml:space="preserve">
-    <value>протокол MLS для libdave · © 2018 Cisco Systems</value>
+    <value>Протокол MLS для libdave · © 2018 Cisco Systems</value>
   </data>
   <data name="Credit_OpenSSL" xml:space="preserve">
-    <value>криптография для libdave · © 1998-2025 The OpenSSL Project Authors</value>
+    <value>Криптография для libdave · © 1998-2025 The OpenSSL Project Authors</value>
   </data>
   <data name="Credit_WebRTC" xml:space="preserve">
-    <value>звуковой движок (webrtc-uwp) · © 2011 The WebRTC project authors</value>
+    <value>Звуковой движок (webrtc-uwp) · © 2011 The WebRTC project authors</value>
   </data>
   <data name="Credit_DSharpPlus" xml:space="preserve">
-    <value>библиотека Discord API · © 2015 Mike Santiago, © 2016-2023 DSharpPlus Contributors</value>
+    <value>Библиотека Discord API · © 2015 Mike Santiago, © 2016-2023 DSharpPlus Contributors</value>
   </data>
   <data name="Credit_OpusSodium" xml:space="preserve">
-    <value>кодек звука и шифрование</value>
+    <value>Кодек звука и шифрование</value>
   </data>
   <data name="Credit_Toolkit" xml:space="preserve">
-    <value>элементы интерфейса · © .NET Foundation</value>
+    <value>Элементы интерфейса · © .NET Foundation</value>
   </data>
   <data name="Credit_Newtonsoft" xml:space="preserve">
-    <value>чтение данных Discord · © 2007 James Newton-King</value>
+    <value>Чтение данных Discord · © 2007 James Newton-King</value>
   </data>
   <data name="Profile_CallButton" xml:space="preserve">
-    <value>позвонить</value>
+    <value>Позвонить</value>
   </data>
   <data name="Voice_WaitingForPeer" xml:space="preserve">
-    <value>ожидание собеседника…</value>
+    <value>Ожидание собеседника…</value>
   </data>
   <data name="Chat_SystemEvent" xml:space="preserve">
     <value>{0} · событие Discord (#{1})</value>
   </data>
   <data name="Hub_UpdateAvailable" xml:space="preserve">
-    <value>доступно обновление → {0}</value>
+    <value>Доступно обновление → {0}</value>
   </data>
   <data name="About_UpdatesHeader" xml:space="preserve">
-    <value>обновления (github)</value>
+    <value>Обновления (github)</value>
   </data>
   <data name="Update_DownloadButton" xml:space="preserve">
-    <value>скачать .appx</value>
+    <value>Скачать .appx</value>
   </data>
   <data name="Update_DownloadVersion" xml:space="preserve">
-    <value>обновить до {0} (.appx)</value>
+    <value>Обновить до {0} (.appx)</value>
   </data>
   <data name="Update_CheckButton" xml:space="preserve">
-    <value>проверить</value>
+    <value>Проверить</value>
   </data>
   <data name="Update_StatusChecking" xml:space="preserve">
     <value>Проверка обновлений на GitHub…</value>
@@ -838,37 +838,37 @@
     <value>Сохранено в «Загрузки»: {0}</value>
   </data>
   <data name="Settings_GitHubRepo" xml:space="preserve">
-    <value>обновления с GitHub</value>
+    <value>Обновления с GitHub</value>
   </data>
   <data name="Settings_GitHubRepoDesc" xml:space="preserve">
-    <value>синхронизация версий и скачивание .appx из GitHub Releases</value>
+    <value>Синхронизация версий и скачивание .appx из GitHub Releases</value>
   </data>
   <data name="Settings_GitHubRepoHelp" xml:space="preserve">
     <value>Репозиторий GitHub (owner/repo) для проверки новых релизов, синхронизации списка изменений и скачивания пакетов .appx. Пусто — lambdawesta/Lyracord.</value>
   </data>
   <data name="Common_Search" xml:space="preserve">
-    <value>поиск</value>
+    <value>Поиск</value>
   </data>
   <data name="Common_NothingFound" xml:space="preserve">
-    <value>ничего не найдено</value>
+    <value>Ничего не найдено</value>
   </data>
   <data name="Friends_SearchPlaceholder" xml:space="preserve">
-    <value>поиск друзей по имени или логину…</value>
+    <value>Поиск друзей по имени или логину…</value>
   </data>
   <data name="Friends_IncomingRequest" xml:space="preserve">
-    <value>входящий запрос в друзья</value>
+    <value>Входящий запрос в друзья</value>
   </data>
   <data name="Friends_OutgoingRequest" xml:space="preserve">
-    <value>исходящий запрос в друзья</value>
+    <value>Исходящий запрос в друзья</value>
   </data>
   <data name="Servers_SearchPlaceholder" xml:space="preserve">
-    <value>поиск серверов, чатов, друзей…</value>
+    <value>Поиск серверов, чатов, друзей…</value>
   </data>
   <data name="Social_AddFriendTitle" xml:space="preserve">
     <value>добавить в друзья</value>
   </data>
   <data name="Social_AddFriendPlaceholder" xml:space="preserve">
-    <value>имя пользователя (например, username)</value>
+    <value>Имя пользователя (например, username)</value>
   </data>
   <data name="Social_AddFriendHint" xml:space="preserve">
     <value>Введите логин Discord (или старый формат имя#0000).</value>
@@ -877,7 +877,7 @@
     <value>Введите имя пользователя.</value>
   </data>
   <data name="Social_SendRequest" xml:space="preserve">
-    <value>отправить запрос</value>
+    <value>Отправить запрос</value>
   </data>
   <data name="Social_Sending" xml:space="preserve">
     <value>Отправка запроса…</value>
@@ -895,13 +895,13 @@
     <value>Введите ссылку или код приглашения.</value>
   </data>
   <data name="Social_JoinButton" xml:space="preserve">
-    <value>присоединиться</value>
+    <value>Присоединиться</value>
   </data>
   <data name="Social_Joining" xml:space="preserve">
     <value>Присоединение к серверу…</value>
   </data>
   <data name="Social_OpenInBrowser" xml:space="preserve">
-    <value>открыть в браузере</value>
+    <value>Открыть в браузере</value>
   </data>
   <data name="Social_CaptchaRequired" xml:space="preserve">
     <value>Discord запросил проверку (капчу). Откройте ссылку в браузере, чтобы завершить действие.</value>
@@ -913,19 +913,19 @@
     <value>Пользователь не найден. Проверьте написание имени.</value>
   </data>
   <data name="Profile_FriendAdd" xml:space="preserve">
-    <value>добавить</value>
+    <value>Добавить</value>
   </data>
   <data name="Profile_FriendInList" xml:space="preserve">
-    <value>в друзьях</value>
+    <value>В друзьях</value>
   </data>
   <data name="Profile_FriendAccept" xml:space="preserve">
-    <value>принять</value>
+    <value>Принять</value>
   </data>
   <data name="Profile_FriendPending" xml:space="preserve">
-    <value>запрос отправлен</value>
+    <value>Запрос отправлен</value>
   </data>
   <data name="Profile_FriendUnblock" xml:space="preserve">
-    <value>разблокировать</value>
+    <value>Разблокировать</value>
   </data>
   <data name="Profile_RemoveFriendTitle" xml:space="preserve">
     <value>удалить из друзей?</value>
@@ -934,90 +934,102 @@
     <value>Удалить {0} из списка друзей?</value>
   </data>
   <data name="Profile_RemoveFriendConfirm" xml:space="preserve">
-    <value>удалить</value>
+    <value>Удалить</value>
   </data>
   <data name="About_Changes" xml:space="preserve">
-    <value># 2.0.0
-двусторонние видеозвонки с шифрованием DAVE (H.264): показ видео собеседников, передняя/задняя камера, мини-превью, полноэкранный режим, регулировка громкости каждого участника (0%–200%) и собственный движок Lyracord.Voice
-полноценная демонстрация экрана телефона (Go Live / LIVE): трансляция экрана поверх любых приложений и в фоне через GPU-даунскейл Adreno + DXGI Desktop Duplication, автоповорот и выбор качества
-системный звук трансляции через WASAPI Loopback и WebRTC AEC3, который вычитает голоса собеседников из звука стрима
-управление звонком в центре уведомлений: тихое уведомление с кнопками «микрофон», «звук» и «выйти» поверх любого приложения
-вход в аккаунт по QR-коду, почте/паролю с 2FA (и кодами/SMS) плюс встроенная hCaptcha прямо на Windows 10 Mobile, обновлённая Metro-страница аккаунта и чистый повторный вход без перезапуска
-кэш серверов (CLIENT_STATE_V2, чтение в бинарном виде), версионные кэши непрочитанного и настроек серверов (READY уменьшен с ~4 МБ до ~485 КБ), потоковое чтение каналов и быстрый фоновый пересчёт значка при чтении чатов
+    <value># 2.1.0
+Боты и slash-команды: введите «/» — команды ботов с параметрами (текст, числа, варианты, участники, каналы, роли, файлы) и подсказками бота при вводе; кнопки, меню и формы ботов; команды приложений для сообщения и его автора в меню сообщения
+Опросы (создание, голосование, результаты вживую), голосовые сообщения (запись и проигрыватель с волной) и пересылка сообщений
+Серверы: события, редактор ролей (название, цвет, права, порядок, удаление) и роли участников, журнал аудита с фильтром, приглашения со сроком и лимитом, изменение сервера и выход из него, уведомления сервера и каналов
+Текстовый чат голосовых каналов прямо со страницы сервера, без подключения к звонку
+Группы в личных: создание, добавление людей, переименование, список участников (владелец может исключать) и выход — из списка личных и из шапки чата
+Ветки в текстовых каналах и каналах объявлений; форумы в стиле Metro: новые посты, теги, сортировка, фильтры и реакция по умолчанию
+GIF и стикеры с избранным, черновики по каналам, полоса «новые сообщения» и «прочитано», вкладка упоминаний, быстрый переход (Ctrl+K), свой статус с таймером, несколько аккаунтов, настройка «Enter отправляет»
+Меню сообщения и панель ввода в стиле Metro с быстрыми реакциями, украшения аватарок, цвета и градиенты ников, новый экран загрузки
+Быстрее и стабильнее: чаты открываются из кэша, картинки WebP, повторная загрузка картинок и значков после сбоя сети, переподключение сразу при появлении интернета, лёгкий режим и менеджер кэша
+Голос: работает с новыми голосовыми серверами Discord (была ошибка «Not found (404)»), звонок переходит за вами при перемещении, работа в фоне запрашивается заново после блокировки экрана
+Исправлены вылеты (Lottie-стикеры, сообщения без текста); подписи и кнопки начинаются с заглавной буквы
+# 2.0.0
+Двусторонние видеозвонки с шифрованием DAVE (H.264): показ видео собеседников, передняя/задняя камера, мини-превью, полноэкранный режим, регулировка громкости каждого участника (0%–200%) и собственный движок Lyracord.Voice
+Полноценная демонстрация экрана телефона (Go Live / LIVE): трансляция экрана поверх любых приложений и в фоне через GPU-даунскейл Adreno + DXGI Desktop Duplication, автоповорот и выбор качества
+Системный звук трансляции через WASAPI Loopback и WebRTC AEC3, который вычитает голоса собеседников из звука стрима
+Управление звонком в центре уведомлений: тихое уведомление с кнопками «микрофон», «звук» и «выйти» поверх любого приложения
+Вход в аккаунт по QR-коду, почте/паролю с 2FA (и кодами/SMS) плюс встроенная hCaptcha прямо на Windows 10 Mobile, обновлённая Metro-страница аккаунта и чистый повторный вход без перезапуска
+Кэш серверов (CLIENT_STATE_V2, чтение в бинарном виде), версионные кэши непрочитанного и настроек серверов (READY уменьшен с ~4 МБ до ~485 КБ), потоковое чтение каналов и быстрый фоновый пересчёт значка при чтении чатов
 # 1.18.16
-поиск по серверам, личным чатам и друзьям в разделах «начать» и «друзья» (мгновенная фильтрация в стиле Metro)
-добавление в друзья по имени пользователя, вход на сервер по ссылке-приглашению (discord.gg/...), принятие/отклонение заявок прямо в списке «запросы» и кнопка дружбы в карточке профиля
-исправлены вылеты в серверных и личных текстовых чатах (ArgumentException на пустом URL иконки/тега)
+Поиск по серверам, личным чатам и друзьям в разделах «начать» и «друзья» (мгновенная фильтрация в стиле Metro)
+Добавление в друзья по имени пользователя, вход на сервер по ссылке-приглашению (discord.gg/...), принятие/отклонение заявок прямо в списке «запросы» и кнопка дружбы в карточке профиля
+Исправлены вылеты в серверных и личных текстовых чатах (ArgumentException на пустом URL иконки/тега)
 # 1.18.15
-исправлен вылет (ArgumentException) при открытии личных чатов с пустым URL иконки/аватара в compiled x:Bind
-исправлена загрузка стикеров и картинок в Metro-чатах (убран конфликт x:Load + x:Phase, починен StickerControl и GIF-стикеры, защита от нулевых размеров в ImageElement)
-добавлена корректная обработка новых типов сообщений Discord (например, тип 67) вместо «Unknown system message type 67!»
+Исправлен вылет (ArgumentException) при открытии личных чатов с пустым URL иконки/аватара в compiled x:Bind
+Исправлена загрузка стикеров и картинок в Metro-чатах (убран конфликт x:Load + x:Phase, починен StickerControl и GIF-стикеры, защита от нулевых размеров в ImageElement)
+Добавлена корректная обработка новых типов сообщений Discord (например, тип 67) вместо «Unknown system message type 67!»
 # 1.18.14
-исправлено отображение участников в личных звонках: плитка собеседника появляется при его входе и исчезает при выходе (подписка Gateway OP 13 CALL_CONNECT, звуки входа/выхода и статус «ожидание собеседника…» / число участников в шапке)
-исправлено дублирование аватарки первого открытого диалога при переходе в другие чаты
+Исправлено отображение участников в личных звонках: плитка собеседника появляется при его входе и исчезает при выходе (подписка Gateway OP 13 CALL_CONNECT, звуки входа/выхода и статус «ожидание собеседника…» / число участников в шапке)
+Исправлено дублирование аватарки первого открытого диалога при переходе в другие чаты
 # 1.18.13
-обновления и синхронизация версий с GitHub прямо в приложении: уведомление о новой версии на плитке стартового хаба, синхронизация списка изменений с GitHub Releases и скачивание пакета .appx под архитектуру устройства на странице «о версии»
+Обновления и синхронизация версий с GitHub прямо в приложении: уведомление о новой версии на плитке стартового хаба, синхронизация списка изменений с GitHub Releases и скачивание пакета .appx под архитектуру устройства на странице «о версии»
 # 1.18.12
-голосовые звонки в личных сообщениях и группах: кнопка «позвонить» в шапке личного чата и в Metro-карточке профиля, отправка вызова (ring), голос с DAVE-шифрованием и плитка активного звонка на стартовом хабе
+Голосовые звонки в личных сообщениях и группах: кнопка «позвонить» в шапке личного чата и в Metro-карточке профиля, отправка вызова (ring), голос с DAVE-шифрованием и плитка активного звонка на стартовом хабе
 # 1.18.11
-единый Metro-стиль облачков сообщений для серверных текстовых каналов и личных чатов (квадратный аватар, цвет роли, серверный тег и переход в профиль по нажатию)
+Единый Metro-стиль облачков сообщений для серверных текстовых каналов и личных чатов (квадратный аватар, цвет роли, серверный тег и переход в профиль по нажатию)
 # 1.18.10
-плитка «поддержать» на стартовом хабе теперь открывает сообщество Lyracord в Telegram (t.me/lyracord)
-исправлен выход из приложения по кнопке «Назад» из карточки профиля на стартовом хабе
+Плитка «поддержать» на стартовом хабе теперь открывает сообщество Lyracord в Telegram (t.me/lyracord)
+Исправлен выход из приложения по кнопке «Назад» из карточки профиля на стартовом хабе
 # 1.18.9
-новый строгий геометрический Metro-логотип «L» на всех плитках, заставках и в Rich Presence (вшит Application ID Lyracord)
-карточка профиля переведена в чистый стиль Windows Phone Metro (чёрный AMOLED, квадратный аватар с полоской статуса, шрифт Segoe UI Light, квадратные иконки серверов)
-все 7 разделов настроек в едином стиле Metro (без старой WinUI-панели) + разблокированы и починены настройки уведомлений
+Новый строгий геометрический Metro-логотип «L» на всех плитках, заставках и в Rich Presence (вшит Application ID Lyracord)
+Карточка профиля переведена в чистый стиль Windows Phone Metro (чёрный AMOLED, квадратный аватар с полоской статуса, шрифт Segoe UI Light, квадратные иконки серверов)
+Все 7 разделов настроек в едином стиле Metro (без старой WinUI-панели) + разблокированы и починены настройки уведомлений
 # 1.18.8
 Rich Presence: статус «Lyracord · Windows 10 Mobile» в Discord (включается/выключается в Metro-настройках)
-страница сервера: добавлена вкладка «участники» рядом с каналами и голосом (роли, в сети/не в сети, серверные теги, профиль по нажатию)
+Страница сервера: добавлена вкладка «участники» рядом с каналами и голосом (роли, в сети/не в сети, серверные теги, профиль по нажатию)
 # 1.18.7
-прокрутка в карточке профиля на телефоне, кнопка закрытия и отступ от панели Windows
-в профиле: текущая активность (игры, Spotify, стримы), «Недавно играл(а)» (content-inventory), игровые виджеты профиля и вкладка «Связи»
+Прокрутка в карточке профиля на телефоне, кнопка закрытия и отступ от панели Windows
+В профиле: текущая активность (игры, Spotify, стримы), «Недавно играл(а)» (content-inventory), игровые виджеты профиля и вкладка «Связи»
 # 1.18.6
-серверные теги (primary_guild) в квадратном стиле Metro: иконка и тег рядом с именем в чате, профиле, на стартовом хабе, в друзьях, личных и голосе
+Серверные теги (primary_guild) в квадратном стиле Metro: иконка и тег рядом с именем в чате, профиле, на стартовом хабе, в друзьях, личных и голосе
 # 1.18.5
-кнопки входа и окно токена подняты выше наэкранной панели Windows
-добавлен выбор языка перед входом и в Metro-настройках (English, Русский, Українська, системный)
+Кнопки входа и окно токена подняты выше наэкранной панели Windows
+Добавлен выбор языка перед входом и в Metro-настройках (English, Русский, Українська, системный)
 # 1.18.4
-переподключение голосового модуля на ПК при смене сервера или обрыве
-обновлена документация и убраны неиспользуемые файлы
+Переподключение голосового модуля на ПК при смене сервера или обрыве
+Обновлена документация и убраны неиспользуемые файлы
 # 1.18.3
-исправлено выключение звука (deafen): звук чисто глушится и мгновенно возвращается обратно
-кнопки микрофона и звука добавлены прямо в панель просмотра трансляции
-лимит кэша картинок (50 МБ) и пункт очистки кэша в настройках
-ограничение и фоновая запись журналов, облегчённый отчёт
+Исправлено выключение звука (deafen): звук чисто глушится и мгновенно возвращается обратно
+Кнопки микрофона и звука добавлены прямо в панель просмотра трансляции
+Лимит кэша картинок (50 МБ) и пункт очистки кэша в настройках
+Ограничение и фоновая запись журналов, облегчённый отчёт
 # 1.18.2
-кнопка переключения звука во время звонка (динамик, разговорный, гарнитура, Bluetooth) и реакция на смену гарнитуры
-счётчик переподключений голоса сбрасывается после стабильной связи
-миграция настроек больше не перезаписывает локальные настройки при каждом запуске
-закрытие трансляции без подвисаний, сообщение при неподдерживаемом видеокодеке, защита от ошибок в личных звонках
+Кнопка переключения звука во время звонка (динамик, разговорный, гарнитура, Bluetooth) и реакция на смену гарнитуры
+Счётчик переподключений голоса сбрасывается после стабильной связи
+Миграция настроек больше не перезаписывает локальные настройки при каждом запуске
+Закрытие трансляции без подвисаний, сообщение при неподдерживаемом видеокодеке, защита от ошибок в личных звонках
 # 1.18.1
-исправлен вылет и зависание при завершении голосового звонка
-голосовой звонок продолжает работать при блокировке экрана
+Исправлен вылет и зависание при завершении голосового звонка
+Голосовой звонок продолжает работать при блокировке экрана
 # 1.18.0
-английский и украинский интерфейс
+Английский и украинский интерфейс
 # 1.17.4
-издатель при установке: lambdawesta
+Издатель при установке: lambdawesta
 # 1.17.3
-кнопки окна входа больше не уходят под системную панель
-после неверного токена — снова экран входа, а не пустая страница друзей
+Кнопки окна входа больше не уходят под системную панель
+После неверного токена — снова экран входа, а не пустая страница друзей
 # 1.17.2
-неверный или устаревший токен: понятное сообщение и возврат ко входу вместо вечного подключения
-капча на телефоне: объяснение вместо падения приложения
+Неверный или устаревший токен: понятное сообщение и возврат ко входу вместо вечного подключения
+Капча на телефоне: объяснение вместо падения приложения
 # 1.17.1
-токен больше не хранится открытым текстом в настройках приложения
+Токен больше не хранится открытым текстом в настройках приложения
 # 1.17.0
-своё имя пакета и сертификат (ставится как новое приложение)
-пошаговая инструкция по токену вместо ссылки-заглушки
+Своё имя пакета и сертификат (ставится как новое приложение)
+Пошаговая инструкция по токену вместо ссылки-заглушки
 # 1.16.2
-приложение представляется текущей сборкой Discord: новые значки профиля
-номер сборки можно сменить: настройки → сборка клиента
+Приложение представляется текущей сборкой Discord: новые значки профиля
+Номер сборки можно сменить: настройки → сборка клиента
 # 1.16.0
-анимации Windows Phone: страницы влетают «турникетом», плитки и списки — «пером»
+Анимации Windows Phone: страницы влетают «турникетом», плитки и списки — «пером»
 # 1.15.x
-быстрый запуск: быстрый разбор каналов, ролей и прав, без лишних запросов перед подключением
-аватарки хранятся на телефоне, трансляция в горизонтали на весь экран</value>
+Быстрый запуск: быстрый разбор каналов, ролей и прав, без лишних запросов перед подключением
+Аватарки хранятся на телефоне, трансляция в горизонтали на весь экран</value>
   </data>
   <data name="Voice_Camera" xml:space="preserve">
     <value>Камера</value>
@@ -1038,7 +1050,7 @@ Rich Presence: статус «Lyracord · Windows 10 Mobile» в Discord (вкл
     <value>Передача видео с камеры сейчас доступна только во встроенном голосовом движке (Windows 10 Mobile).</value>
   </data>
   <data name="Voice_UserVolume" xml:space="preserve">
-    <value>громкость собеседника</value>
+    <value>Громкость собеседника</value>
   </data>
   <data name="Voice_UserVolumeMute" xml:space="preserve">
     <value>Без звука (0%)</value>
@@ -1316,10 +1328,10 @@ Rich Presence: статус «Lyracord · Windows 10 Mobile» в Discord (вкл
     <value>2FA отключена</value>
   </data>
   <data name="Account_Verified" xml:space="preserve">
-    <value>почта подтверждена</value>
+    <value>Почта подтверждена</value>
   </data>
   <data name="Account_Unverified" xml:space="preserve">
-    <value>почта не подтверждена</value>
+    <value>Почта не подтверждена</value>
   </data>
   <data name="Account_OpenSecurity" xml:space="preserve">
     <value>Windows Hello и защита →</value>
@@ -1389,5 +1401,1688 @@ Rich Presence: статус «Lyracord · Windows 10 Mobile» в Discord (вкл
   </data>
   <data name="Account_LogoutConfirmMessage" xml:space="preserve">
     <value>Вы уверены, что хотите выйти из текущего аккаунта Discord?</value>
+  </data>
+  <data name="Forum_NewPost" xml:space="preserve">
+    <value>Новый пост</value>
+  </data>
+  <data name="Forum_Publish" xml:space="preserve">
+    <value>Опубликовать</value>
+  </data>
+  <data name="Forum_PostTitle" xml:space="preserve">
+    <value>Название поста</value>
+  </data>
+  <data name="Forum_PostMessage" xml:space="preserve">
+    <value>Сообщение</value>
+  </data>
+  <data name="Forum_Tags" xml:space="preserve">
+    <value>Теги (до 5)</value>
+  </data>
+  <data name="Forum_TagsRequired" xml:space="preserve">
+    <value>Теги (нужен хотя бы один, до 5)</value>
+  </data>
+  <data name="Forum_AttachImage" xml:space="preserve">
+    <value>Прикрепить файлы</value>
+  </data>
+  <data name="Forum_NeedTitle" xml:space="preserve">
+    <value>Введите название.</value>
+  </data>
+  <data name="Forum_NeedContent" xml:space="preserve">
+    <value>Напишите сообщение или прикрепите файл.</value>
+  </data>
+  <data name="Forum_NeedTag" xml:space="preserve">
+    <value>В этом форуме нужен хотя бы один тег.</value>
+  </data>
+  <data name="Forum_MaxTags" xml:space="preserve">
+    <value>У поста может быть не больше 5 тегов.</value>
+  </data>
+  <data name="Forum_PostFailed" xml:space="preserve">
+    <value>Пост не создан: {0}</value>
+  </data>
+  <data name="Forum_SortActivity" xml:space="preserve">
+    <value>Сортировка: по активности</value>
+  </data>
+  <data name="Forum_SortNewest" xml:space="preserve">
+    <value>Сортировка: сначала новые</value>
+  </data>
+  <data name="Forum_MaxFiles" xml:space="preserve">
+    <value>Не больше 10 файлов в посте.</value>
+  </data>
+  <data name="Voice_DisconnectedByDiscord" xml:space="preserve">
+    <value>Отключено от «{0}»</value>
+  </data>
+  <data name="Voice_DisconnectedByDiscordHint" xml:space="preserve">
+    <value>Discord завершил звонок: вас выгнали, канал удалён или вы зашли в голос с другого устройства.</value>
+  </data>
+  <data name="Forum_PivotActivity" xml:space="preserve">
+    <value>Активные</value>
+  </data>
+  <data name="Forum_PivotNewest" xml:space="preserve">
+    <value>Новые</value>
+  </data>
+  <data name="Forum_AgoNow" xml:space="preserve">
+    <value>сейчас</value>
+  </data>
+  <data name="Forum_AgoMinutes" xml:space="preserve">
+    <value>{0} мин</value>
+  </data>
+  <data name="Forum_AgoHours" xml:space="preserve">
+    <value>{0} ч</value>
+  </data>
+  <data name="Forum_AgoDays" xml:space="preserve">
+    <value>{0} дн</value>
+  </data>
+  <data name="Header_Mute" xml:space="preserve">
+    <value>Выключить уведомления</value>
+  </data>
+  <data name="Header_Unmute" xml:space="preserve">
+    <value>Включить уведомления</value>
+  </data>
+  <data name="Header_Pins" xml:space="preserve">
+    <value>Закреплённые сообщения</value>
+  </data>
+  <data name="Header_Search" xml:space="preserve">
+    <value>Поиск</value>
+  </data>
+  <data name="Header_PinStart" xml:space="preserve">
+    <value>На начальный экран</value>
+  </data>
+  <data name="Bot_FailedTitle" xml:space="preserve">
+    <value>Бот не ответил</value>
+  </data>
+  <data name="Bot_Failed" xml:space="preserve">
+    <value>Не удалось: бот не в сети или не ответил вовремя.</value>
+  </data>
+  <data name="Bot_ModalSend" xml:space="preserve">
+    <value>Отправить</value>
+  </data>
+  <data name="Bot_ModalCancel" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="Bot_SelectPlaceholder" xml:space="preserve">
+    <value>Сделайте выбор</value>
+  </data>
+  <data name="Poll_HintOne" xml:space="preserve">
+    <value>Выберите один ответ</value>
+  </data>
+  <data name="Poll_HintMany" xml:space="preserve">
+    <value>Выберите один или несколько ответов</value>
+  </data>
+  <data name="Poll_Closed" xml:space="preserve">
+    <value>Опрос завершён</value>
+  </data>
+  <data name="Poll_LeftDays" xml:space="preserve">
+    <value>осталось {0} дн</value>
+  </data>
+  <data name="Poll_LeftHours" xml:space="preserve">
+    <value>осталось {0} ч</value>
+  </data>
+  <data name="Poll_LeftMinutes" xml:space="preserve">
+    <value>осталось {0} мин</value>
+  </data>
+  <data name="Poll_Votes" xml:space="preserve">
+    <value>Голосов: {0}</value>
+  </data>
+  <data name="Message_Forwarded" xml:space="preserve">
+    <value>Переслано</value>
+  </data>
+  <data name="Forward_Title" xml:space="preserve">
+    <value>переслать в</value>
+  </data>
+  <data name="Forward_Search" xml:space="preserve">
+    <value>Поиск чатов и каналов</value>
+  </data>
+  <data name="Forward_Direct" xml:space="preserve">
+    <value>Личные сообщения</value>
+  </data>
+  <data name="Forward_FailedTitle" xml:space="preserve">
+    <value>Не переслано</value>
+  </data>
+  <data name="Forward_Failed" xml:space="preserve">
+    <value>Не удалось переслать сообщение туда.</value>
+  </data>
+  <data name="Voice_RecordFailedTitle" xml:space="preserve">
+    <value>Запись не началась</value>
+  </data>
+  <data name="Voice_RecordFailed" xml:space="preserve">
+    <value>Не удалось включить микрофон. Проверьте, что Lyracord разрешено им пользоваться (Параметры, конфиденциальность, микрофон).</value>
+  </data>
+  <data name="Voice_SendFailedTitle" xml:space="preserve">
+    <value>Не отправлено</value>
+  </data>
+  <data name="Voice_SendFailed" xml:space="preserve">
+    <value>Не удалось отправить голосовое сообщение.</value>
+  </data>
+  <data name="HubStatus.Content" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="ServersTabMentions.Header" xml:space="preserve">
+    <value>упоминания</value>
+  </data>
+  <data name="CustomStatus_Title" xml:space="preserve">
+    <value>свой статус</value>
+  </data>
+  <data name="CustomStatus_TextHeader" xml:space="preserve">
+    <value>Текст статуса</value>
+  </data>
+  <data name="CustomStatus_Placeholder" xml:space="preserve">
+    <value>Чем вы занимаетесь?</value>
+  </data>
+  <data name="CustomStatus_EmojiHeader" xml:space="preserve">
+    <value>Эмодзи</value>
+  </data>
+  <data name="CustomStatus_ClearAfter" xml:space="preserve">
+    <value>Очистить через</value>
+  </data>
+  <data name="CustomStatus_Never" xml:space="preserve">
+    <value>Не очищать</value>
+  </data>
+  <data name="CustomStatus_Today" xml:space="preserve">
+    <value>Сегодня</value>
+  </data>
+  <data name="CustomStatus_4Hours" xml:space="preserve">
+    <value>4 часа</value>
+  </data>
+  <data name="CustomStatus_1Hour" xml:space="preserve">
+    <value>1 час</value>
+  </data>
+  <data name="CustomStatus_30Min" xml:space="preserve">
+    <value>30 минут</value>
+  </data>
+  <data name="CustomStatus_Save" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="CustomStatus_Clear" xml:space="preserve">
+    <value>Очистить</value>
+  </data>
+  <data name="CustomStatus_SetPrompt" xml:space="preserve">
+    <value>Задать свой статус…</value>
+  </data>
+  <data name="CustomStatus_FailedTitle" xml:space="preserve">
+    <value>Статус не сохранён</value>
+  </data>
+  <data name="CustomStatus_Failed" xml:space="preserve">
+    <value>Не удалось обновить статус в Discord.</value>
+  </data>
+  <data name="Unread_Divider" xml:space="preserve">
+    <value>НОВЫЕ СООБЩЕНИЯ</value>
+  </data>
+  <data name="Unread_BannerMore" xml:space="preserve">
+    <value>Ещё от {0} непрочитанных</value>
+  </data>
+  <data name="Unread_MarkRead" xml:space="preserve">
+    <value>Прочитано</value>
+  </data>
+  <data name="Mentions_Everyone" xml:space="preserve">
+    <value>@everyone</value>
+  </data>
+  <data name="Mentions_Roles" xml:space="preserve">
+    <value>@роли</value>
+  </data>
+  <data name="Mentions_Empty" xml:space="preserve">
+    <value>Упоминаний пока нет</value>
+  </data>
+  <data name="Mentions_Error" xml:space="preserve">
+    <value>Не удалось загрузить упоминания</value>
+  </data>
+  <data name="Mentions_Attachment" xml:space="preserve">
+    <value>[вложение]</value>
+  </data>
+  <data name="Mentions_Refresh" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+  <data name="MsgMenu_Reply" xml:space="preserve">
+    <value>Ответить</value>
+  </data>
+  <data name="MsgMenu_Forward" xml:space="preserve">
+    <value>Переслать</value>
+  </data>
+  <data name="MsgMenu_CopyText" xml:space="preserve">
+    <value>Копировать текст</value>
+  </data>
+  <data name="MsgMenu_CopyLink" xml:space="preserve">
+    <value>Копировать ссылку</value>
+  </data>
+  <data name="MsgMenu_Pin" xml:space="preserve">
+    <value>Закрепить</value>
+  </data>
+  <data name="MsgMenu_Unpin" xml:space="preserve">
+    <value>Открепить</value>
+  </data>
+  <data name="MsgMenu_Edit" xml:space="preserve">
+    <value>Изменить</value>
+  </data>
+  <data name="MsgMenu_Delete" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="MsgMenu_Profile" xml:space="preserve">
+    <value>Профиль</value>
+  </data>
+  <data name="MsgMenu_Nickname" xml:space="preserve">
+    <value>Сменить ник</value>
+  </data>
+  <data name="MsgMenu_Kick" xml:space="preserve">
+    <value>Выгнать</value>
+  </data>
+  <data name="MsgMenu_Ban" xml:space="preserve">
+    <value>Забанить</value>
+  </data>
+  <data name="MsgMenu_CopyId" xml:space="preserve">
+    <value>Копировать ID</value>
+  </data>
+  <data name="MsgMenu_MoreReactions" xml:space="preserve">
+    <value>Другие реакции</value>
+  </data>
+  <data name="ProfileMemberSince.Text" xml:space="preserve">
+    <value>В DISCORD С</value>
+  </data>
+  <data name="Channel_JumpToBottom" xml:space="preserve">
+    <value>К последним сообщениям</value>
+  </data>
+  <data name="Header_Notifications" xml:space="preserve">
+    <value>Уведомления</value>
+  </data>
+  <data name="Header_NotificationsMuted" xml:space="preserve">
+    <value>Уведомления (выкл.)</value>
+  </data>
+  <data name="HubQuickSwitch.Content" xml:space="preserve">
+    <value>Быстрый переход</value>
+  </data>
+  <data name="QuickSwitch_Title" xml:space="preserve">
+    <value>быстрый переход</value>
+  </data>
+  <data name="QuickSwitch_SearchPlaceholder" xml:space="preserve">
+    <value>Куда перейти?</value>
+  </data>
+  <data name="QuickSwitch_PrefixHint" xml:space="preserve">
+    <value>@ личные   # каналы   ! голос   * серверы</value>
+  </data>
+  <data name="QuickSwitch_Close" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
+  <data name="QuickSwitch_Guild" xml:space="preserve">
+    <value>Сервер</value>
+  </data>
+  <data name="Notif_MenuItem" xml:space="preserve">
+    <value>Уведомления</value>
+  </data>
+  <data name="Notif_GuildTitle" xml:space="preserve">
+    <value>уведомления: {0}</value>
+  </data>
+  <data name="Notif_ChannelTitle" xml:space="preserve">
+    <value>уведомления: #{0}</value>
+  </data>
+  <data name="Notif_DmTitle" xml:space="preserve">
+    <value>уведомления переписки</value>
+  </data>
+  <data name="Notif_MuteHeader" xml:space="preserve">
+    <value>Отключение звука</value>
+  </data>
+  <data name="Notif_MuteOff" xml:space="preserve">
+    <value>Не отключать</value>
+  </data>
+  <data name="Notif_MuteKeepUntil" xml:space="preserve">
+    <value>До {0}</value>
+  </data>
+  <data name="Notif_Mute15m" xml:space="preserve">
+    <value>На 15 минут</value>
+  </data>
+  <data name="Notif_Mute1h" xml:space="preserve">
+    <value>На 1 час</value>
+  </data>
+  <data name="Notif_Mute8h" xml:space="preserve">
+    <value>На 8 часов</value>
+  </data>
+  <data name="Notif_Mute24h" xml:space="preserve">
+    <value>На 24 часа</value>
+  </data>
+  <data name="Notif_MuteForever" xml:space="preserve">
+    <value>Пока не включу обратно</value>
+  </data>
+  <data name="Notif_CurrentMute" xml:space="preserve">
+    <value>Сейчас отключено: {0}</value>
+  </data>
+  <data name="Notif_LevelHeader" xml:space="preserve">
+    <value>Режим уведомлений</value>
+  </data>
+  <data name="Notif_LevelDefault" xml:space="preserve">
+    <value>Как по умолчанию для сервера</value>
+  </data>
+  <data name="Notif_LevelAll" xml:space="preserve">
+    <value>Все сообщения</value>
+  </data>
+  <data name="Notif_LevelMentions" xml:space="preserve">
+    <value>Только @упоминания</value>
+  </data>
+  <data name="Notif_LevelNothing" xml:space="preserve">
+    <value>Ничего</value>
+  </data>
+  <data name="Notif_SuppressEveryone" xml:space="preserve">
+    <value>Не уведомлять об @everyone и @here</value>
+  </data>
+  <data name="Notif_SuppressRoles" xml:space="preserve">
+    <value>Не уведомлять об упоминаниях ролей</value>
+  </data>
+  <data name="Notif_Save" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="Notif_Failed" xml:space="preserve">
+    <value>Не удалось сохранить настройки уведомлений.</value>
+  </data>
+  <data name="Picker_TabEmoji" xml:space="preserve">
+    <value>Эмодзи</value>
+  </data>
+  <data name="Picker_TabGif" xml:space="preserve">
+    <value>GIF</value>
+  </data>
+  <data name="Picker_TabStickers" xml:space="preserve">
+    <value>Стикеры</value>
+  </data>
+  <data name="Picker_GifSearch" xml:space="preserve">
+    <value>Поиск GIF</value>
+  </data>
+  <data name="Picker_StickerSearch" xml:space="preserve">
+    <value>Поиск стикеров</value>
+  </data>
+  <data name="Picker_GifTrending" xml:space="preserve">
+    <value>Популярные</value>
+  </data>
+  <data name="Picker_GifFavorites" xml:space="preserve">
+    <value>Избранное</value>
+  </data>
+  <data name="Picker_GifFailed" xml:space="preserve">
+    <value>Не удалось загрузить GIF.</value>
+  </data>
+  <data name="Picker_GifEmpty" xml:space="preserve">
+    <value>Ничего не найдено.</value>
+  </data>
+  <data name="Picker_GifFavoritesEmpty" xml:space="preserve">
+    <value>Нет избранных GIF. Нажмите ★ на любом GIF, чтобы сохранить его.</value>
+  </data>
+  <data name="Picker_StickersEmpty" xml:space="preserve">
+    <value>Нет доступных стикеров.</value>
+  </data>
+  <data name="Picker_SendFailedTitle" xml:space="preserve">
+    <value>Не удалось отправить</value>
+  </data>
+  <data name="Picker_SendFailed" xml:space="preserve">
+    <value>Проверьте права в этом канале или подключение и попробуйте снова.</value>
+  </data>
+  <data name="Header_Threads" xml:space="preserve">
+    <value>Ветки</value>
+  </data>
+  <data name="Header_Invite" xml:space="preserve">
+    <value>Пригласить</value>
+  </data>
+  <data name="MsgMenu_CreateThread" xml:space="preserve">
+    <value>Создать ветку</value>
+  </data>
+  <data name="Threads_Title" xml:space="preserve">
+    <value>ветки #{0}</value>
+  </data>
+  <data name="Threads_TabActive" xml:space="preserve">
+    <value>Активные</value>
+  </data>
+  <data name="Threads_TabArchived" xml:space="preserve">
+    <value>Архивные</value>
+  </data>
+  <data name="Threads_SearchPlaceholder" xml:space="preserve">
+    <value>Фильтр по названию</value>
+  </data>
+  <data name="Threads_Loading" xml:space="preserve">
+    <value>Загрузка веток…</value>
+  </data>
+  <data name="Threads_EmptyActive" xml:space="preserve">
+    <value>В этом канале нет активных веток.</value>
+  </data>
+  <data name="Threads_EmptyArchived" xml:space="preserve">
+    <value>Архивных веток нет.</value>
+  </data>
+  <data name="Threads_LoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить ветки.</value>
+  </data>
+  <data name="Threads_New" xml:space="preserve">
+    <value>+ создать ветку</value>
+  </data>
+  <data name="Threads_MessagesCount" xml:space="preserve">
+    <value>{0} сообщ.</value>
+  </data>
+  <data name="Threads_StatusJoined" xml:space="preserve">
+    <value>Вы в ветке</value>
+  </data>
+  <data name="Threads_StatusLocked" xml:space="preserve">
+    <value>Закрыта</value>
+  </data>
+  <data name="Threads_StatusArchived" xml:space="preserve">
+    <value>В архиве</value>
+  </data>
+  <data name="Threads_CreateTitle" xml:space="preserve">
+    <value>новая ветка в #{0}</value>
+  </data>
+  <data name="Threads_CreateFromMessageTitle" xml:space="preserve">
+    <value>ветка из сообщения</value>
+  </data>
+  <data name="Threads_NameHeader" xml:space="preserve">
+    <value>Название ветки</value>
+  </data>
+  <data name="Threads_NamePlaceholder" xml:space="preserve">
+    <value>Введите название…</value>
+  </data>
+  <data name="Threads_NameRequired" xml:space="preserve">
+    <value>Введите название ветки.</value>
+  </data>
+  <data name="Threads_ArchiveHeader" xml:space="preserve">
+    <value>Скрывать при неактивности</value>
+  </data>
+  <data name="Threads_Archive1h" xml:space="preserve">
+    <value>1 час</value>
+  </data>
+  <data name="Threads_Archive24h" xml:space="preserve">
+    <value>24 часа</value>
+  </data>
+  <data name="Threads_Archive3d" xml:space="preserve">
+    <value>3 дня</value>
+  </data>
+  <data name="Threads_Archive7d" xml:space="preserve">
+    <value>7 дней</value>
+  </data>
+  <data name="Threads_PrivateCheck" xml:space="preserve">
+    <value>Приватная ветка (только по приглашению)</value>
+  </data>
+  <data name="Threads_CreateButton" xml:space="preserve">
+    <value>Создать</value>
+  </data>
+  <data name="Threads_CreateFailed" xml:space="preserve">
+    <value>Не удалось создать ветку. Проверьте права в канале.</value>
+  </data>
+  <data name="Threads_Join" xml:space="preserve">
+    <value>Присоединиться к ветке</value>
+  </data>
+  <data name="Threads_Leave" xml:space="preserve">
+    <value>Покинуть ветку</value>
+  </data>
+  <data name="Threads_JoinLeaveErrorTitle" xml:space="preserve">
+    <value>Ветка</value>
+  </data>
+  <data name="Threads_JoinLeaveError" xml:space="preserve">
+    <value>Не удалось обновить участие в ветке.</value>
+  </data>
+  <data name="Invite_Title" xml:space="preserve">
+    <value>приглашение — {0}</value>
+  </data>
+  <data name="Invite_ChannelHeader" xml:space="preserve">
+    <value>Канал</value>
+  </data>
+  <data name="Invite_ExpiryHeader" xml:space="preserve">
+    <value>Срок действия</value>
+  </data>
+  <data name="Invite_Exp30m" xml:space="preserve">
+    <value>30 минут</value>
+  </data>
+  <data name="Invite_Exp1h" xml:space="preserve">
+    <value>1 час</value>
+  </data>
+  <data name="Invite_Exp6h" xml:space="preserve">
+    <value>6 часов</value>
+  </data>
+  <data name="Invite_Exp12h" xml:space="preserve">
+    <value>12 часов</value>
+  </data>
+  <data name="Invite_Exp1d" xml:space="preserve">
+    <value>1 день</value>
+  </data>
+  <data name="Invite_Exp7d" xml:space="preserve">
+    <value>7 дней</value>
+  </data>
+  <data name="Invite_ExpNever" xml:space="preserve">
+    <value>Бессрочно</value>
+  </data>
+  <data name="Invite_MaxUsesHeader" xml:space="preserve">
+    <value>Лимит использований</value>
+  </data>
+  <data name="Invite_UsesUnlimited" xml:space="preserve">
+    <value>Без ограничений</value>
+  </data>
+  <data name="Invite_UsesCount" xml:space="preserve">
+    <value>{0}</value>
+  </data>
+  <data name="Invite_Temporary" xml:space="preserve">
+    <value>Временное участие (исключить при выходе без роли)</value>
+  </data>
+  <data name="Invite_CreateButton" xml:space="preserve">
+    <value>Создать ссылку</value>
+  </data>
+  <data name="Invite_CreateAnother" xml:space="preserve">
+    <value>Создать новую</value>
+  </data>
+  <data name="Invite_CopyButton" xml:space="preserve">
+    <value>Копировать ссылку</value>
+  </data>
+  <data name="Invite_Copied" xml:space="preserve">
+    <value>Ссылка скопирована в буфер обмена.</value>
+  </data>
+  <data name="Invite_NoPermission" xml:space="preserve">
+    <value>У вас нет прав на создание приглашений на этом сервере.</value>
+  </data>
+  <data name="Invite_Failed" xml:space="preserve">
+    <value>Не удалось создать приглашение.</value>
+  </data>
+  <data name="HubAccounts.Content" xml:space="preserve">
+    <value>Аккаунты</value>
+  </data>
+  <data name="Settings_LiteMode" xml:space="preserve">
+    <value>Лёгкий режим</value>
+  </data>
+  <data name="Settings_LiteModeOn" xml:space="preserve">
+    <value>Включён — экономия ОЗУ и трафика: без анимаций, GIF, Lottie и компактные превью</value>
+  </data>
+  <data name="Settings_LiteModeOff" xml:space="preserve">
+    <value>Выключен — полные превью и анимации</value>
+  </data>
+  <data name="Settings_CacheManageStats" xml:space="preserve">
+    <value>{0} файлов · {1} МБ (нажмите для управления)</value>
+  </data>
+  <data name="Settings_SwitchAccounts" xml:space="preserve">
+    <value>Аккаунты</value>
+  </data>
+  <data name="Settings_SwitchAccountsDesc" xml:space="preserve">
+    <value>Переключение и добавление аккаунтов ({0} сохр.)</value>
+  </data>
+  <data name="Media_LiteModeTitle" xml:space="preserve">
+    <value>Лёгкий режим (1 ГБ ОЗУ / экономия трафика)</value>
+  </data>
+  <data name="Media_LiteModeDesc" xml:space="preserve">
+    <value>Отключает автопроигрывание GIF, анимированные эмодзи, Lottie-стикеры и 3D-переходы, уменьшает размер превью картинок и кэш в памяти.</value>
+  </data>
+  <data name="Media_CacheSectionTitle" xml:space="preserve">
+    <value>Хранилище и кэш</value>
+  </data>
+  <data name="Media_ManageCacheButton" xml:space="preserve">
+    <value>Управление кэшем…</value>
+  </data>
+  <data name="Cache_DialogTitle" xml:space="preserve">
+    <value>управление кэшем</value>
+  </data>
+  <data name="Cache_TotalSummary" xml:space="preserve">
+    <value>Всего занято: {0} ({1} файлов)</value>
+  </data>
+  <data name="Cache_CatImages" xml:space="preserve">
+    <value>Аватары, иконки и эмодзи</value>
+  </data>
+  <data name="Cache_CatChatMedia" xml:space="preserve">
+    <value>Картинки из чатов</value>
+  </data>
+  <data name="Cache_CatGuilds" xml:space="preserve">
+    <value>Кэш серверов</value>
+  </data>
+  <data name="Cache_CatTemp" xml:space="preserve">
+    <value>Временные файлы и журналы</value>
+  </data>
+  <data name="Cache_RowMeta" xml:space="preserve">
+    <value>{0} файлов · {1}</value>
+  </data>
+  <data name="Cache_ClearOne" xml:space="preserve">
+    <value>Очистить</value>
+  </data>
+  <data name="Cache_ClearAll" xml:space="preserve">
+    <value>Очистить всё</value>
+  </data>
+  <data name="Cache_Clearing" xml:space="preserve">
+    <value>Очистка…</value>
+  </data>
+  <data name="Accounts_DialogTitle" xml:space="preserve">
+    <value>аккаунты</value>
+  </data>
+  <data name="Accounts_ActiveBadge" xml:space="preserve">
+    <value>Активный</value>
+  </data>
+  <data name="Accounts_AddButton" xml:space="preserve">
+    <value>+ добавить аккаунт</value>
+  </data>
+  <data name="Accounts_SwitchButton" xml:space="preserve">
+    <value>Переключить аккаунт</value>
+  </data>
+  <data name="Accounts_NoneSaved" xml:space="preserve">
+    <value>Нет сохранённых аккаунтов.</value>
+  </data>
+  <data name="Accounts_RemoveTooltip" xml:space="preserve">
+    <value>Удалить с устройства</value>
+  </data>
+  <data name="Account_SavedCountButton" xml:space="preserve">
+    <value>Сохранённые аккаунты ({0})</value>
+  </data>
+  <data name="EditGuild_Title" xml:space="preserve">
+    <value>изменить сервер</value>
+  </data>
+  <data name="EditGuild_IconHeader" xml:space="preserve">
+    <value>Иконка сервера</value>
+  </data>
+  <data name="EditGuild_ChangeIcon" xml:space="preserve">
+    <value>Сменить иконку</value>
+  </data>
+  <data name="EditGuild_RemoveIcon" xml:space="preserve">
+    <value>Удалить иконку</value>
+  </data>
+  <data name="EditGuild_NameHeader" xml:space="preserve">
+    <value>Название сервера</value>
+  </data>
+  <data name="EditGuild_NamePlaceholder" xml:space="preserve">
+    <value>Введите название…</value>
+  </data>
+  <data name="EditGuild_NotificationsHeader" xml:space="preserve">
+    <value>Уведомления по умолчанию</value>
+  </data>
+  <data name="EditGuild_NotifAll" xml:space="preserve">
+    <value>Все сообщения</value>
+  </data>
+  <data name="EditGuild_NotifMentions" xml:space="preserve">
+    <value>Только @упоминания</value>
+  </data>
+  <data name="EditGuild_Save" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="EditGuild_Cancel" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="EditGuild_NameInvalid" xml:space="preserve">
+    <value>Название сервера должно быть от 2 до 100 символов.</value>
+  </data>
+  <data name="EditGuild_IconTooLarge" xml:space="preserve">
+    <value>Файл иконки слишком большой (максимум 8 МБ).</value>
+  </data>
+  <data name="EditGuild_IconLoadFailed" xml:space="preserve">
+    <value>Не удалось открыть выбранное изображение.</value>
+  </data>
+  <data name="EditGuild_SaveFailed" xml:space="preserve">
+    <value>Не удалось сохранить настройки сервера.</value>
+  </data>
+  <data name="GuildMenu_Edit" xml:space="preserve">
+    <value>Изменить сервер</value>
+  </data>
+  <data name="LeaveGuild_MenuItem" xml:space="preserve">
+    <value>Покинуть сервер</value>
+  </data>
+  <data name="LeaveGuild_Title" xml:space="preserve">
+    <value>покинуть сервер</value>
+  </data>
+  <data name="LeaveGuild_Text" xml:space="preserve">
+    <value>Покинуть «{0}»? Вернуться можно будет только по приглашению.</value>
+  </data>
+  <data name="LeaveGuild_Confirm" xml:space="preserve">
+    <value>Покинуть</value>
+  </data>
+  <data name="LeaveGuild_Failed" xml:space="preserve">
+    <value>Не удалось покинуть сервер. Проверьте соединение и попробуйте ещё раз.</value>
+  </data>
+  <data name="Slash_Send" xml:space="preserve">
+    <value>Отправить</value>
+  </data>
+  <data name="Slash_Cancel" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="Slash_Sending" xml:space="preserve">
+    <value>Отправка…</value>
+  </data>
+  <data name="Slash_Failed" xml:space="preserve">
+    <value>Не удалось отправить команду. Возможно, бот не в сети или не ответил вовремя.</value>
+  </data>
+  <data name="Slash_NotSet" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="Slash_Yes" xml:space="preserve">
+    <value>Да</value>
+  </data>
+  <data name="Slash_No" xml:space="preserve">
+    <value>Нет</value>
+  </data>
+  <data name="Slash_Choose" xml:space="preserve">
+    <value>Выберите…</value>
+  </data>
+  <data name="Slash_UserPlaceholder" xml:space="preserve">
+    <value>Имя, @логин или ID</value>
+  </data>
+  <data name="Slash_MentionablePlaceholder" xml:space="preserve">
+    <value>Участник, @роль или ID</value>
+  </data>
+  <data name="Slash_AttachmentUnsupported" xml:space="preserve">
+    <value>Файловые вложения для slash-команд пока не поддерживаются.</value>
+  </data>
+  <data name="Slash_Required" xml:space="preserve">
+    <value>Заполните поле «{0}».</value>
+  </data>
+  <data name="Slash_TooShort" xml:space="preserve">
+    <value>В поле «{0}» должно быть не менее {1} символов.</value>
+  </data>
+  <data name="Slash_TooLong" xml:space="preserve">
+    <value>В поле «{0}» должно быть не более {1} символов.</value>
+  </data>
+  <data name="Slash_InvalidInteger" xml:space="preserve">
+    <value>Введите целое число в поле «{0}».</value>
+  </data>
+  <data name="Slash_InvalidNumber" xml:space="preserve">
+    <value>Введите число в поле «{0}».</value>
+  </data>
+  <data name="Slash_TooSmall" xml:space="preserve">
+    <value>Значение «{0}» должно быть не меньше {1}.</value>
+  </data>
+  <data name="Slash_TooLarge" xml:space="preserve">
+    <value>Значение «{0}» должно быть не больше {1}.</value>
+  </data>
+  <data name="Slash_InvalidUser" xml:space="preserve">
+    <value>Выберите пользователя из списка или введите числовой ID в поле «{0}».</value>
+  </data>
+  <data name="Slash_InvalidMentionable" xml:space="preserve">
+    <value>Выберите пользователя или роль из списка либо введите числовой ID в поле «{0}».</value>
+  </data>
+  <data name="Slash_CurrentChannel" xml:space="preserve">
+    <value>Текущий чат</value>
+  </data>
+  <data name="Poll_CreateTitle" xml:space="preserve">
+    <value>новый опрос</value>
+  </data>
+  <data name="Poll_QuestionHeader" xml:space="preserve">
+    <value>Вопрос</value>
+  </data>
+  <data name="Poll_QuestionPlaceholder" xml:space="preserve">
+    <value>Задайте вопрос…</value>
+  </data>
+  <data name="Poll_AnswersHeader" xml:space="preserve">
+    <value>Варианты ответа</value>
+  </data>
+  <data name="Poll_AnswerPlaceholder" xml:space="preserve">
+    <value>Ответ {0}</value>
+  </data>
+  <data name="Poll_AddAnswer" xml:space="preserve">
+    <value>+ добавить вариант</value>
+  </data>
+  <data name="Poll_DurationHeader" xml:space="preserve">
+    <value>Длительность</value>
+  </data>
+  <data name="Poll_Duration1h" xml:space="preserve">
+    <value>1 час</value>
+  </data>
+  <data name="Poll_Duration4h" xml:space="preserve">
+    <value>4 часа</value>
+  </data>
+  <data name="Poll_Duration8h" xml:space="preserve">
+    <value>8 часов</value>
+  </data>
+  <data name="Poll_Duration24h" xml:space="preserve">
+    <value>24 часа</value>
+  </data>
+  <data name="Poll_Duration3d" xml:space="preserve">
+    <value>3 дня</value>
+  </data>
+  <data name="Poll_Duration1w" xml:space="preserve">
+    <value>1 неделя</value>
+  </data>
+  <data name="Poll_Duration2w" xml:space="preserve">
+    <value>2 недели</value>
+  </data>
+  <data name="Poll_AllowMultiple" xml:space="preserve">
+    <value>Разрешить несколько ответов</value>
+  </data>
+  <data name="Poll_Send" xml:space="preserve">
+    <value>Отправить</value>
+  </data>
+  <data name="Poll_Cancel" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="Poll_Sending" xml:space="preserve">
+    <value>Отправка…</value>
+  </data>
+  <data name="Poll_QuestionRequired" xml:space="preserve">
+    <value>Введите вопрос для опроса.</value>
+  </data>
+  <data name="Poll_MinAnswersRequired" xml:space="preserve">
+    <value>Введите хотя бы два варианта ответа.</value>
+  </data>
+  <data name="Poll_Failed" xml:space="preserve">
+    <value>Не удалось отправить опрос.</value>
+  </data>
+  <data name="FriendPicker_Title" xml:space="preserve">
+    <value>выбор друзей</value>
+  </data>
+  <data name="FriendPicker_Confirm" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="FriendPicker_Cancel" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="FriendPicker_SearchPlaceholder" xml:space="preserve">
+    <value>Поиск друзей…</value>
+  </data>
+  <data name="FriendPicker_SelectedCount" xml:space="preserve">
+    <value>Выбрано {0} из {1}</value>
+  </data>
+  <data name="FriendPicker_Empty" xml:space="preserve">
+    <value>Нет друзей, которых можно выбрать.</value>
+  </data>
+  <data name="FriendPicker_NoMatch" xml:space="preserve">
+    <value>Никого не найдено.</value>
+  </data>
+  <data name="Group_NewTitle" xml:space="preserve">
+    <value>новая группа</value>
+  </data>
+  <data name="Group_Create" xml:space="preserve">
+    <value>Создать</value>
+  </data>
+  <data name="Group_AddTitle" xml:space="preserve">
+    <value>добавить людей</value>
+  </data>
+  <data name="Group_Add" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="Group_FullTitle" xml:space="preserve">
+    <value>группа заполнена</value>
+  </data>
+  <data name="Group_Full" xml:space="preserve">
+    <value>В группе может быть не больше 10 человек.</value>
+  </data>
+  <data name="Group_FailedTitle" xml:space="preserve">
+    <value>группа</value>
+  </data>
+  <data name="Group_AddFailed" xml:space="preserve">
+    <value>Не удалось добавить: {0}. Возможно, они не принимают приглашения в группы.</value>
+  </data>
+  <data name="Group_CreateFailed" xml:space="preserve">
+    <value>Не удалось создать группу. Проверьте соединение и попробуйте ещё раз.</value>
+  </data>
+  <data name="Group_RenameTitle" xml:space="preserve">
+    <value>название группы</value>
+  </data>
+  <data name="Group_RenamePlaceholder" xml:space="preserve">
+    <value>Пусто — имена участников</value>
+  </data>
+  <data name="Group_Save" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="Group_RenameFailed" xml:space="preserve">
+    <value>Не удалось переименовать группу.</value>
+  </data>
+  <data name="Group_LeaveTitle" xml:space="preserve">
+    <value>покинуть группу</value>
+  </data>
+  <data name="Group_LeaveText" xml:space="preserve">
+    <value>Покинуть эту группу? Вернуться можно, только если вас снова добавят.</value>
+  </data>
+  <data name="Group_LeaveConfirm" xml:space="preserve">
+    <value>Покинуть</value>
+  </data>
+  <data name="Group_LeaveFailed" xml:space="preserve">
+    <value>Не удалось покинуть группу.</value>
+  </data>
+  <data name="Group_AddMenu" xml:space="preserve">
+    <value>Добавить людей</value>
+  </data>
+  <data name="Group_NewWithMenu" xml:space="preserve">
+    <value>Новая группа с ним</value>
+  </data>
+  <data name="Group_RenameMenu" xml:space="preserve">
+    <value>Переименовать</value>
+  </data>
+  <data name="Group_LeaveMenu" xml:space="preserve">
+    <value>Покинуть группу</value>
+  </data>
+  <data name="Events_Title" xml:space="preserve">
+    <value>события</value>
+  </data>
+  <data name="Events_Loading" xml:space="preserve">
+    <value>Загрузка…</value>
+  </data>
+  <data name="Events_Empty" xml:space="preserve">
+    <value>Запланированных событий нет.</value>
+  </data>
+  <data name="Events_LoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить события.</value>
+  </data>
+  <data name="Events_Live" xml:space="preserve">
+    <value>Идёт сейчас</value>
+  </data>
+  <data name="Events_InHours" xml:space="preserve">
+    <value>через {0} ч</value>
+  </data>
+  <data name="Events_InMinutes" xml:space="preserve">
+    <value>через {0} мин</value>
+  </data>
+  <data name="Events_UnknownChannel" xml:space="preserve">
+    <value>Голосовой канал</value>
+  </data>
+  <data name="Events_Interested_One" xml:space="preserve">
+    <value>{0} интересующийся</value>
+  </data>
+  <data name="Events_Interested_Few" xml:space="preserve">
+    <value>{0} интересующихся</value>
+  </data>
+  <data name="Events_Interested_Many" xml:space="preserve">
+    <value>{0} интересующихся</value>
+  </data>
+  <data name="Events_InterestedOn" xml:space="preserve">
+    <value>Интересно ✓</value>
+  </data>
+  <data name="Events_InterestedOff" xml:space="preserve">
+    <value>Интересно</value>
+  </data>
+  <data name="Events_OpenChannel" xml:space="preserve">
+    <value>Открыть канал</value>
+  </data>
+  <data name="Events_InterestFailed" xml:space="preserve">
+    <value>Не удалось обновить отметку.</value>
+  </data>
+  <data name="Group_MembersMenu" xml:space="preserve">
+    <value>Участники</value>
+  </data>
+  <data name="Group_MembersTitle" xml:space="preserve">
+    <value>участники ({0})</value>
+  </data>
+  <data name="Group_Owner" xml:space="preserve">
+    <value>владелец</value>
+  </data>
+  <data name="Group_You" xml:space="preserve">
+    <value>вы</value>
+  </data>
+  <data name="Group_Remove" xml:space="preserve">
+    <value>Исключить</value>
+  </data>
+  <data name="Group_RemoveConfirm" xml:space="preserve">
+    <value>Точно?</value>
+  </data>
+  <data name="Group_RemoveFailed" xml:space="preserve">
+    <value>Не удалось исключить участника. Это может только владелец группы.</value>
+  </data>
+  <data name="GuildMenu_Manage" xml:space="preserve">
+    <value>Управление сервером</value>
+  </data>
+  <data name="GuildMenu_Roles" xml:space="preserve">
+    <value>Роли</value>
+  </data>
+  <data name="GuildMenu_AuditLog" xml:space="preserve">
+    <value>Журнал аудита</value>
+  </data>
+  <data name="MsgMenu_Roles" xml:space="preserve">
+    <value>Роли</value>
+  </data>
+  <data name="Roles_Title" xml:space="preserve">
+    <value>роли</value>
+  </data>
+  <data name="Roles_Create" xml:space="preserve">
+    <value>+ новая роль</value>
+  </data>
+  <data name="Roles_Count" xml:space="preserve">
+    <value>Ролей: {0}, сверху самые старшие</value>
+  </data>
+  <data name="Roles_Bot" xml:space="preserve">
+    <value>Бот</value>
+  </data>
+  <data name="Roles_Above" xml:space="preserve">
+    <value>Выше вашей</value>
+  </data>
+  <data name="Roles_NoPermission" xml:space="preserve">
+    <value>У вас нет права «Управлять ролями» на этом сервере.</value>
+  </data>
+  <data name="Roles_NewName" xml:space="preserve">
+    <value>Новая роль</value>
+  </data>
+  <data name="Roles_FailedTitle" xml:space="preserve">
+    <value>Роли</value>
+  </data>
+  <data name="Roles_CreateFailed" xml:space="preserve">
+    <value>Не удалось создать роль: Discord мог отказать.</value>
+  </data>
+  <data name="Roles_EditTitle" xml:space="preserve">
+    <value>роль</value>
+  </data>
+  <data name="Roles_Name" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="Roles_Color" xml:space="preserve">
+    <value>Цвет</value>
+  </data>
+  <data name="Roles_Hoist" xml:space="preserve">
+    <value>Показывать участников с этой ролью отдельно в списке</value>
+  </data>
+  <data name="Roles_Mentionable" xml:space="preserve">
+    <value>Разрешить всем упоминать эту роль через @</value>
+  </data>
+  <data name="Roles_Permissions" xml:space="preserve">
+    <value>Права: {0} из {1}</value>
+  </data>
+  <data name="Roles_PermNote" xml:space="preserve">
+    <value>Серые — права, которых нет у вас самих: Discord не даёт их выдавать. Права, которых нет в этом списке, остаются как были.</value>
+  </data>
+  <data name="Roles_MoveUp" xml:space="preserve">
+    <value>▲ выше</value>
+  </data>
+  <data name="Roles_MoveDown" xml:space="preserve">
+    <value>▼ ниже</value>
+  </data>
+  <data name="Roles_CantMoveUp" xml:space="preserve">
+    <value>Выше нельзя: роль сверху ваша или выше вашей.</value>
+  </data>
+  <data name="Roles_CantMoveDown" xml:space="preserve">
+    <value>Роль уже самая нижняя.</value>
+  </data>
+  <data name="Roles_MoveFailed" xml:space="preserve">
+    <value>Не удалось переместить роль.</value>
+  </data>
+  <data name="Roles_Delete" xml:space="preserve">
+    <value>Удалить роль</value>
+  </data>
+  <data name="Roles_DeleteConfirm" xml:space="preserve">
+    <value>Удалить? нажмите ещё раз</value>
+  </data>
+  <data name="Roles_DeleteFailed" xml:space="preserve">
+    <value>Не удалось удалить роль.</value>
+  </data>
+  <data name="Roles_NameEmpty" xml:space="preserve">
+    <value>У роли должно быть название.</value>
+  </data>
+  <data name="Roles_SaveFailed" xml:space="preserve">
+    <value>Не удалось сохранить. Discord не даёт менять роли выше вашей и выдавать права, которых у вас нет.</value>
+  </data>
+  <data name="Roles_MemberTitle" xml:space="preserve">
+    <value>роли: {0}</value>
+  </data>
+  <data name="Roles_NoneToGive" xml:space="preserve">
+    <value>На сервере нет ролей, которые вы можете выдать.</value>
+  </data>
+  <data name="Roles_MemberFailed" xml:space="preserve">
+    <value>Не удалось изменений: {0}. Остальные сохранены.</value>
+  </data>
+  <data name="PermGroup_General" xml:space="preserve">
+    <value>Общие</value>
+  </data>
+  <data name="PermGroup_Members" xml:space="preserve">
+    <value>Участники</value>
+  </data>
+  <data name="PermGroup_Text" xml:space="preserve">
+    <value>Текстовые каналы</value>
+  </data>
+  <data name="PermGroup_Voice" xml:space="preserve">
+    <value>Голосовые каналы</value>
+  </data>
+  <data name="PermGroup_Events" xml:space="preserve">
+    <value>События</value>
+  </data>
+  <data name="PermGroup_Advanced" xml:space="preserve">
+    <value>Особые</value>
+  </data>
+  <data name="Perm_ViewChannel" xml:space="preserve">
+    <value>Просматривать каналы</value>
+  </data>
+  <data name="Perm_ManageChannels" xml:space="preserve">
+    <value>Управлять каналами</value>
+  </data>
+  <data name="Perm_ManageRoles" xml:space="preserve">
+    <value>Управлять ролями</value>
+  </data>
+  <data name="Perm_ManageExpressions" xml:space="preserve">
+    <value>Управлять эмодзи, стикерами и звуками</value>
+  </data>
+  <data name="Perm_ViewAuditLog" xml:space="preserve">
+    <value>Просматривать журнал аудита</value>
+  </data>
+  <data name="Perm_ManageWebhooks" xml:space="preserve">
+    <value>Управлять вебхуками</value>
+  </data>
+  <data name="Perm_ManageGuild" xml:space="preserve">
+    <value>Управлять сервером</value>
+  </data>
+  <data name="Perm_CreateInvite" xml:space="preserve">
+    <value>Создавать приглашения</value>
+  </data>
+  <data name="Perm_ChangeNickname" xml:space="preserve">
+    <value>Менять свой никнейм</value>
+  </data>
+  <data name="Perm_ManageNicknames" xml:space="preserve">
+    <value>Управлять никнеймами</value>
+  </data>
+  <data name="Perm_KickMembers" xml:space="preserve">
+    <value>Исключать участников</value>
+  </data>
+  <data name="Perm_BanMembers" xml:space="preserve">
+    <value>Банить участников</value>
+  </data>
+  <data name="Perm_ModerateMembers" xml:space="preserve">
+    <value>Отправлять в тайм-аут</value>
+  </data>
+  <data name="Perm_SendMessages" xml:space="preserve">
+    <value>Отправлять сообщения</value>
+  </data>
+  <data name="Perm_SendInThreads" xml:space="preserve">
+    <value>Писать в ветках</value>
+  </data>
+  <data name="Perm_CreatePublicThreads" xml:space="preserve">
+    <value>Создавать публичные ветки</value>
+  </data>
+  <data name="Perm_CreatePrivateThreads" xml:space="preserve">
+    <value>Создавать приватные ветки</value>
+  </data>
+  <data name="Perm_EmbedLinks" xml:space="preserve">
+    <value>Встраивать ссылки</value>
+  </data>
+  <data name="Perm_AttachFiles" xml:space="preserve">
+    <value>Прикреплять файлы</value>
+  </data>
+  <data name="Perm_AddReactions" xml:space="preserve">
+    <value>Ставить реакции</value>
+  </data>
+  <data name="Perm_ExternalEmojis" xml:space="preserve">
+    <value>Использовать чужие эмодзи</value>
+  </data>
+  <data name="Perm_ExternalStickers" xml:space="preserve">
+    <value>Использовать чужие стикеры</value>
+  </data>
+  <data name="Perm_MentionEveryone" xml:space="preserve">
+    <value>Упоминать @everyone, @here и все роли</value>
+  </data>
+  <data name="Perm_ManageMessages" xml:space="preserve">
+    <value>Управлять сообщениями</value>
+  </data>
+  <data name="Perm_ManageThreads" xml:space="preserve">
+    <value>Управлять ветками</value>
+  </data>
+  <data name="Perm_ReadHistory" xml:space="preserve">
+    <value>Читать историю сообщений</value>
+  </data>
+  <data name="Perm_UseCommands" xml:space="preserve">
+    <value>Использовать команды приложений</value>
+  </data>
+  <data name="Perm_VoiceMessages" xml:space="preserve">
+    <value>Отправлять голосовые сообщения</value>
+  </data>
+  <data name="Perm_SendPolls" xml:space="preserve">
+    <value>Создавать опросы</value>
+  </data>
+  <data name="Perm_Connect" xml:space="preserve">
+    <value>Подключаться</value>
+  </data>
+  <data name="Perm_Speak" xml:space="preserve">
+    <value>Говорить</value>
+  </data>
+  <data name="Perm_Stream" xml:space="preserve">
+    <value>Видео и демонстрация экрана</value>
+  </data>
+  <data name="Perm_Soundboard" xml:space="preserve">
+    <value>Использовать звуковую панель</value>
+  </data>
+  <data name="Perm_VoiceActivity" xml:space="preserve">
+    <value>Режим активации по голосу</value>
+  </data>
+  <data name="Perm_PrioritySpeaker" xml:space="preserve">
+    <value>Приоритетный режим</value>
+  </data>
+  <data name="Perm_MuteMembers" xml:space="preserve">
+    <value>Отключать микрофон участникам</value>
+  </data>
+  <data name="Perm_DeafenMembers" xml:space="preserve">
+    <value>Отключать звук участникам</value>
+  </data>
+  <data name="Perm_MoveMembers" xml:space="preserve">
+    <value>Перемещать участников</value>
+  </data>
+  <data name="Perm_CreateEvents" xml:space="preserve">
+    <value>Создавать события</value>
+  </data>
+  <data name="Perm_ManageEvents" xml:space="preserve">
+    <value>Управлять событиями</value>
+  </data>
+  <data name="Perm_Administrator" xml:space="preserve">
+    <value>Администратор: все права, настройки каналов не действуют</value>
+  </data>
+  <data name="Audit_Title" xml:space="preserve">
+    <value>журнал аудита</value>
+  </data>
+  <data name="Audit_FilterAll" xml:space="preserve">
+    <value>Все действия</value>
+  </data>
+  <data name="Audit_More" xml:space="preserve">
+    <value>Показать ещё</value>
+  </data>
+  <data name="Audit_Loading" xml:space="preserve">
+    <value>Загрузка…</value>
+  </data>
+  <data name="Audit_Empty" xml:space="preserve">
+    <value>Здесь пока ничего нет.</value>
+  </data>
+  <data name="Audit_LoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить журнал. Для него нужно право «Просматривать журнал аудита».</value>
+  </data>
+  <data name="Audit_System" xml:space="preserve">
+    <value>Discord</value>
+  </data>
+  <data name="Audit_Reason" xml:space="preserve">
+    <value>Причина: {0}</value>
+  </data>
+  <data name="Audit_Unknown" xml:space="preserve">
+    <value>Действие №{0}</value>
+  </data>
+  <data name="Audit_MsgDeleted" xml:space="preserve">
+    <value>Сообщений: {0}, в {1}</value>
+  </data>
+  <data name="Audit_MsgBulk" xml:space="preserve">
+    <value>Сообщений: {0}</value>
+  </data>
+  <data name="Audit_Prune" xml:space="preserve">
+    <value>Исключено: {0}, неактивны {1} дн.</value>
+  </data>
+  <data name="Audit_Moved" xml:space="preserve">
+    <value>Перемещено: {0}, в {1}</value>
+  </data>
+  <data name="Audit_Disconnected" xml:space="preserve">
+    <value>Отключено: {0}</value>
+  </data>
+  <data name="Audit_Overwrite" xml:space="preserve">
+    <value>Для {0}</value>
+  </data>
+  <data name="Audit_MoreChanges" xml:space="preserve">
+    <value>и ещё {0}</value>
+  </data>
+  <data name="Audit_TimeoutUntil" xml:space="preserve">
+    <value>Тайм-аут до {0}</value>
+  </data>
+  <data name="Audit_TimeoutEnded" xml:space="preserve">
+    <value>Тайм-аут снят</value>
+  </data>
+  <data name="Audit_Timeout" xml:space="preserve">
+    <value>Тайм-аут</value>
+  </data>
+  <data name="Audit_Changed" xml:space="preserve">
+    <value>изменено</value>
+  </data>
+  <data name="Audit_None" xml:space="preserve">
+    <value>нет</value>
+  </data>
+  <data name="Audit_Yes" xml:space="preserve">
+    <value>да</value>
+  </data>
+  <data name="Audit_No" xml:space="preserve">
+    <value>нет</value>
+  </data>
+  <data name="Audit_Off" xml:space="preserve">
+    <value>выкл.</value>
+  </data>
+  <data name="Audit_Hours" xml:space="preserve">
+    <value>{0} ч</value>
+  </data>
+  <data name="Audit_Minutes" xml:space="preserve">
+    <value>{0} мин</value>
+  </data>
+  <data name="Audit_Seconds" xml:space="preserve">
+    <value>{0} с</value>
+  </data>
+  <data name="AuditKey_roles" xml:space="preserve">
+    <value>Роли</value>
+  </data>
+  <data name="AuditKey_permissions" xml:space="preserve">
+    <value>Права</value>
+  </data>
+  <data name="AuditKey_allow" xml:space="preserve">
+    <value>Разрешено</value>
+  </data>
+  <data name="AuditKey_deny" xml:space="preserve">
+    <value>Запрещено</value>
+  </data>
+  <data name="AuditKey_name" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="AuditKey_nick" xml:space="preserve">
+    <value>Никнейм</value>
+  </data>
+  <data name="AuditKey_topic" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="AuditKey_color" xml:space="preserve">
+    <value>Цвет</value>
+  </data>
+  <data name="AuditKey_hoist" xml:space="preserve">
+    <value>Отдельно в списке</value>
+  </data>
+  <data name="AuditKey_mentionable" xml:space="preserve">
+    <value>Можно упоминать</value>
+  </data>
+  <data name="AuditKey_deaf" xml:space="preserve">
+    <value>Звук отключён</value>
+  </data>
+  <data name="AuditKey_mute" xml:space="preserve">
+    <value>Микрофон отключён</value>
+  </data>
+  <data name="AuditKey_bitrate" xml:space="preserve">
+    <value>Битрейт</value>
+  </data>
+  <data name="AuditKey_user_limit" xml:space="preserve">
+    <value>Лимит людей</value>
+  </data>
+  <data name="AuditKey_rate_limit_per_user" xml:space="preserve">
+    <value>Медленный режим</value>
+  </data>
+  <data name="AuditKey_nsfw" xml:space="preserve">
+    <value>18+</value>
+  </data>
+  <data name="AuditKey_icon_hash" xml:space="preserve">
+    <value>Значок</value>
+  </data>
+  <data name="AuditKey_avatar_hash" xml:space="preserve">
+    <value>Аватар</value>
+  </data>
+  <data name="AuditKey_banner_hash" xml:space="preserve">
+    <value>Баннер</value>
+  </data>
+  <data name="AuditKey_splash_hash" xml:space="preserve">
+    <value>Фон приглашения</value>
+  </data>
+  <data name="AuditKey_description" xml:space="preserve">
+    <value>Описание</value>
+  </data>
+  <data name="AuditKey_owner_id" xml:space="preserve">
+    <value>Владелец</value>
+  </data>
+  <data name="AuditKey_verification_level" xml:space="preserve">
+    <value>Уровень проверки</value>
+  </data>
+  <data name="AuditKey_explicit_content_filter" xml:space="preserve">
+    <value>Фильтр контента</value>
+  </data>
+  <data name="AuditKey_default_message_notifications" xml:space="preserve">
+    <value>Уведомления по умолчанию</value>
+  </data>
+  <data name="AuditKey_vanity_url_code" xml:space="preserve">
+    <value>Особая ссылка</value>
+  </data>
+  <data name="AuditKey_afk_channel_id" xml:space="preserve">
+    <value>Канал AFK</value>
+  </data>
+  <data name="AuditKey_afk_timeout" xml:space="preserve">
+    <value>Тайм-аут AFK</value>
+  </data>
+  <data name="AuditKey_system_channel_id" xml:space="preserve">
+    <value>Канал системных сообщений</value>
+  </data>
+  <data name="AuditKey_rules_channel_id" xml:space="preserve">
+    <value>Канал правил</value>
+  </data>
+  <data name="AuditKey_code" xml:space="preserve">
+    <value>Код</value>
+  </data>
+  <data name="AuditKey_channel_id" xml:space="preserve">
+    <value>Канал</value>
+  </data>
+  <data name="AuditKey_max_uses" xml:space="preserve">
+    <value>Макс. использований</value>
+  </data>
+  <data name="AuditKey_max_age" xml:space="preserve">
+    <value>Действует</value>
+  </data>
+  <data name="AuditKey_temporary" xml:space="preserve">
+    <value>Временное членство</value>
+  </data>
+  <data name="AuditKey_uses" xml:space="preserve">
+    <value>Использований</value>
+  </data>
+  <data name="AuditKey_archived" xml:space="preserve">
+    <value>В архиве</value>
+  </data>
+  <data name="AuditKey_locked" xml:space="preserve">
+    <value>Закрыта</value>
+  </data>
+  <data name="AuditKey_auto_archive_duration" xml:space="preserve">
+    <value>В архив через</value>
+  </data>
+  <data name="AuditKey_status" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="AuditKey_location" xml:space="preserve">
+    <value>Место</value>
+  </data>
+  <data name="AuditKey_scheduled_start_time" xml:space="preserve">
+    <value>Начало</value>
+  </data>
+  <data name="AuditKey_scheduled_end_time" xml:space="preserve">
+    <value>Конец</value>
+  </data>
+  <data name="AuditKey_enabled" xml:space="preserve">
+    <value>Включено</value>
+  </data>
+  <data name="AuditKey_unicode_emoji" xml:space="preserve">
+    <value>Эмодзи</value>
+  </data>
+  <data name="AuditKey_tags" xml:space="preserve">
+    <value>Теги</value>
+  </data>
+  <data name="AuditKey_available" xml:space="preserve">
+    <value>Доступен</value>
+  </data>
+  <data name="AuditKey_premium_progress_bar_enabled" xml:space="preserve">
+    <value>Полоса бустов</value>
+  </data>
+  <data name="AuditKey_flags" xml:space="preserve">
+    <value>Флаги</value>
+  </data>
+  <data name="AuditKey_default_auto_archive_duration" xml:space="preserve">
+    <value>Архив по умолчанию</value>
+  </data>
+  <data name="AuditKey_rtc_region" xml:space="preserve">
+    <value>Регион голоса</value>
+  </data>
+  <data name="AuditKey_video_quality_mode" xml:space="preserve">
+    <value>Качество видео</value>
+  </data>
+  <data name="Audit_A1" xml:space="preserve">
+    <value>Изменение сервера</value>
+  </data>
+  <data name="Audit_A10" xml:space="preserve">
+    <value>Создание канала</value>
+  </data>
+  <data name="Audit_A11" xml:space="preserve">
+    <value>Изменение канала</value>
+  </data>
+  <data name="Audit_A12" xml:space="preserve">
+    <value>Удаление канала</value>
+  </data>
+  <data name="Audit_A13" xml:space="preserve">
+    <value>Права канала добавлены</value>
+  </data>
+  <data name="Audit_A14" xml:space="preserve">
+    <value>Права канала изменены</value>
+  </data>
+  <data name="Audit_A15" xml:space="preserve">
+    <value>Права канала удалены</value>
+  </data>
+  <data name="Audit_A20" xml:space="preserve">
+    <value>Исключение участника</value>
+  </data>
+  <data name="Audit_A21" xml:space="preserve">
+    <value>Чистка участников</value>
+  </data>
+  <data name="Audit_A22" xml:space="preserve">
+    <value>Бан</value>
+  </data>
+  <data name="Audit_A23" xml:space="preserve">
+    <value>Снятие бана</value>
+  </data>
+  <data name="Audit_A24" xml:space="preserve">
+    <value>Изменение участника</value>
+  </data>
+  <data name="Audit_A25" xml:space="preserve">
+    <value>Роли участника</value>
+  </data>
+  <data name="Audit_A26" xml:space="preserve">
+    <value>Перемещение в голосовом</value>
+  </data>
+  <data name="Audit_A27" xml:space="preserve">
+    <value>Отключение от голосового</value>
+  </data>
+  <data name="Audit_A28" xml:space="preserve">
+    <value>Добавление бота</value>
+  </data>
+  <data name="Audit_A30" xml:space="preserve">
+    <value>Создание роли</value>
+  </data>
+  <data name="Audit_A31" xml:space="preserve">
+    <value>Изменение роли</value>
+  </data>
+  <data name="Audit_A32" xml:space="preserve">
+    <value>Удаление роли</value>
+  </data>
+  <data name="Audit_A40" xml:space="preserve">
+    <value>Создание приглашения</value>
+  </data>
+  <data name="Audit_A41" xml:space="preserve">
+    <value>Изменение приглашения</value>
+  </data>
+  <data name="Audit_A42" xml:space="preserve">
+    <value>Удаление приглашения</value>
+  </data>
+  <data name="Audit_A50" xml:space="preserve">
+    <value>Создание вебхука</value>
+  </data>
+  <data name="Audit_A51" xml:space="preserve">
+    <value>Изменение вебхука</value>
+  </data>
+  <data name="Audit_A52" xml:space="preserve">
+    <value>Удаление вебхука</value>
+  </data>
+  <data name="Audit_A60" xml:space="preserve">
+    <value>Добавление эмодзи</value>
+  </data>
+  <data name="Audit_A61" xml:space="preserve">
+    <value>Изменение эмодзи</value>
+  </data>
+  <data name="Audit_A62" xml:space="preserve">
+    <value>Удаление эмодзи</value>
+  </data>
+  <data name="Audit_A72" xml:space="preserve">
+    <value>Удаление сообщения</value>
+  </data>
+  <data name="Audit_A73" xml:space="preserve">
+    <value>Массовое удаление сообщений</value>
+  </data>
+  <data name="Audit_A74" xml:space="preserve">
+    <value>Закрепление сообщения</value>
+  </data>
+  <data name="Audit_A75" xml:space="preserve">
+    <value>Открепление сообщения</value>
+  </data>
+  <data name="Audit_A80" xml:space="preserve">
+    <value>Добавление интеграции</value>
+  </data>
+  <data name="Audit_A81" xml:space="preserve">
+    <value>Изменение интеграции</value>
+  </data>
+  <data name="Audit_A82" xml:space="preserve">
+    <value>Удаление интеграции</value>
+  </data>
+  <data name="Audit_A83" xml:space="preserve">
+    <value>Начало трибуны</value>
+  </data>
+  <data name="Audit_A84" xml:space="preserve">
+    <value>Изменение трибуны</value>
+  </data>
+  <data name="Audit_A85" xml:space="preserve">
+    <value>Конец трибуны</value>
+  </data>
+  <data name="Audit_A90" xml:space="preserve">
+    <value>Добавление стикера</value>
+  </data>
+  <data name="Audit_A91" xml:space="preserve">
+    <value>Изменение стикера</value>
+  </data>
+  <data name="Audit_A92" xml:space="preserve">
+    <value>Удаление стикера</value>
+  </data>
+  <data name="Audit_A100" xml:space="preserve">
+    <value>Создание события</value>
+  </data>
+  <data name="Audit_A101" xml:space="preserve">
+    <value>Изменение события</value>
+  </data>
+  <data name="Audit_A102" xml:space="preserve">
+    <value>Отмена события</value>
+  </data>
+  <data name="Audit_A110" xml:space="preserve">
+    <value>Создание ветки</value>
+  </data>
+  <data name="Audit_A111" xml:space="preserve">
+    <value>Изменение ветки</value>
+  </data>
+  <data name="Audit_A112" xml:space="preserve">
+    <value>Удаление ветки</value>
+  </data>
+  <data name="Audit_A121" xml:space="preserve">
+    <value>Права команд приложения</value>
+  </data>
+  <data name="Audit_A130" xml:space="preserve">
+    <value>Добавление звука</value>
+  </data>
+  <data name="Audit_A131" xml:space="preserve">
+    <value>Изменение звука</value>
+  </data>
+  <data name="Audit_A132" xml:space="preserve">
+    <value>Удаление звука</value>
+  </data>
+  <data name="Audit_A140" xml:space="preserve">
+    <value>Создание правила автомодерации</value>
+  </data>
+  <data name="Audit_A141" xml:space="preserve">
+    <value>Изменение правила автомодерации</value>
+  </data>
+  <data name="Audit_A142" xml:space="preserve">
+    <value>Удаление правила автомодерации</value>
+  </data>
+  <data name="Audit_A143" xml:space="preserve">
+    <value>Автомодерация: сообщение заблокировано</value>
+  </data>
+  <data name="Audit_A144" xml:space="preserve">
+    <value>Автомодерация: сообщение отмечено</value>
+  </data>
+  <data name="Audit_A145" xml:space="preserve">
+    <value>Автомодерация: тайм-аут</value>
+  </data>
+  <data name="Audit_A192" xml:space="preserve">
+    <value>Статус голосового канала</value>
+  </data>
+  <data name="Audit_A193" xml:space="preserve">
+    <value>Статус голосового канала снят</value>
+  </data>
+  <data name="MsgMenu_Apps" xml:space="preserve">
+    <value>Приложения</value>
+  </data>
+  <data name="Apps_Title" xml:space="preserve">
+    <value>приложения</value>
+  </data>
+  <data name="Apps_Loading" xml:space="preserve">
+    <value>Загружаю приложения…</value>
+  </data>
+  <data name="Apps_None" xml:space="preserve">
+    <value>Здесь нет приложений с командами для сообщений или людей.</value>
+  </data>
+  <data name="Apps_ForMessage" xml:space="preserve">
+    <value>Для этого сообщения</value>
+  </data>
+  <data name="Apps_ForUser" xml:space="preserve">
+    <value>Для {0}</value>
+  </data>
+  <data name="Apps_Running" xml:space="preserve">
+    <value>Выполняю {0}…</value>
+  </data>
+  <data name="Slash_PickFile" xml:space="preserve">
+    <value>Выбрать файл</value>
+  </data>
+  <data name="Slash_NoFile" xml:space="preserve">
+    <value>Файл не выбран</value>
+  </data>
+  <data name="Slash_FileTooBig" xml:space="preserve">
+    <value>Файл больше {0} МБ.</value>
+  </data>
+  <data name="Slash_Uploading" xml:space="preserve">
+    <value>Загружаю {0}…</value>
+  </data>
+  <data name="Slash_UploadFailed" xml:space="preserve">
+    <value>Не удалось загрузить {0}. Без Nitro Discord принимает файлы до 10 МБ.</value>
+  </data>
+  <data name="Guild_VoiceChat" xml:space="preserve">
+    <value>Открыть чат</value>
+  </data>
+  <data name="Guild_VoiceJoin" xml:space="preserve">
+    <value>Присоединиться</value>
   </data>
 </root>

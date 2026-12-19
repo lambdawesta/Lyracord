@@ -179,7 +179,7 @@
                                             MessageTemplate="{StaticResource EditingMessageTemplate}" 
                                             SystemMessageTemplate="{StaticResource SystemMessageTemplate}"/>
     </Page.Resources>
-    <Grid x:Name="RootGrid">
+    <Grid x:Name="RootGrid" Background="{ThemeResource General_Page_BackgroundBrush}">
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -240,6 +240,55 @@
                         <TextBlock x:Uid="/ChannelPage/NoMessagesHeader" Style="{ThemeResource SubheaderTextBlockStyle}"/>
                         <TextBlock x:Uid="/ChannelPage/NoMessagesSubheader" TextWrapping="Wrap"/>
                     </StackPanel>
+
+                    <Grid x:Name="UnreadBanner"
+                          VerticalAlignment="Top"
+                          Background="#FFE51400"
+                          Visibility="{x:Bind ViewModel.ShowUnreadBanner, Converter={StaticResource BoolVisibilityConverter}, Mode=OneWay}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Click="JumpToUnread_Click"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Left"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Padding="12,8"
+                                Foreground="White">
+                            <StackPanel Orientation="Horizontal">
+                                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE74A;" FontSize="13" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{x:Bind ViewModel.UnreadBannerText, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="MarkReadBannerButton"
+                                Grid.Column="1"
+                                Click="MarkChannelRead_Click"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Padding="12,8"
+                                Foreground="White">
+                            <StackPanel Orientation="Horizontal">
+                                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE73E;" FontSize="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="MarkReadBannerLabel" FontSize="13" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <Button x:Name="JumpToBottomButton"
+                            Width="44"
+                            Height="44"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom"
+                            Margin="0,0,14,14"
+                            Padding="0"
+                            BorderThickness="0"
+                            Background="{ThemeResource SystemControlBackgroundAccentBrush}"
+                            Foreground="White"
+                            Visibility="Collapsed"
+                            Click="JumpToBottom_Click">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE74B;" FontSize="18"/>
+                    </Button>
                 </Grid>
 
                 <Grid Grid.Row="2" 
@@ -316,6 +365,7 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="*" />
                                     <RowDefinition Height="*" />
+                                    <RowDefinition Height="*" />
                                 </Grid.RowDefinitions>
                                 <Button
                                         x:Name="OpenPopoutButton"
@@ -328,10 +378,18 @@
                                 <Button
                                         x:Name="OpenLocalButton"
                                         x:Uid="/ChannelPage/OpenLocalButton"
-                                        Grid.Row="2"
+                                        Grid.Row="1"
                                         VerticalAlignment="Stretch"
                                         Click="OnOpenLocalButtonClick"
                                         Content="&#xE8DA;"
+                                        Margin="4,2,4,2"
+                                        Style="{ThemeResource StretchyIconButtonStyle}" />
+                                <Button
+                                        x:Name="CreatePollButton"
+                                        Grid.Row="2"
+                                        VerticalAlignment="Stretch"
+                                        Click="CreatePollButton_Click"
+                                        Content="&#xE9D2;"
                                         Margin="4,2,4,4"
                                         Style="{ThemeResource StretchyIconButtonStyle}" />
                             </Grid>
@@ -394,7 +452,7 @@
 
                         <Grid x:Name="ReplyingToGrid"
                                   x:Load="{x:Bind ViewModel.ShowReply, Mode=OneWay}"
-                                  Padding="4,4,4,0"
+                                  Padding="0,4,4,0"
                                   Grid.Row="3">
 
                             <Grid.ColumnDefinitions>
@@ -403,42 +461,46 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
-                            <Grid VerticalAlignment="Center" 
-                                      Padding="4,0" 
-                                      DataContext="{x:Bind ViewModel.ReplyTo, Mode=OneWay}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
+                            <Border BorderThickness="3,0,0,0"
+                                    BorderBrush="{ThemeResource SystemControlBackgroundAccentBrush}"
+                                    Margin="10,6,6,2"
+                                    Padding="8,2,0,2"
+                                    VerticalAlignment="Center">
+                                <Grid DataContext="{x:Bind ViewModel.ReplyTo, Mode=OneWay}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
 
-                                <TextBlock Text="&#xE97A;" Margin="4,0" VerticalAlignment="Center" FontSize="16" FontFamily="{StaticResource SymbolThemeFontFamily}" Foreground="{ThemeResource SystemControlForegroundAccentBrush}"/>
-                                <TextBlock x:Uid="/ChannelPage/ReplyingTo" Margin="4,0" Grid.Column="1"/>
-                                <controls:UsernameControl FontWeight="Bold" User="{Binding Author}" Grid.Column="2" FontSize="14" IconSize="14"/>
+                                    <TextBlock Text="&#xE97A;" Margin="0,0,6,0" VerticalAlignment="Center" FontSize="14" FontFamily="{StaticResource SymbolThemeFontFamily}" Foreground="{ThemeResource SystemControlForegroundAccentBrush}"/>
+                                    <TextBlock x:Uid="/ChannelPage/ReplyingTo" Margin="0,0,4,0" Grid.Column="1" VerticalAlignment="Center"/>
+                                    <controls:UsernameControl FontWeight="Bold" User="{Binding Author}" Grid.Column="2" FontSize="14" IconSize="14" VerticalAlignment="Center"/>
 
-                                <controls:MarkdownTextBlock x:Name="ReplyMarkdown"
-                                                       Grid.Column="1"
-                                                       Grid.ColumnSpan="3"
-                                                       Grid.Row="1"
-                                                       FontSize="12"
-                                                       InlineOnly="True"
-                                                       Foreground="{ThemeResource ApplicationSecondaryForegroundThemeBrush}"
-                                                       Channel="{Binding Channel.Channel}"
-                                                       Text="{Binding Content}" 
-                                                       IsTextSelectionEnabled="False"
-                                                       VerticalAlignment="Center"
-                                                       Margin="4,2,0,0" />
-                            </Grid>
+                                    <controls:MarkdownTextBlock x:Name="ReplyMarkdown"
+                                                           Grid.Column="1"
+                                                           Grid.ColumnSpan="2"
+                                                           Grid.Row="1"
+                                                           FontSize="12"
+                                                           InlineOnly="True"
+                                                           Foreground="{ThemeResource ApplicationSecondaryForegroundThemeBrush}"
+                                                           Channel="{Binding Channel.Channel}"
+                                                           Text="{Binding Content}" 
+                                                           IsTextSelectionEnabled="False"
+                                                           VerticalAlignment="Center"
+                                                           Margin="0,2,0,0" />
+                                </Grid>
+                            </Border>
 
                             <ToggleButton x:Name="ReplyPingToggle"
                                               x:Uid="/ChannelPage/ReplyPingToggle"
                                               Grid.Column="1"
                                               Content="&#xE910;"
-                                        Margin="4,0,0,0"
+                                              Margin="4,0,0,0"
                                               IsChecked="{x:Bind ViewModel.ReplyPing, Mode=TwoWay}"
                                               Style="{ThemeResource IconToggleButtonStyle}"/>
 
@@ -451,35 +513,16 @@
                                         Style="{ThemeResource IconButtonStyle}"/>
                         </Grid>
 
-                        <Grid
-                                Grid.Row="4"
-                                MinHeight="42"
-                                MaxHeight="100"
-                                Margin="4,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <Button x:Name="UploadButton"
-                                        x:Load="{x:Bind ViewModel.CanUpload}"
-                                        Click="uploadButton_Click"
-                                        Content="&#xE898;"
-                                        Style="{ThemeResource IconButtonStyle}">
-                                <w1709:Button.KeyboardAccelerators>
-                                    <w1709:KeyboardAccelerator Modifiers="Control,Shift" Key="U"/>
-                                </w1709:Button.KeyboardAccelerators>
-                            </Button>
-
+                        <Grid Grid.Row="4">
                             <controls:MessageTextBox x:Name="MessageTextBox" 
-                                                          Grid.Column="1"
                                                           VerticalAlignment="Center"
                                                           Text="{x:Bind ViewModel.MessageText, Mode=TwoWay}"
                                                           PlaceholderText="{x:Bind ViewModel.ChannelPlaceholder, Mode=OneWay}" 
                                                           Channel="{x:Bind ViewModel.Channel, Mode=OneWay}"
                                                           CurrentUser="{x:Bind ViewModel.CurrentUser, Mode=OneWay}"
                                                           SendButtonEnabled="{x:Bind ViewModel.CanSend, Mode=OneWay}"
+                                                          UploadButtonVisibility="{x:Bind ViewModel.CanUpload, Converter={StaticResource BoolVisibilityConverter}, Mode=OneWay}"
+                                                          UploadInvoked="MessageTextBox_UploadInvoked"
                                                           BorderBrush="Transparent"
                                                           BorderThickness="0"
                                                           Background="Transparent"
@@ -488,6 +531,9 @@
                                                           SubmitButtonVisibility="Collapsed"
                                                           CancelButtonVisibility="Collapsed"
                                                           SendInvoked="MessageTextBox_SendInvoked"
+                                                          VoiceMessageRecorded="MessageTextBox_VoiceMessageRecorded"
+                                                          GifPicked="MessageTextBox_GifPicked"
+                                                          StickerPicked="MessageTextBox_StickerPicked"
                                                           EditInvoked="MessageTextBox_EditInvoked"
                                                           ShouldSendTyping="MessageTextBox_ShouldSendTyping" />
                         </Grid>

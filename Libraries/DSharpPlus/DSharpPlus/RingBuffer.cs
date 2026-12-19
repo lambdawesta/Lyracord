@@ -61,6 +61,7 @@ namespace DSharpPlus
         /// </summary>
         protected T[] InternalBuffer { get; set; }
         private bool _reached_end = false;
+        private readonly object _syncRoot = new object();
 
         /// <summary>
         /// Creates a new ring buffer with specified size.
@@ -113,12 +114,15 @@ namespace DSharpPlus
         /// <param name="item">Item to insert.</param>
         public void Add(T item)
         {
-            this.InternalBuffer[this.CurrentIndex++] = item;
-
-            if (this.CurrentIndex == this.Capacity)
+            lock (this._syncRoot)
             {
-                this.CurrentIndex = 0;
-                this._reached_end = true;
+                this.InternalBuffer[this.CurrentIndex++] = item;
+
+                if (this.CurrentIndex == this.Capacity)
+                {
+                    this.CurrentIndex = 0;
+                    this._reached_end = true;
+                }
             }
         }
 
@@ -130,25 +134,58 @@ namespace DSharpPlus
         /// <returns>Whether an item that matches the predicate was found or not.</returns>
         public bool TryGet(Func<T, bool> predicate, out T item)
         {
-            for (var i = this.CurrentIndex; i < this.InternalBuffer.Length; i++)
+            lock (this._syncRoot)
             {
-                if (this.InternalBuffer[i] != null && predicate(this.InternalBuffer[i]))
+                for (var i = this.CurrentIndex; i < this.InternalBuffer.Length; i++)
                 {
-                    item = this.InternalBuffer[i];
-                    return true;
+                    if (this.InternalBuffer[i] != null && predicate(this.InternalBuffer[i]))
+                    {
+                        item = this.InternalBuffer[i];
+                        return true;
+                    }
                 }
-            }
-            for (var i = 0; i < this.CurrentIndex; i++)
-            {
-                if (this.InternalBuffer[i] != null && predicate(this.InternalBuffer[i]))
+                for (var i = 0; i < this.CurrentIndex; i++)
                 {
-                    item = this.InternalBuffer[i];
-                    return true;
+                    if (this.InternalBuffer[i] != null && predicate(this.InternalBuffer[i]))
+                    {
+                        item = this.InternalBuffer[i];
+                        return true;
+                    }
                 }
-            }
 
-            item = default;
-            return false;
+                item = default;
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Copies items matching <paramref name="predicate"/> in oldest-to-newest order into <paramref name="destination"/>.
+        /// </summary>
+        internal void CopyMatching(Func<T, bool> predicate, List<T> destination)
+        {
+            if (predicate == null)
+                throw new ArgumentNullException(nameof(predicate));
+            if (destination == null)
+                throw new ArgumentNullException(nameof(destination));
+
+            lock (this._syncRoot)
+            {
+                var len = this.InternalBuffer.Length;
+                var start = this._reached_end ? this.CurrentIndex : 0;
+
+                for (var offset = 0; offset < len; offset++)
+                {
+                    var idx = start + offset;
+                    if (idx >= len)
+                        idx -= len;
+                    if (!this._reached_end && idx >= this.CurrentIndex)
+                        break;
+
+                    var item = this.InternalBuffer[idx];
+                    if (item != null && predicate(item))
+                        destination.Add(item);
+                }
+            }
         }
 
         /// <summary>
@@ -156,10 +193,14 @@ namespace DSharpPlus
         /// </summary>
         public void Clear()
         {
-            for (var i = 0; i < this.InternalBuffer.Length; i++)
-                this.InternalBuffer[i] = default;
+            lock (this._syncRoot)
+            {
+                for (var i = 0; i < this.InternalBuffer.Length; i++)
+                    this.InternalBuffer[i] = default;
 
-            this.CurrentIndex = 0;
+                this.CurrentIndex = 0;
+                this._reached_end = false;
+            }
         }
 
         /// <summary>
@@ -175,7 +216,11 @@ namespace DSharpPlus
         /// </summary>
         /// <param name="predicate">Predicate used to check for the item.</param>
         /// <returns>Whether the buffer contains the item.</returns>
-        public bool Contains(Func<T, bool> predicate) => this.InternalBuffer.Any(predicate);
+        public bool Contains(Func<T, bool> predicate)
+        {
+            lock (this._syncRoot)
+                return this.InternalBuffer.Any(predicate);
+        }
 
         /// <summary>
         /// Copies this ring buffer to target array, attempting to maintain the order of items within.
@@ -187,11 +232,14 @@ namespace DSharpPlus
             if (array.Length - index < 1)
                 throw new ArgumentException("Target array is too small to contain the elements from this buffer.", nameof(array));
 
-            var ci = 0;
-            for (var i = this.CurrentIndex; i < this.InternalBuffer.Length; i++)
-                array[ci++] = this.InternalBuffer[i];
-            for (var i = 0; i < this.CurrentIndex; i++)
-                array[ci++] = this.InternalBuffer[i];
+            lock (this._syncRoot)
+            {
+                var ci = 0;
+                for (var i = this.CurrentIndex; i < this.InternalBuffer.Length; i++)
+                    array[ci++] = this.InternalBuffer[i];
+                for (var i = 0; i < this.CurrentIndex; i++)
+                    array[ci++] = this.InternalBuffer[i];
+            }
         }
 
         /// <summary>
@@ -208,16 +256,19 @@ namespace DSharpPlus
         /// <returns>Whether an item was removed or not.</returns>
         public bool Remove(Func<T, bool> predicate)
         {
-            for (var i = 0; i < this.InternalBuffer.Length; i++)
+            lock (this._syncRoot)
             {
-                if (this.InternalBuffer[i] != null && predicate(this.InternalBuffer[i]))
+                for (var i = 0; i < this.InternalBuffer.Length; i++)
                 {
-                    this.InternalBuffer[i] = default;
-                    return true;
+                    if (this.InternalBuffer[i] != null && predicate(this.InternalBuffer[i]))
+                    {
+                        this.InternalBuffer[i] = default;
+                        return true;
+                    }
                 }
-            }
 
-            return false;
+                return false;
+            }
         }
 
         /// <summary>
@@ -226,10 +277,21 @@ namespace DSharpPlus
         /// <returns>Enumerator for this ring buffer.</returns>
         public IEnumerator<T> GetEnumerator()
         {
-            return !this._reached_end
-                ? this.InternalBuffer.AsEnumerable().GetEnumerator()
-                : this.InternalBuffer.Skip(this.CurrentIndex)
-                .Concat(this.InternalBuffer.Take(this.CurrentIndex))
+            T[] snapshot;
+            int currentIndex;
+            bool reachedEnd;
+
+            lock (this._syncRoot)
+            {
+                snapshot = (T[])this.InternalBuffer.Clone();
+                currentIndex = this.CurrentIndex;
+                reachedEnd = this._reached_end;
+            }
+
+            return !reachedEnd
+                ? snapshot.AsEnumerable().GetEnumerator()
+                : snapshot.Skip(currentIndex)
+                .Concat(snapshot.Take(currentIndex))
                 .GetEnumerator();
         }
 

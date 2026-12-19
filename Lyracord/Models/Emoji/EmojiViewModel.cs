@@ -25,13 +25,15 @@ namespace Unicord.Universal.Models.Emoji
             {
                 _emoji = discordEmoji;
                 Name = discordEmoji.Name;
-                Url = discordEmoji.Url + "?size=32";
+                StaticUrl = $"https://cdn.discordapp.com/emojis/{emoji.Id.ToString(CultureInfo.InvariantCulture)}.png?size=48";
+                Url = discordEmoji.Url + "?size=48";
                 IsValid = true;
             }
             else
             {
                 Name = emoji.Name;
-                Url = $"https://cdn.discordapp.com/emojis/{emoji.Id.ToString(CultureInfo.InvariantCulture)}.png?size=32";
+                StaticUrl = $"https://cdn.discordapp.com/emojis/{emoji.Id.ToString(CultureInfo.InvariantCulture)}.png?size=48";
+                Url = StaticUrl;
             }
 
             IsValid = true;
@@ -44,7 +46,8 @@ namespace Unicord.Universal.Models.Emoji
             Name = emoji.Id != 0 ? emoji.Name : emoji.GetDiscordName();
             Unicode = emoji.Id == 0 ? emoji.Name : null;
             IsAvailable = emoji.IsAvailable;
-            Url = emoji.Id != 0 ? emoji.Url + "?size=32" : null;
+            StaticUrl = emoji.Id != 0 ? $"https://cdn.discordapp.com/emojis/{emoji.Id.ToString(CultureInfo.InvariantCulture)}.png?size=48" : null;
+            Url = emoji.Id != 0 ? emoji.Url + "?size=48" : null;
             IsValid = true;
         }
 
@@ -60,6 +63,7 @@ namespace Unicord.Universal.Models.Emoji
 
             IsAvailable = true;
             IsValid = true;
+            StaticUrl = null;
             Url = null;
         }
 
@@ -67,9 +71,10 @@ namespace Unicord.Universal.Models.Emoji
         {
             Name = text;
             Unicode = "";
+            StaticUrl = $"https://cdn.discordapp.com/emojis/{id.ToString(CultureInfo.InvariantCulture)}.png?size=48";
             Url = isAnimated
-                    ? $"https://cdn.discordapp.com/emojis/{id.ToString(CultureInfo.InvariantCulture)}.gif?size=32"
-                    : $"https://cdn.discordapp.com/emojis/{id.ToString(CultureInfo.InvariantCulture)}.png?size=32";
+                    ? $"https://cdn.discordapp.com/emojis/{id.ToString(CultureInfo.InvariantCulture)}.gif?size=48"
+                    : StaticUrl;
             IsAvailable = true;
             IsValid = true;
         }
@@ -77,8 +82,12 @@ namespace Unicord.Universal.Models.Emoji
         public readonly string Name { get; }
         public readonly string Unicode { get; }
         public readonly string Url { get; }
+        public readonly string StaticUrl { get; }
         public readonly bool IsAvailable { get; }
         public readonly bool IsValid { get; }
+
+        public string GetDisplayUrl(bool animate)
+            => animate ? Url : (StaticUrl ?? Url);
         public readonly double Opacity
             => this.IsAvailable ? 1.0 : 0.5;
 

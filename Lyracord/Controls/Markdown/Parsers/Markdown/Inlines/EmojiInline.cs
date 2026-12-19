@@ -32,45 +32,36 @@ namespace Unicord.Universal.Parsers.Markdown.Inlines
 
         internal static InlineParseResult Parse(string markdown, int start, int maxEnd)
         {
-            if (start >= maxEnd - 1)
-            {
-                return null;
-            }
-
-            // Check the start sequence.
-            string startSequence = markdown.Substring(start, 1);
-            if (startSequence != ":")
+            if (start >= maxEnd - 1 || markdown[start] != ':')
             {
                 return null;
             }
 
             // Find the end of the span.
             var innerStart = start + 1;
-            int innerEnd = Common.IndexOf(markdown, startSequence, innerStart, maxEnd);
+            int innerEnd = Common.IndexOf(markdown, ':', innerStart, maxEnd);
             if (innerEnd == -1)
             {
                 return null;
             }
 
-            // The span must contain at least one character.
-            if (innerStart == innerEnd)
+            // Discord emoji shortcodes are 1..64 ASCII word/+/- chars; bail before allocating or touching UnicodeEmojis.
+            int len = innerEnd - innerStart;
+            if (len < 1 || len > 64)
             {
                 return null;
             }
 
-            // The first character inside the span must NOT be a space.
-            if (ParseHelpers.IsMarkdownWhiteSpace(markdown[innerStart]))
+            for (int i = innerStart; i < innerEnd; i++)
             {
-                return null;
+                char c = markdown[i];
+                if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '+'))
+                {
+                    return null;
+                }
             }
 
-            // The last character inside the span must NOT be a space.
-            if (ParseHelpers.IsMarkdownWhiteSpace(markdown[innerEnd - 1]))
-            {
-                return null;
-            }
-
-            var emojiName = markdown.Substring(innerStart, innerEnd - innerStart);
+            var emojiName = markdown.Substring(innerStart, len);
 
             if (DiscordEmoji.UnicodeEmojis.TryGetValue($":{emojiName}:", out var emojiCode))
             {

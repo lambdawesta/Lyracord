@@ -56,6 +56,12 @@ namespace DSharpPlus.Entities
         [JsonProperty("available_tags")]
         private List<DiscordForumTag> _availableTags;
 
+        [JsonProperty("flags", NullValueHandling = NullValueHandling.Ignore)]
+        internal int _channelFlags;
+
+        /// <summary>A new post must carry at least one tag (channel flag REQUIRE_TAG, 1 &lt;&lt; 4).</summary>
+        public bool RequiresTag => (this._channelFlags & (1 << 4)) != 0;
+
         /// <summary>
         /// The default reaction shown on posts when they are created.
         /// </summary>

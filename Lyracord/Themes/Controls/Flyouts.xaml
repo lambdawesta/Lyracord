@@ -8,6 +8,7 @@
     <flyouts:DirectMessageContextFlyout x:Key="DirectMessageContextFlyout"/>
     <flyouts:GuildContextFlyout x:Key="GuildContextFlyout"/>
     <flyouts:MessageContextFlyout x:Key="MessageContextFlyout"/>
+    <flyouts:MessageMenuFlyout x:Key="MessageMenuFlyout"/>
     <flyouts:UserListContextFlyout x:Key="UserListContextFlyout"/>
 
 </ResourceDictionary>

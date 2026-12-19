@@ -661,7 +661,7 @@ namespace Unicord.Universal.Controls
         }
 
         public static readonly DependencyProperty ChannelProperty =
-            DependencyProperty.Register("Channel", typeof(DiscordChannel), typeof(MarkdownTextBlock), new PropertyMetadata(null));
+            DependencyProperty.Register("Channel", typeof(DiscordChannel), typeof(MarkdownTextBlock), new PropertyMetadata(null, OnPropertyChangedStatic));
 
         public bool IsSystemMessage
         {
@@ -722,7 +722,5 @@ namespace Unicord.Universal.Controls
         private bool multiClickDetectionTriggered;
 
         private Type renderertype = typeof(MarkdownRenderer);
-
-        private ThemeListener themeListener;
     }
 }

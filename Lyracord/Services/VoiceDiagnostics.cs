@@ -28,6 +28,80 @@ namespace Unicord.Universal.Services
         private static readonly object _lock = new object();
 
         private const string AppLogName = "voice-app.log";
+
+        /// <summary>"312 МБ из 1024 МБ (пик 340)": the app's memory, its limit and the peak since start.</summary>
+        internal static string MemoryText()
+        {
+            try
+            {
+                var usage = Windows.System.MemoryManager.AppMemoryUsage / 1048576;
+                var limit = Windows.System.MemoryManager.AppMemoryUsageLimit / 1048576;
+                if (usage > _memoryPeakMb)
+                    _memoryPeakMb = usage;
+                return $"{usage} МБ из {limit} МБ (пик {_memoryPeakMb})";
+            }
+            catch (Exception)
+            {
+                return "?";
+            }
+        }
+
+        private static ulong _memoryPeakMb;
+        private static int _mediaFailures;
+
+        /// <summary>
+        /// A picture, GIF or video that did not load: host, file type and the system's reason. No full address
+        /// (attachment links are signed), at most 40 lines per run.
+        /// </summary>
+        internal static void MediaFailure(string what, Uri uri, string reason)
+        {
+            if (System.Threading.Interlocked.Increment(ref _mediaFailures) > 40)
+                return;
+            string host = "?", ext = "";
+            try
+            {
+                host = uri?.Host ?? "?";
+                ext = System.IO.Path.GetExtension(uri?.AbsolutePath ?? "") ?? "";
+                var format = System.Web.HttpUtility.ParseQueryString(uri?.Query ?? "")["format"];
+                if (!string.IsNullOrEmpty(format))
+                    ext += " → " + format;
+            }
+            catch (Exception) { }
+            Log($"Медиа не загрузилось ({what}): {host} {ext}: {reason}");
+        }
+        private static ulong _memoryLoggedMb;
+        private static System.Threading.Timer _memoryWatch;
+        private static string _memoryContext = "";
+
+        /// <summary>What the app is doing now, for the memory lines ("чат 1234…").</summary>
+        internal static void SetMemoryContext(string context) => _memoryContext = context ?? "";
+
+        /// <summary>
+        /// Twice a second: a line in the log whenever memory grew 60 MB since the last line. The system closes an
+        /// app over its limit without any exception, so the trail of these lines is what tells it happened.
+        /// </summary>
+        internal static void StartMemoryWatch()
+        {
+            if (_memoryWatch != null)
+                return;
+            _memoryWatch = new System.Threading.Timer(_ =>
+            {
+                try
+                {
+                    var usage = Windows.System.MemoryManager.AppMemoryUsage / 1048576;
+                    if (usage > _memoryPeakMb)
+                        _memoryPeakMb = usage;
+                    if (_memoryLoggedMb == 0)
+                        _memoryLoggedMb = usage;
+                    else if (usage >= _memoryLoggedMb + 60 || usage + 150 < _memoryLoggedMb)
+                    {
+                        _memoryLoggedMb = usage;
+                        Log($"Память: {MemoryText()} · {_memoryContext}");
+                    }
+                }
+                catch (Exception) { }
+            }, null, 500, 500);
+        }
         private const long AppLogLimit = 256 * 1024;
         private static string _appLogPath;
 

@@ -38,6 +38,14 @@ namespace Unicord.Universal
 {
     sealed partial class App : Application
     {
+        /// <summary>
+        /// "Enter sends the message": on by default on PCs, off on phones, like the official mobile clients (the touch
+        /// keyboard has no Shift+Enter, the send button sends).
+        /// </summary>
+        public static bool EnterSendsMessage
+            => RoamingSettings.Read(Constants.ENTER_SENDS_MESSAGE,
+                Windows.System.Profile.AnalyticsInfo.VersionInfo.DeviceFamily != "Windows.Mobile");
+
 #if XBOX_GAME_BAR
         private static XboxGameBarWidget _chatListWidget;
         private static XboxGameBarWidget _friendsListWidget;
@@ -52,6 +60,7 @@ namespace Unicord.Universal
             Services.PerfTimings.Init();
             Services.AppLanguageService.ApplySaved();
             InitializeComponent();
+            Services.ImageDiskCache.Warmup();
             MigratePreV2Settings();
 
             var theme = (ElementTheme)LocalSettings.Read(REQUESTED_COLOUR_SCHEME, (int)ElementTheme.Default);
@@ -80,7 +89,17 @@ namespace Unicord.Universal
             try
             {
                 var v = Windows.ApplicationModel.Package.Current.Id.Version;
-                Services.VoiceDiagnostics.Log($"==== запуск Lyracord {v.Major}.{v.Minor}.{v.Build}.{v.Revision}");
+                Services.VoiceDiagnostics.Log($"==== запуск Lyracord {v.Major}.{v.Minor}.{v.Build}.{v.Revision}, память: {Services.VoiceDiagnostics.MemoryText()}");
+                Services.VoiceDiagnostics.StartMemoryWatch();
+                // the system closes an app over its memory limit without any exception: say in the log when it gets close
+                Windows.System.MemoryManager.AppMemoryUsageIncreased += (s, a) =>
+                {
+                    var level = Windows.System.MemoryManager.AppMemoryUsageLevel;
+                    if (level == Windows.System.AppMemoryUsageLevel.High || level == Windows.System.AppMemoryUsageLevel.OverLimit)
+                        Services.VoiceDiagnostics.Log($"Память: уровень {level}, {Services.VoiceDiagnostics.MemoryText()}");
+                };
+                Windows.System.MemoryManager.AppMemoryUsageLimitChanging += (s, a) =>
+                    Services.VoiceDiagnostics.Log($"Память: лимит меняется {a.OldLimit / 1048576} → {a.NewLimit / 1048576} МБ, {Services.VoiceDiagnostics.MemoryText()}");
             }
             catch (Exception) { }
 
@@ -400,6 +419,7 @@ namespace Unicord.Universal
             {
                 Services.VoiceDiagnostics.Log("Приложение вернулось на экран во время звонка");
                 Services.VoiceDiagnostics.Flush();
+                _ = Models.Voice.VoiceConnectionModel.RenewBackgroundExecutionAsync();
             }
         }
 
@@ -429,6 +449,7 @@ namespace Unicord.Universal
             {
                 Services.VoiceDiagnostics.Log("Resuming во время активного звонка");
                 Services.VoiceDiagnostics.Flush();
+                _ = Models.Voice.VoiceConnectionModel.RenewBackgroundExecutionAsync();
             }
 
             var cached = temporaryCache;
@@ -439,22 +460,82 @@ namespace Unicord.Universal
             }
         }
 
+        private static void ClearHubProfileCache()
+        {
+            foreach (var key in new[]
+            {
+                "HubProfileName",
+                "HubProfileUser",
+                "HubProfileAvatar",
+                "HubProfileGuildTag",
+                "HubProfileGuildTagBadge"
+            })
+            {
+                try { LocalSettings.TryDelete(key); }
+                catch (Exception) { }
+            }
+        }
+
+        internal static async Task SwitchAccountSessionAsync(string newToken, ulong newUserId)
+        {
+            try { Models.ChannelDrafts.Flush(); } catch { }
+            try { await WebView.ClearTemporaryWebDataAsync(); } catch { }
+            try { await WindowingService.Current.CloseAllWindowsAsync(); } catch { }
+            await DiscordManager.LogoutAsync();
+
+            Tools.ResetPasswordVault();
+
+            if (!string.IsNullOrWhiteSpace(newToken))
+            {
+                try
+                {
+                    var vault = new PasswordVault();
+                    vault.Add(new PasswordCredential(TOKEN_IDENTIFIER, "Default", newToken));
+                }
+                catch { }
+                await TokenStore.SaveForBackgroundAsync(newToken);
+                AccountManager.ActiveAccountId = newUserId;
+            }
+            else
+            {
+                TokenStore.Clear();
+                AccountManager.ActiveAccountId = 0;
+            }
+
+            DiscordNavigationService.Reset();
+            FullscreenService.Reset();
+            OverlayService.Reset();
+            SettingsService.Reset();
+            SwipeOpenService.Reset();
+            DiscordAuthService.ResetSession();
+            DSharpPlus.DiscordClient.ClearGuildCache();
+            ClearHubProfileCache();
+            Services.SlashCommandService.Reset();
+
+            CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default.Reset();
+
+            if (Window.Current.Content is Frame oldFrame)
+            {
+                oldFrame.Navigate(typeof(Page));
+                oldFrame.BackStack.Clear();
+                oldFrame.ForwardStack.Clear();
+            }
+
+            var frame = new Frame();
+            WindowingService.Current.SetMainWindow(frame);
+            frame.Navigate(typeof(MainPage));
+            Window.Current.Content = frame;
+        }
+
         internal static async Task LogoutAsync()
         {
+            AccountManager.RemoveActiveAccount();
             await WebView.ClearTemporaryWebDataAsync();
             await WindowingService.Current.CloseAllWindowsAsync();
             await ImageCache.Instance.ClearAsync();
             await DiscordManager.LogoutAsync();
 
-            try
-            {
-                var passwordVault = new PasswordVault();
-                foreach (var c in passwordVault.FindAllByResource(TOKEN_IDENTIFIER))
-                {
-                    passwordVault.Remove(c);
-                }
-            }
-            catch { }
+            Tools.ResetPasswordVault();
 
             // the background process's copy (encrypted, and Unicord's old plain-text one)
             TokenStore.Clear();
@@ -466,17 +547,22 @@ namespace Unicord.Universal
             SwipeOpenService.Reset();
             DiscordAuthService.ResetSession();
             DSharpPlus.DiscordClient.ClearGuildCache(); // the signed-out account's servers stay off the disk
+            ClearHubProfileCache();
+            Services.SlashCommandService.Reset();
 
             // View models of the signed-out account stay subscribed until the GC collects them and kept handling
             // events of the next account against torn-down pages (unread / read state errors after re-login).
             CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default.Reset();
 
-            var frame = (Window.Current.Content as Frame);
-            frame.Navigate(typeof(Page));
-            frame.BackStack.Clear();
-            frame.ForwardStack.Clear();
+            if (Window.Current.Content is Frame oldFrame)
+            {
+                oldFrame.Navigate(typeof(Page));
+                oldFrame.BackStack.Clear();
+                oldFrame.ForwardStack.Clear();
+            }
 
-            frame = new Frame();
+            var frame = new Frame();
+            WindowingService.Current.SetMainWindow(frame);
             frame.Navigate(typeof(MainPage));
             Window.Current.Content = frame;
         }

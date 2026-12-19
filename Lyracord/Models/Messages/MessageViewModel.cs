@@ -18,6 +18,7 @@ using Unicord.Universal.Models.Messages.Components;
 using Unicord.Universal.Models.User;
 using Unicord.Universal.Services;
 using Windows.ApplicationModel.Resources;
+using Windows.UI.Xaml;
 
 namespace Unicord.Universal.Models.Messages
 {
@@ -40,9 +41,28 @@ namespace Unicord.Universal.Models.Messages
         private UserViewModel _userViewModelCache;
         private bool _isSelected;
         private bool _isEditing;
+        private bool _isCollapsed;
 
         private MessageViewModel _referencedMessage;
         private MessageEditViewModel _editViewModel;
+        private bool _isFirstUnread;
+
+        private ObservableCollection<EmbedViewModel> _embeds;
+        private ObservableCollection<AttachmentViewModel> _attachments;
+        private ObservableCollection<StickerViewModel> _stickers;
+        private ObservableCollection<ComponentViewModelBase> _components;
+        private ObservableCollection<ReactionViewModel> _reactions;
+
+        private ICommand _replyCommand;
+        private ICommand _copyMessageCommand;
+        private ICommand _copyUrlCommand;
+        private ICommand _copyIdCommand;
+        private ICommand _pinCommand;
+        private ICommand _deleteCommand;
+        private ICommand _reactCommand;
+        private ICommand _editCommand;
+        private ICommand _forwardCommand;
+        private ICommand _createThreadCommand;
 
         public MessageViewModel(DiscordMessage discordMessage, ChannelPageViewModel parent = null, MessageViewModel parentMessage = null)
             : base((ViewModelBase)parentMessage ?? parent)
@@ -60,26 +80,65 @@ namespace Unicord.Universal.Models.Messages
             // we dont wanna do this for replies
             if (parentMessage == null)
             {
-                ReplyCommand = new ReplyCommand(this);
-                CopyMessageCommand = new CopyMessageCommand(this);
-                CopyUrlCommand = new CopyUrlCommand(this);
-                CopyIdCommand = new CopyIdCommand(this);
-                PinCommand = new PinMessageCommand(this);
-                DeleteCommand = new DeleteMessageCommand(this);
-                ReactCommand = new ReactCommand(this);
-                EditCommand = new RelayCommand(() => this.IsEditing = true);
+                if (Message.ForwardedMessage != null || (Message.Embeds != null && Message.Embeds.Count > 0))
+                {
+                    var embedModels = GetGroupedEmbeds(Message);
+                    if (embedModels.Count > 0)
+                    {
+                        _embeds = new ObservableCollection<EmbedViewModel>(embedModels);
+                        _embeds.CollectionChanged += OnEmbedsCollectionChanged;
+                    }
+                }
 
-                var embedModels = GetGroupedEmbeds(Message);
-                Embeds = new ObservableCollection<EmbedViewModel>(embedModels);
-                Attachments = new ObservableCollection<AttachmentViewModel>(Message.Attachments.Select(a => new AttachmentViewModel(a, this)));
-                Stickers = new ObservableCollection<StickerViewModel>(Message.Stickers.Select(s => new StickerViewModel(s, this)));
-                Components = new ObservableCollection<ComponentViewModelBase>(Message.Components.Select(ComponentViewModelFactory));
-                Reactions = new ObservableCollection<ReactionViewModel>(Message.Reactions.Select(r => new ReactionViewModel(r, ReactCommand)));
+                // a forward shows the original's attachments
+                if (Message.ForwardedMessage != null || (Message.Attachments != null && Message.Attachments.Count > 0))
+                {
+                    var attachments = Message.ForwardedMessage?.Attachments ?? (IEnumerable<DiscordAttachment>)Message.Attachments;
+                    if (attachments != null)
+                    {
+                        List<AttachmentViewModel> list = null;
+                        foreach (var a in attachments)
+                        {
+                            list ??= new List<AttachmentViewModel>();
+                            list.Add(new AttachmentViewModel(a, this));
+                        }
+                        if (list != null)
+                        {
+                            _attachments = new ObservableCollection<AttachmentViewModel>(list);
+                            _attachments.CollectionChanged += OnAttachmentsCollectionChanged;
+                        }
+                    }
+                }
 
-                // the Metro bubbles only create these lists when there is something in them (x:Load)
-                Embeds.CollectionChanged += (s, e) => InvokePropertyChanged(nameof(HasEmbeds));
-                Attachments.CollectionChanged += (s, e) => InvokePropertyChanged(nameof(HasAttachments));
-                Reactions.CollectionChanged += (s, e) => InvokePropertyChanged(nameof(HasReactions));
+                if (Message.Stickers != null && Message.Stickers.Count > 0)
+                {
+                    var stickers = new List<StickerViewModel>(Message.Stickers.Count);
+                    foreach (var s in Message.Stickers)
+                        stickers.Add(new StickerViewModel(s, this));
+                    _stickers = new ObservableCollection<StickerViewModel>(stickers);
+                }
+
+                if (Message.Components != null && Message.Components.Count > 0)
+                {
+                    var components = new List<ComponentViewModelBase>(Message.Components.Count);
+                    foreach (var c in Message.Components)
+                        components.Add(ComponentViewModelFactory(c));
+                    _components = new ObservableCollection<ComponentViewModelBase>(components);
+                    _components.CollectionChanged += OnComponentsCollectionChanged;
+                }
+
+                if (Message.Reactions != null && Message.Reactions.Count > 0)
+                {
+                    var reactCommand = ReactCommand;
+                    var reactions = new List<ReactionViewModel>(Message.Reactions.Count);
+                    foreach (var r in Message.Reactions)
+                        reactions.Add(new ReactionViewModel(r, reactCommand));
+                    _reactions = new ObservableCollection<ReactionViewModel>(reactions);
+                    _reactions.CollectionChanged += OnReactionsCollectionChanged;
+                }
+
+                if (Message.Poll != null)
+                    _poll = new PollViewModel(Message.Poll, this);
 
                 WeakReferenceMessenger.Default.Register<MessageViewModel, MessageReactionAddEventArgs>(this,
                     (t, e) => t.OnReactionAdded(e.Event));
@@ -94,9 +153,11 @@ namespace Unicord.Universal.Models.Messages
 
         private List<EmbedViewModel> GetGroupedEmbeds(DiscordMessage message)
         {
-            if (message.Embeds == null) return [];
+            // a forward shows the original's link previews
+            IEnumerable<DiscordEmbed> embeds = message.ForwardedMessage?.Embeds ?? (IEnumerable<DiscordEmbed>)message.Embeds;
+            if (embeds == null) return [];
 
-            var embedGroups = message.Embeds
+            var embedGroups = embeds
                 .GroupBy(g => g.Url);
 
             var embedModels = new List<EmbedViewModel>();
@@ -124,11 +185,65 @@ namespace Unicord.Universal.Models.Messages
                 (Message.Channel != null ? new ChannelViewModel(Message.Channel, true, this) : new ChannelViewModel(Message.ChannelId, true, this)));
 
         public UserViewModel Author
-            => _userViewModelCache ??= new UserViewModel(Message.Author, Channel.Channel?.GuildId, this);
+            => _userViewModelCache ??= Message.Author == null
+                ? null
+                : Parent != null
+                    ? Parent.GetOrCreateAuthor(Message.Author, Message.WebhookMessage)
+                    : new UserViewModel(Message.Author, Channel.Channel?.GuildId, this);
         public DateTimeOffset Timestamp
             => Message.Timestamp;
+        /// <summary>
+        /// The text: for a forward, the original's text as a quote under "↪ Forwarded" (like the official client),
+        /// since the forward itself carries no text.
+        /// </summary>
         public string Content
-            => Message.Content;
+        {
+            get
+            {
+                var forwarded = Message.ForwardedMessage;
+                if (forwarded == null)
+                    return Message.Content;
+                var label = "*↪ " + Loc.T("Message_Forwarded") + "*";
+                if (string.IsNullOrWhiteSpace(forwarded.Content))
+                    return label;
+                var quoted = string.Join("\n", forwarded.Content.Replace("\r", "").Split('\n').Select(l => "> " + l));
+                return label + "\n" + quoted;
+            }
+        }
+
+        public bool IsForwarded
+            => Message.ForwardedMessage != null;
+
+        /// <summary>Opens the chat picker and forwards this message.</summary>
+        public ICommand ForwardCommand
+            => _forwardCommand ??= new RelayCommand(async () => await Dialogs.ForwardDialog.ShowAsync(Message));
+
+        /// <summary>Creates a new thread branching off this message.</summary>
+        public ICommand CreateThreadCommand
+            => _createThreadCommand ??= new RelayCommand(async () => await Dialogs.CreateThreadDialog.ShowForMessageAsync(Message));
+
+        public bool CanCreateThread
+        {
+            get
+            {
+                if (Message == null || (Message.MessageType != MessageType.Default && Message.MessageType != MessageType.Reply))
+                    return false;
+                var ch = Message.Channel;
+                if (ch == null || ch.Guild == null || (ch.Type != ChannelType.Text && ch.Type != ChannelType.Announcement))
+                    return false;
+                try
+                {
+                    var member = ch.Guild.CurrentMember;
+                    if (member == null || member.IsOwner)
+                        return true;
+                    return ch.CurrentPermissions.HasPermission(Permissions.CreatePublicThreads);
+                }
+                catch (Exception)
+                {
+                    return false;
+                }
+            }
+        }
         public bool IsEdited
             => Message.IsEdited;
         public bool IsSystemMessage
@@ -220,31 +335,72 @@ namespace Unicord.Universal.Models.Messages
             }
         }
 
-        // todo: cache probably
-        public bool IsCollapsed
-        {
-            get
-            {
-                if (Parent == null) return false;
+        public bool IsCollapsed => _isCollapsed;
 
-                var index = Parent.Messages.IndexOf(this);
-                if (index > 0)
+        internal bool ComputeCollapsed(MessageViewModel previous)
+        {
+            if (Parent == null || _isFirstUnread || previous == null)
+                return false;
+
+            if ((previous.Message.MessageType == MessageType.Default || previous.Message.MessageType == MessageType.Reply)
+                && Message.ReferencedMessage == null
+                && Message.Author != null
+                && previous.Message.Author != null
+                && previous.Message.Author.Id == Message.Author.Id)
+            {
+                var timeSpan = Message.CreationTimestamp - previous.Message.CreationTimestamp;
+                if (timeSpan <= TimeSpan.FromMinutes(10))
+                    return true;
+            }
+
+            return false;
+        }
+
+        internal void SetInitialCollapsed(MessageViewModel previous)
+        {
+            _isCollapsed = ComputeCollapsed(previous);
+        }
+
+        internal void UpdateCollapsed(MessageViewModel previous)
+        {
+            var next = ComputeCollapsed(previous);
+            if (_isCollapsed == next)
+                return;
+
+            _isCollapsed = next;
+            InvokePropertyChanged(nameof(IsCollapsed));
+            InvokePropertyChanged(nameof(State));
+        }
+
+        /// <summary>True on the first unread message in the channel so the "new messages" divider sits right above it.</summary>
+        public bool IsFirstUnread
+        {
+            get => _isFirstUnread;
+            internal set
+            {
+                if (_isFirstUnread == value)
+                    return;
+                _isFirstUnread = value;
+                if (value)
                 {
-                    if (Parent.Messages[index - 1] is MessageViewModel other
-                        && (other.Message.MessageType == MessageType.Default || other.Message.MessageType == MessageType.Reply)
-                        && Message.ReferencedMessage == null)
+                    if (_isCollapsed)
                     {
-                        var timeSpan = (Message.CreationTimestamp - other.Message.CreationTimestamp);
-                        if (other.Author.User.Id == Message.Author.Id && timeSpan <= TimeSpan.FromMinutes(10))
-                        {
-                            return true;
-                        }
+                        _isCollapsed = false;
+                        InvokePropertyChanged(nameof(IsCollapsed));
                     }
                 }
-
-                return false;
+                else
+                {
+                    Parent?.RefreshCollapsedFor(this);
+                }
+                InvokePropertyChanged(nameof(IsFirstUnread));
+                InvokePropertyChanged(nameof(FirstUnreadVisibility));
+                InvokePropertyChanged(nameof(State));
             }
         }
+
+        public Visibility FirstUnreadVisibility => _isFirstUnread ? Visibility.Visible : Visibility.Collapsed;
+        public string UnreadDividerText => Loc.T("Unread_Divider");
 
         public bool IsSelected { get => _isSelected; set => OnPropertySet(ref _isSelected, value); }
 
@@ -279,26 +435,88 @@ namespace Unicord.Universal.Models.Messages
             }
         }
 
-        public ObservableCollection<EmbedViewModel> Embeds { get; }
-        public ObservableCollection<AttachmentViewModel> Attachments { get; }
-        public ObservableCollection<StickerViewModel> Stickers { get; }
-        public ObservableCollection<ComponentViewModelBase> Components { get; }
-        public ObservableCollection<ReactionViewModel> Reactions { get; }
+        public ObservableCollection<EmbedViewModel> Embeds => _embeds;
+        public ObservableCollection<AttachmentViewModel> Attachments => _attachments;
+        public ObservableCollection<StickerViewModel> Stickers => _stickers;
+        public ObservableCollection<ComponentViewModelBase> Components => _components;
+        public ObservableCollection<ReactionViewModel> Reactions => _reactions;
 
-        public bool HasEmbeds => Embeds?.Count > 0;
-        public bool HasAttachments => Attachments?.Count > 0;
-        public bool HasStickers => Stickers?.Count > 0;
-        public bool HasComponents => Components?.Count > 0;
-        public bool HasReactions => Reactions?.Count > 0;
+        public bool HasEmbeds => _embeds?.Count > 0;
+        public bool HasAttachments => _attachments?.Count > 0;
+        public bool HasStickers => _stickers?.Count > 0;
+        public bool HasComponents => _components?.Count > 0;
 
-        public ICommand ReplyCommand { get; }
-        public ICommand CopyMessageCommand { get; }
-        public ICommand CopyUrlCommand { get; }
-        public ICommand CopyIdCommand { get; }
-        public ICommand PinCommand { get; }
-        public ICommand DeleteCommand { get; }
-        public ICommand ReactCommand { get; }
-        public ICommand EditCommand { get; }
+        private PollViewModel _poll;
+
+        /// <summary>The message's poll, if any.</summary>
+        public PollViewModel Poll => _poll;
+        public bool HasPoll => _poll != null;
+        public bool HasReactions => _reactions?.Count > 0;
+
+        public ICommand ReplyCommand => _replyCommand ??= new ReplyCommand(this);
+        public ICommand CopyMessageCommand => _copyMessageCommand ??= new CopyMessageCommand(this);
+        public ICommand CopyUrlCommand => _copyUrlCommand ??= new CopyUrlCommand(this);
+        public ICommand CopyIdCommand => _copyIdCommand ??= new CopyIdCommand(this);
+        public ICommand PinCommand => _pinCommand ??= new PinMessageCommand(this);
+        public ICommand DeleteCommand => _deleteCommand ??= new DeleteMessageCommand(this);
+        public ICommand ReactCommand => _reactCommand ??= new ReactCommand(this);
+        public ICommand EditCommand => _editCommand ??= new RelayCommand(() => this.IsEditing = true);
+
+        private void OnEmbedsCollectionChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+            => InvokePropertyChanged(nameof(HasEmbeds));
+
+        private void OnAttachmentsCollectionChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+            => InvokePropertyChanged(nameof(HasAttachments));
+
+        private void OnComponentsCollectionChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+            => InvokePropertyChanged(nameof(HasComponents));
+
+        private void OnReactionsCollectionChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+            => InvokePropertyChanged(nameof(HasReactions));
+
+        private ObservableCollection<EmbedViewModel> EnsureEmbeds()
+        {
+            if (_embeds != null)
+                return _embeds;
+            _embeds = new ObservableCollection<EmbedViewModel>();
+            _embeds.CollectionChanged += OnEmbedsCollectionChanged;
+            InvokePropertyChanged(nameof(Embeds));
+            InvokePropertyChanged(nameof(HasEmbeds));
+            return _embeds;
+        }
+
+        private ObservableCollection<AttachmentViewModel> EnsureAttachments()
+        {
+            if (_attachments != null)
+                return _attachments;
+            _attachments = new ObservableCollection<AttachmentViewModel>();
+            _attachments.CollectionChanged += OnAttachmentsCollectionChanged;
+            InvokePropertyChanged(nameof(Attachments));
+            InvokePropertyChanged(nameof(HasAttachments));
+            return _attachments;
+        }
+
+        private ObservableCollection<ComponentViewModelBase> EnsureComponents()
+        {
+            if (_components != null)
+                return _components;
+            _components = new ObservableCollection<ComponentViewModelBase>();
+            _components.CollectionChanged += OnComponentsCollectionChanged;
+            InvokePropertyChanged(nameof(Components));
+            InvokePropertyChanged(nameof(HasComponents));
+            return _components;
+        }
+
+        private ObservableCollection<ReactionViewModel> EnsureReactions()
+        {
+            if (_reactions != null)
+                return _reactions;
+            _reactions = new ObservableCollection<ReactionViewModel>();
+            _reactions.CollectionChanged += OnReactionsCollectionChanged;
+            InvokePropertyChanged(nameof(Reactions));
+            InvokePropertyChanged(nameof(HasReactions));
+            return _reactions;
+        }
 
         private Task OnReactionAdded(MessageReactionAddEventArgs e)
         {
@@ -323,7 +541,8 @@ namespace Unicord.Universal.Models.Messages
             if (e.Message.Id != Message.Id)
                 return Task.CompletedTask;
 
-            syncContext.Post((o) => ((MessageViewModel)o).Reactions.Clear(), this);
+            if (_reactions != null && _reactions.Count > 0)
+                syncContext.Post((o) => ((MessageViewModel)o)._reactions?.Clear(), this);
             return Task.CompletedTask;
         }
 
@@ -347,27 +566,78 @@ namespace Unicord.Universal.Models.Messages
             if (e.MessageBefore?.IsEdited != e.Message.IsEdited)
                 InvokePropertyChanged(nameof(IsEdited));
 
-            if (e.Message.Attachments.Count != Attachments.Count)
+            var newAttCount = e.Message.Attachments?.Count ?? 0;
+            var curAttCount = _attachments?.Count ?? 0;
+            if (newAttCount != curAttCount)
                 syncContext.Post(o =>
                 {
-                    Attachments.Clear();
-                    foreach (var attachment in e.Message.Attachments)
+                    if (newAttCount == 0)
                     {
-                        Attachments.Add(new AttachmentViewModel(attachment, this));
+                        _attachments?.Clear();
+                        return;
                     }
+
+                    var att = EnsureAttachments();
+                    att.Clear();
+                    foreach (var attachment in e.Message.Attachments)
+                        att.Add(new AttachmentViewModel(attachment, this));
                 }, null);
 
-            var embedGroups = Message.Embeds
-                    .GroupBy(g => g.Url);
-
-            syncContext.Post((o) =>
+            // bots edit their message after a press (new or disabled buttons), polls get their final results
+            var hasNewComponents = e.Message.Components != null && e.Message.Components.Count > 0;
+            var hasOldComponents = _components != null && _components.Count > 0;
+            if (hasNewComponents || hasOldComponents || e.Message.Poll != null)
             {
-                Embeds.Clear();
-                foreach (var model in GetGroupedEmbeds(e.Message))
+                syncContext.Post(o =>
                 {
-                    Embeds.Add(model);
-                }
-            }, null);
+                    if (hasNewComponents || hasOldComponents)
+                    {
+                        if (!hasNewComponents)
+                        {
+                            _components?.Clear();
+                        }
+                        else
+                        {
+                            var components = EnsureComponents();
+                            components.Clear();
+                            foreach (var component in e.Message.Components)
+                                components.Add(ComponentViewModelFactory(component));
+                        }
+                    }
+
+                    if (e.Message.Poll != null)
+                    {
+                        if (_poll == null)
+                        {
+                            _poll = new PollViewModel(e.Message.Poll, this);
+                            InvokePropertyChanged(nameof(Poll));
+                            InvokePropertyChanged(nameof(HasPoll));
+                        }
+                        else
+                        {
+                            _poll.Load(e.Message.Poll);
+                        }
+                    }
+                }, null);
+            }
+
+            var groupedEmbeds = GetGroupedEmbeds(e.Message);
+            if (groupedEmbeds.Count > 0 || (_embeds != null && _embeds.Count > 0))
+            {
+                syncContext.Post((o) =>
+                {
+                    if (groupedEmbeds.Count == 0)
+                    {
+                        _embeds?.Clear();
+                        return;
+                    }
+
+                    var embeds = EnsureEmbeds();
+                    embeds.Clear();
+                    foreach (var model in groupedEmbeds)
+                        embeds.Add(model);
+                }, null);
+            }
 
             return;
         }
@@ -383,27 +653,45 @@ namespace Unicord.Universal.Models.Messages
             if (component is DiscordLinkButtonComponent link)
                 return new ButtonComponentViewModel(link, this);
 
+            if (component is DiscordSelectComponent select)
+                return new SelectComponentViewModel(select, this);
+
             return new UnknownComponentViewModel(component, this);
         }
 
         // TODO: would an observable dictionary type be faster here?
         // probably.
-        private void UpdateReactions() => syncContext.Post((o) =>
+        private void UpdateReactions()
         {
-            foreach (var reaction in Message.Reactions)
-            {
-                ReactionViewModel model;
-                if ((model = Reactions.FirstOrDefault(r => r.Equals(reaction))) == null)
-                    Reactions.Add(new ReactionViewModel(reaction, ReactCommand));
-                else
-                    model.Update(reaction);
-            }
+            if ((Message.Reactions == null || Message.Reactions.Count == 0) && (_reactions == null || _reactions.Count == 0))
+                return;
 
-            foreach (var model in Reactions.ToList())
+            syncContext.Post((o) =>
             {
-                if (!Message.Reactions.Any(r => model.Emoji == r.Emoji))
-                    Reactions.Remove(model);
-            }
-        }, null);
+                var reactions = Message.Reactions != null && Message.Reactions.Count > 0
+                    ? EnsureReactions()
+                    : _reactions;
+                if (reactions == null)
+                    return;
+
+                if (Message.Reactions != null)
+                {
+                    foreach (var reaction in Message.Reactions)
+                    {
+                        ReactionViewModel model;
+                        if ((model = reactions.FirstOrDefault(r => r.Equals(reaction))) == null)
+                            reactions.Add(new ReactionViewModel(reaction, ReactCommand));
+                        else
+                            model.Update(reaction);
+                    }
+                }
+
+                foreach (var model in reactions.ToList())
+                {
+                    if (Message.Reactions == null || !Message.Reactions.Any(r => model.Emoji == r.Emoji))
+                        reactions.Remove(model);
+                }
+            }, null);
+        }
     }
 }

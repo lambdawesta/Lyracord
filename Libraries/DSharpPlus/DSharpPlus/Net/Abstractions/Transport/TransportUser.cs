@@ -76,6 +76,12 @@ namespace DSharpPlus.Net.Abstractions
         [JsonProperty("primary_guild", NullValueHandling = NullValueHandling.Ignore)]
         public DiscordPrimaryGuild PrimaryGuild { get; internal set; }
 
+        [JsonProperty("avatar_decoration_data", NullValueHandling = NullValueHandling.Ignore)]
+        public DiscordAvatarDecoration AvatarDecoration { get; internal set; }
+
+        [JsonProperty("display_name_styles", NullValueHandling = NullValueHandling.Ignore)]
+        public DiscordDisplayNameStyles DisplayNameStyles { get; internal set; }
+
         internal TransportUser() { }
 
         internal TransportUser(TransportUser other)
@@ -96,6 +102,8 @@ namespace DSharpPlus.Net.Abstractions
             this.OAuthFlags = other.OAuthFlags;
             this.GlobalName = other.GlobalName;
             this.PrimaryGuild = other.PrimaryGuild;
+            this.AvatarDecoration = other.AvatarDecoration;
+            this.DisplayNameStyles = other.DisplayNameStyles;
         }
     }
 }

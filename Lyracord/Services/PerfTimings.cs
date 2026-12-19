@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Text;
 
 namespace Unicord.Universal.Services
@@ -90,6 +91,55 @@ namespace Unicord.Universal.Services
             Log("Замер: " + what + $": {ms:0} мс");
         }
 
+        private sealed class MediaSamples
+        {
+            public readonly List<double> Ok = new List<double>();
+            public int Failed;
+            public readonly Dictionary<string, int> Hosts = new Dictionary<string, int>();
+        }
+
+        private static readonly Dictionary<string, MediaSamples> _media = new Dictionary<string, MediaSamples>();
+
+        /// <summary>How long one picture took to arrive (the latest 200 per kind are kept for the report).</summary>
+        public static void Media(string kind, double ms, bool ok, string host)
+        {
+            lock (_lock)
+            {
+                if (!_media.TryGetValue(kind, out var samples))
+                    _media[kind] = samples = new MediaSamples();
+                if (ok)
+                {
+                    samples.Ok.Add(ms);
+                    if (samples.Ok.Count > 200)
+                        samples.Ok.RemoveAt(0);
+                }
+                else
+                {
+                    samples.Failed++;
+                }
+                host ??= "?";
+                samples.Hosts[host] = samples.Hosts.TryGetValue(host, out var n) ? n + 1 : 1;
+            }
+        }
+
+        private static void AppendMedia(StringBuilder sb)
+        {
+            lock (_lock)
+            {
+                if (_media.Count == 0)
+                    return;
+                sb.AppendLine("Загрузка картинок (с момента запуска):");
+                foreach (var pair in _media)
+                {
+                    var ok = new List<double>(pair.Value.Ok);
+                    ok.Sort();
+                    string Pct(double p) => ok.Count == 0 ? "-" : $"{ok[Math.Min(ok.Count - 1, (int)(ok.Count * p))]:0}";
+                    var hosts = string.Join(", ", pair.Value.Hosts.Select(h => $"{h.Key} {h.Value}"));
+                    sb.AppendLine($"  {pair.Key}: {ok.Count} шт, медиана {Pct(0.5)} мс, 90% {Pct(0.9)} мс, макс {Pct(1)} мс, ошибок {pair.Value.Failed}; {hosts}");
+                }
+            }
+        }
+
         /// <summary>Measures the time until the returned object is disposed.</summary>
         public static Measurement Measure(string what) => new Measurement(what);
 
@@ -145,6 +195,8 @@ namespace Unicord.Universal.Services
                 }
             }
             catch (Exception) { }
+
+            AppendMedia(sb);
 
             try
             {

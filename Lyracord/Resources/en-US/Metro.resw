@@ -76,34 +76,34 @@
     <value>RECENT</value>
   </data>
   <data name="HubEditProfile.Content" xml:space="preserve">
-    <value>edit profile</value>
+    <value>Edit profile</value>
   </data>
   <data name="HubTileColor.Content" xml:space="preserve">
-    <value>tile color</value>
+    <value>Tile color</value>
   </data>
   <data name="HubSettings.Content" xml:space="preserve">
-    <value>settings</value>
+    <value>Settings</value>
   </data>
   <data name="Hub_Version" xml:space="preserve">
-    <value>version {0}</value>
+    <value>Version {0}</value>
   </data>
   <data name="Hub_Online" xml:space="preserve">
     <value>{0} online</value>
   </data>
   <data name="Hub_People" xml:space="preserve">
-    <value>people</value>
+    <value>People</value>
   </data>
   <data name="Hub_ChannelsAndMessages" xml:space="preserve">
-    <value>channels and messages</value>
+    <value>Channels and messages</value>
   </data>
   <data name="Hub_InCall" xml:space="preserve">
-    <value>in a call · {0} · {1}</value>
+    <value>In a call · {0} · {1}</value>
   </data>
   <data name="Hub_ColorsMulti" xml:space="preserve">
-    <value>multicolor</value>
+    <value>Multicolor</value>
   </data>
   <data name="Hub_ColorsAccent" xml:space="preserve">
-    <value>system accent color</value>
+    <value>System accent color</value>
   </data>
   <data name="Hub_SupportTitle" xml:space="preserve">
     <value>Support the project</value>
@@ -148,64 +148,64 @@
     <value>{0} new messages</value>
   </data>
   <data name="Color_lime" xml:space="preserve">
-    <value>lime</value>
+    <value>Lime</value>
   </data>
   <data name="Color_green" xml:space="preserve">
-    <value>green</value>
+    <value>Green</value>
   </data>
   <data name="Color_emerald" xml:space="preserve">
-    <value>emerald</value>
+    <value>Emerald</value>
   </data>
   <data name="Color_teal" xml:space="preserve">
-    <value>teal</value>
+    <value>Teal</value>
   </data>
   <data name="Color_cyan" xml:space="preserve">
-    <value>cyan</value>
+    <value>Cyan</value>
   </data>
   <data name="Color_cobalt" xml:space="preserve">
-    <value>cobalt</value>
+    <value>Cobalt</value>
   </data>
   <data name="Color_indigo" xml:space="preserve">
-    <value>indigo</value>
+    <value>Indigo</value>
   </data>
   <data name="Color_violet" xml:space="preserve">
-    <value>violet</value>
+    <value>Violet</value>
   </data>
   <data name="Color_pink" xml:space="preserve">
-    <value>pink</value>
+    <value>Pink</value>
   </data>
   <data name="Color_magenta" xml:space="preserve">
-    <value>magenta</value>
+    <value>Magenta</value>
   </data>
   <data name="Color_crimson" xml:space="preserve">
-    <value>crimson</value>
+    <value>Crimson</value>
   </data>
   <data name="Color_red" xml:space="preserve">
-    <value>red</value>
+    <value>Red</value>
   </data>
   <data name="Color_orange" xml:space="preserve">
-    <value>orange</value>
+    <value>Orange</value>
   </data>
   <data name="Color_amber" xml:space="preserve">
-    <value>amber</value>
+    <value>Amber</value>
   </data>
   <data name="Color_yellow" xml:space="preserve">
-    <value>yellow</value>
+    <value>Yellow</value>
   </data>
   <data name="Color_brown" xml:space="preserve">
-    <value>brown</value>
+    <value>Brown</value>
   </data>
   <data name="Color_olive" xml:space="preserve">
-    <value>olive</value>
+    <value>Olive</value>
   </data>
   <data name="Color_steel" xml:space="preserve">
-    <value>steel</value>
+    <value>Steel</value>
   </data>
   <data name="Color_mauve" xml:space="preserve">
-    <value>mauve</value>
+    <value>Mauve</value>
   </data>
   <data name="Color_taupe" xml:space="preserve">
-    <value>taupe</value>
+    <value>Taupe</value>
   </data>
   <data name="ServersTabServers.Header" xml:space="preserve">
     <value>servers</value>
@@ -217,34 +217,34 @@
     <value>friends</value>
   </data>
   <data name="Servers_Group" xml:space="preserve">
-    <value>group · {0}</value>
+    <value>Group · {0}</value>
   </data>
   <data name="Servers_NobodyOnline" xml:space="preserve">
-    <value>nobody is online</value>
+    <value>Nobody is online</value>
   </data>
   <data name="Presence_Offline" xml:space="preserve">
-    <value>offline</value>
+    <value>Offline</value>
   </data>
   <data name="Presence_Online" xml:space="preserve">
-    <value>online</value>
+    <value>Online</value>
   </data>
   <data name="Presence_Idle" xml:space="preserve">
-    <value>idle</value>
+    <value>Idle</value>
   </data>
   <data name="Presence_DoNotDisturb" xml:space="preserve">
-    <value>do not disturb</value>
+    <value>Do not disturb</value>
   </data>
   <data name="Presence_Playing" xml:space="preserve">
-    <value>playing {0}</value>
+    <value>Playing {0}</value>
   </data>
   <data name="Presence_Listening" xml:space="preserve">
-    <value>listening to {0}</value>
+    <value>Listening to {0}</value>
   </data>
   <data name="Presence_Watching" xml:space="preserve">
-    <value>watching {0}</value>
+    <value>Watching {0}</value>
   </data>
   <data name="Presence_Streaming" xml:space="preserve">
-    <value>streaming {0}</value>
+    <value>Streaming {0}</value>
   </data>
   <data name="GuildTabChannels.Header" xml:space="preserve">
     <value>channels</value>
@@ -256,37 +256,37 @@
     <value>members</value>
   </data>
   <data name="Guild_NoMembers" xml:space="preserve">
-    <value>no members loaded yet</value>
+    <value>No members loaded yet</value>
   </data>
   <data name="Guild_MembersOnline" xml:space="preserve">
-    <value>online</value>
+    <value>Online</value>
   </data>
   <data name="Guild_MembersOffline" xml:space="preserve">
-    <value>offline</value>
+    <value>Offline</value>
   </data>
   <data name="Guild_Error" xml:space="preserve">
-    <value>error: {0}</value>
+    <value>Error: {0}</value>
   </data>
   <data name="Guild_NoChannels" xml:space="preserve">
-    <value>no channels available</value>
+    <value>No channels available</value>
   </data>
   <data name="Guild_NoVoice" xml:space="preserve">
-    <value>no voice channels</value>
+    <value>No voice channels</value>
   </data>
   <data name="Guild_Announcements" xml:space="preserve">
-    <value>announcements · </value>
+    <value>Announcements · </value>
   </data>
   <data name="Guild_Forum" xml:space="preserve">
-    <value>forum · </value>
+    <value>Forum · </value>
   </data>
   <data name="Guild_Stage" xml:space="preserve">
-    <value>stage · </value>
+    <value>Stage · </value>
   </data>
   <data name="Guild_YouAreHere" xml:space="preserve">
-    <value>you are here</value>
+    <value>You are here</value>
   </data>
   <data name="Guild_Empty" xml:space="preserve">
-    <value>empty</value>
+    <value>Empty</value>
   </data>
   <data name="Guild_OneStream" xml:space="preserve">
     <value> · streaming</value>
@@ -295,7 +295,7 @@
     <value> · streams: {0}</value>
   </data>
   <data name="Guild_AndMore" xml:space="preserve">
-    <value>and {0} more</value>
+    <value>And {0} more</value>
   </data>
   <data name="FriendsTitle.Text" xml:space="preserve">
     <value>friends</value>
@@ -316,16 +316,16 @@
     <value>profile</value>
   </data>
   <data name="ProfileLoading.Text" xml:space="preserve">
-    <value>loading…</value>
+    <value>Loading…</value>
   </data>
   <data name="ProfileBanner.Text" xml:space="preserve">
     <value>BANNER</value>
   </data>
   <data name="PickBannerButton.Content" xml:space="preserve">
-    <value>choose a picture</value>
+    <value>Choose a picture</value>
   </data>
   <data name="RemoveBannerButton.Content" xml:space="preserve">
-    <value>remove picture</value>
+    <value>Remove picture</value>
   </data>
   <data name="NitroNote.Text" xml:space="preserve">
     <value>Discord allows a banner picture only with Nitro. A banner color can be set without it.</value>
@@ -334,7 +334,7 @@
     <value>BANNER COLOR</value>
   </data>
   <data name="ProfileNoColor.Content" xml:space="preserve">
-    <value>no color</value>
+    <value>No color</value>
   </data>
   <data name="ProfileAboutMe.Text" xml:space="preserve">
     <value>ABOUT ME</value>
@@ -346,10 +346,10 @@
     <value>PRONOUNS</value>
   </data>
   <data name="PronounsBox.PlaceholderText" xml:space="preserve">
-    <value>e.g. he/him</value>
+    <value>E.g. he/him</value>
   </data>
   <data name="SaveButton.Content" xml:space="preserve">
-    <value>save</value>
+    <value>Save</value>
   </data>
   <data name="Profile_LoadFailed" xml:space="preserve">
     <value>Could not load the profile: {0}</value>
@@ -442,133 +442,133 @@
     <value>{0}d streak</value>
   </data>
   <data name="Profile_MessageButton" xml:space="preserve">
-    <value>message</value>
+    <value>Message</value>
   </data>
   <data name="SettingsTitle.Text" xml:space="preserve">
     <value>settings</value>
   </data>
   <data name="Settings_Profile" xml:space="preserve">
-    <value>profile</value>
+    <value>Profile</value>
   </data>
   <data name="Settings_Profile_Desc" xml:space="preserve">
-    <value>about me, pronouns, banner and its color</value>
+    <value>About me, pronouns, banner and its color</value>
   </data>
   <data name="Settings_Account" xml:space="preserve">
-    <value>account</value>
+    <value>Account</value>
   </data>
   <data name="Settings_Account_Desc" xml:space="preserve">
-    <value>name, avatar, accounts</value>
+    <value>Name, avatar, accounts</value>
   </data>
   <data name="Settings_Messages" xml:space="preserve">
-    <value>messages</value>
+    <value>Messages</value>
   </data>
   <data name="Settings_Messages_Desc" xml:space="preserve">
-    <value>chat display, attachments, emoji</value>
+    <value>Chat display, attachments, emoji</value>
   </data>
   <data name="Settings_Notifications" xml:space="preserve">
-    <value>notifications</value>
+    <value>Notifications</value>
   </data>
   <data name="Settings_Notifications_Desc" xml:space="preserve">
-    <value>alerts, live tile, friends on the tile</value>
+    <value>Alerts, live tile, friends on the tile</value>
   </data>
   <data name="Settings_Appearance" xml:space="preserve">
-    <value>appearance</value>
+    <value>Appearance</value>
   </data>
   <data name="Settings_Appearance_Desc" xml:space="preserve">
-    <value>app theme and colors</value>
+    <value>App theme and colors</value>
   </data>
   <data name="Settings_Media" xml:space="preserve">
-    <value>media</value>
+    <value>Media</value>
   </data>
   <data name="Settings_Media_Desc" xml:space="preserve">
-    <value>photos, videos, transcoding</value>
+    <value>Photos, videos, transcoding</value>
   </data>
   <data name="Settings_Voice" xml:space="preserve">
-    <value>voice</value>
+    <value>Voice</value>
   </data>
   <data name="Settings_Voice_Desc" xml:space="preserve">
-    <value>microphone, speaker, call mode, report</value>
+    <value>Microphone, speaker, call mode, report</value>
   </data>
   <data name="Settings_Security" xml:space="preserve">
-    <value>security</value>
+    <value>Security</value>
   </data>
   <data name="Settings_Security_Desc" xml:space="preserve">
     <value>Windows Hello, hidden content</value>
   </data>
   <data name="Settings_About" xml:space="preserve">
-    <value>about</value>
+    <value>About</value>
   </data>
   <data name="Settings_About_Desc" xml:space="preserve">
-    <value>version, what's new, licenses</value>
+    <value>Version, what's new, licenses</value>
   </data>
   <data name="Settings_Animations" xml:space="preserve">
-    <value>animations</value>
+    <value>Animations</value>
   </data>
   <data name="Settings_Report" xml:space="preserve">
-    <value>report</value>
+    <value>Report</value>
   </data>
   <data name="Settings_Report_Desc" xml:space="preserve">
-    <value>save as .txt or copy to clipboard</value>
+    <value>Save as .txt or copy to clipboard</value>
   </data>
   <data name="Settings_GuildCache" xml:space="preserve">
-    <value>server cache</value>
+    <value>Server cache</value>
   </data>
   <data name="Settings_GuildCacheOn" xml:space="preserve">
-    <value>on: servers are kept on the phone, at sign-in Discord sends only what changed (about 5× less data)</value>
+    <value>On: servers are kept on the phone, at sign-in Discord sends only what changed (about 5× less data)</value>
   </data>
   <data name="Settings_GuildCacheOff" xml:space="preserve">
-    <value>off: every sign-in downloads all servers in full</value>
+    <value>Off: every sign-in downloads all servers in full</value>
   </data>
   <data name="Settings_CacheProbe" xml:space="preserve">
-    <value>probe: read state versions</value>
+    <value>Probe: read state versions</value>
   </data>
   <data name="Settings_CacheProbe_Desc" xml:space="preserve">
-    <value>check what Discord sends for read state and server notification settings when the app tells it their versions (research, changes nothing)</value>
+    <value>Check what Discord sends for read state and server notification settings when the app tells it their versions (research, changes nothing)</value>
   </data>
   <data name="Settings_CacheProbe_Running" xml:space="preserve">
     <value>Connecting two separate short sessions to Discord… usually 5–10 s.</value>
   </data>
   <data name="Settings_CacheProbe_Copy" xml:space="preserve">
-    <value>copy</value>
+    <value>Copy</value>
   </data>
   <data name="Settings_Build" xml:space="preserve">
-    <value>client build</value>
+    <value>Client build</value>
   </data>
   <data name="Settings_AnimationsOn" xml:space="preserve">
-    <value>on: pages and tiles fly in like on Windows Phone</value>
+    <value>On: pages and tiles fly in like on Windows Phone</value>
   </data>
   <data name="Settings_AnimationsOff" xml:space="preserve">
-    <value>off: pages open instantly</value>
+    <value>Off: pages open instantly</value>
   </data>
   <data name="Settings_RichPresence" xml:space="preserve">
     <value>Lyracord status</value>
   </data>
   <data name="Settings_RichPresenceOn" xml:space="preserve">
-    <value>on: shows "Playing Lyracord · Windows 10 Mobile" in Discord</value>
+    <value>On: shows "Playing Lyracord · Windows 10 Mobile" in Discord</value>
   </data>
   <data name="Settings_RichPresenceOff" xml:space="preserve">
-    <value>off: does not broadcast Lyracord activity</value>
+    <value>Off: does not broadcast Lyracord activity</value>
   </data>
   <data name="Login_Language" xml:space="preserve">
     <value>Language</value>
   </data>
   <data name="Settings_Language" xml:space="preserve">
-    <value>language</value>
+    <value>Language</value>
   </data>
   <data name="Settings_LanguageSystem" xml:space="preserve">
     <value>System language</value>
   </data>
   <data name="Settings_Cache" xml:space="preserve">
-    <value>image cache</value>
+    <value>Image cache</value>
   </data>
   <data name="Settings_CacheLoading" xml:space="preserve">
-    <value>calculating size…</value>
+    <value>Calculating size…</value>
   </data>
   <data name="Settings_CacheStats" xml:space="preserve">
     <value>{0} files · {1} MB (tap to clear)</value>
   </data>
   <data name="Settings_CacheCleared" xml:space="preserve">
-    <value>cache cleared</value>
+    <value>Cache cleared</value>
   </data>
   <data name="Settings_BuildCustom" xml:space="preserve">
     <value>{0} (custom). New Discord features depend on it; applies after a restart</value>
@@ -580,13 +580,13 @@
     <value>Build number from Discord in a browser: settings → bottom of the left menu, “Stable NNNNNN”. Empty means built-in. Applies after a restart.</value>
   </data>
   <data name="Common_Save" xml:space="preserve">
-    <value>save</value>
+    <value>Save</value>
   </data>
   <data name="Common_Cancel" xml:space="preserve">
-    <value>cancel</value>
+    <value>Cancel</value>
   </data>
   <data name="Common_Close" xml:space="preserve">
-    <value>close</value>
+    <value>Close</value>
   </data>
   <data name="Settings_ReportCopiedTitle" xml:space="preserve">
     <value>Report</value>
@@ -646,10 +646,10 @@
     <value>Microphone: {0} · Sound: {1}</value>
   </data>
   <data name="CallToast_On" xml:space="preserve">
-    <value>on</value>
+    <value>On</value>
   </data>
   <data name="CallToast_Off" xml:space="preserve">
-    <value>off</value>
+    <value>Off</value>
   </data>
   <data name="CallToast_MicOff" xml:space="preserve">
     <value>Mute mic</value>
@@ -748,67 +748,67 @@
     <value>A free Discord client for Windows 10 Mobile: voice with DAVE encryption, stream viewing, Metro design.</value>
   </data>
   <data name="About_Developer" xml:space="preserve">
-    <value>developer: {0}</value>
+    <value>Developer: {0}</value>
   </data>
   <data name="About_WhatsNew" xml:space="preserve">
-    <value>what's new</value>
+    <value>What's new</value>
   </data>
   <data name="About_Thanks" xml:space="preserve">
-    <value>acknowledgements</value>
+    <value>Acknowledgements</value>
   </data>
   <data name="About_License" xml:space="preserve">
-    <value>license {0}</value>
+    <value>License {0}</value>
   </data>
   <data name="Credit_Unicord" xml:space="preserve">
-    <value>the client Lyracord is based on · © 2020 Thomas May (WamWooWam), UnicordDev</value>
+    <value>The client Lyracord is based on · © 2020 Thomas May (WamWooWam), UnicordDev</value>
   </data>
   <data name="Credit_Libdave" xml:space="preserve">
-    <value>end-to-end encryption for voice (DAVE) · © 2024 Discord</value>
+    <value>End-to-end encryption for voice (DAVE) · © 2024 Discord</value>
   </data>
   <data name="Credit_Mlspp" xml:space="preserve">
-    <value>the MLS protocol for libdave · © 2018 Cisco Systems</value>
+    <value>The MLS protocol for libdave · © 2018 Cisco Systems</value>
   </data>
   <data name="Credit_OpenSSL" xml:space="preserve">
-    <value>cryptography for libdave · © 1998-2025 The OpenSSL Project Authors</value>
+    <value>Cryptography for libdave · © 1998-2025 The OpenSSL Project Authors</value>
   </data>
   <data name="Credit_WebRTC" xml:space="preserve">
-    <value>audio engine (webrtc-uwp) · © 2011 The WebRTC project authors</value>
+    <value>Audio engine (webrtc-uwp) · © 2011 The WebRTC project authors</value>
   </data>
   <data name="Credit_DSharpPlus" xml:space="preserve">
     <value>Discord API library · © 2015 Mike Santiago, © 2016-2023 DSharpPlus Contributors</value>
   </data>
   <data name="Credit_OpusSodium" xml:space="preserve">
-    <value>audio codec and encryption</value>
+    <value>Audio codec and encryption</value>
   </data>
   <data name="Credit_Toolkit" xml:space="preserve">
     <value>UI controls · © .NET Foundation</value>
   </data>
   <data name="Credit_Newtonsoft" xml:space="preserve">
-    <value>reading Discord data · © 2007 James Newton-King</value>
+    <value>Reading Discord data · © 2007 James Newton-King</value>
   </data>
   <data name="Profile_CallButton" xml:space="preserve">
-    <value>call</value>
+    <value>Call</value>
   </data>
   <data name="Voice_WaitingForPeer" xml:space="preserve">
-    <value>waiting for recipient…</value>
+    <value>Waiting for recipient…</value>
   </data>
   <data name="Chat_SystemEvent" xml:space="preserve">
     <value>{0} · Discord event (#{1})</value>
   </data>
   <data name="Hub_UpdateAvailable" xml:space="preserve">
-    <value>update available → {0}</value>
+    <value>Update available → {0}</value>
   </data>
   <data name="About_UpdatesHeader" xml:space="preserve">
-    <value>updates (github)</value>
+    <value>Updates (github)</value>
   </data>
   <data name="Update_DownloadButton" xml:space="preserve">
-    <value>download .appx</value>
+    <value>Download .appx</value>
   </data>
   <data name="Update_DownloadVersion" xml:space="preserve">
-    <value>update to {0} (.appx)</value>
+    <value>Update to {0} (.appx)</value>
   </data>
   <data name="Update_CheckButton" xml:space="preserve">
-    <value>check updates</value>
+    <value>Check updates</value>
   </data>
   <data name="Update_StatusChecking" xml:space="preserve">
     <value>Checking GitHub Releases…</value>
@@ -841,34 +841,34 @@
     <value>GitHub updates</value>
   </data>
   <data name="Settings_GitHubRepoDesc" xml:space="preserve">
-    <value>sync versions and download .appx updates from GitHub Releases</value>
+    <value>Sync versions and download .appx updates from GitHub Releases</value>
   </data>
   <data name="Settings_GitHubRepoHelp" xml:space="preserve">
     <value>GitHub repository (owner/repo) for checking new releases, synchronizing version history, and downloading .appx updates. Empty resets to lambdawesta/Lyracord.</value>
   </data>
   <data name="Common_Search" xml:space="preserve">
-    <value>search</value>
+    <value>Search</value>
   </data>
   <data name="Common_NothingFound" xml:space="preserve">
-    <value>nothing found</value>
+    <value>Nothing found</value>
   </data>
   <data name="Friends_SearchPlaceholder" xml:space="preserve">
-    <value>search friends by name or username…</value>
+    <value>Search friends by name or username…</value>
   </data>
   <data name="Friends_IncomingRequest" xml:space="preserve">
-    <value>incoming friend request</value>
+    <value>Incoming friend request</value>
   </data>
   <data name="Friends_OutgoingRequest" xml:space="preserve">
-    <value>outgoing friend request</value>
+    <value>Outgoing friend request</value>
   </data>
   <data name="Servers_SearchPlaceholder" xml:space="preserve">
-    <value>search servers, chats, friends…</value>
+    <value>Search servers, chats, friends…</value>
   </data>
   <data name="Social_AddFriendTitle" xml:space="preserve">
     <value>add friend</value>
   </data>
   <data name="Social_AddFriendPlaceholder" xml:space="preserve">
-    <value>username (e.g. username)</value>
+    <value>Username (e.g. username)</value>
   </data>
   <data name="Social_AddFriendHint" xml:space="preserve">
     <value>Enter a Discord username (or legacy name#0000).</value>
@@ -877,7 +877,7 @@
     <value>Please enter a username.</value>
   </data>
   <data name="Social_SendRequest" xml:space="preserve">
-    <value>send request</value>
+    <value>Send request</value>
   </data>
   <data name="Social_Sending" xml:space="preserve">
     <value>Sending request…</value>
@@ -895,13 +895,13 @@
     <value>Please enter an invite link or code.</value>
   </data>
   <data name="Social_JoinButton" xml:space="preserve">
-    <value>join</value>
+    <value>Join</value>
   </data>
   <data name="Social_Joining" xml:space="preserve">
     <value>Joining server…</value>
   </data>
   <data name="Social_OpenInBrowser" xml:space="preserve">
-    <value>open in browser</value>
+    <value>Open in browser</value>
   </data>
   <data name="Social_CaptchaRequired" xml:space="preserve">
     <value>Discord requested a CAPTCHA verification. Open the link in your browser to finish.</value>
@@ -913,19 +913,19 @@
     <value>User not found. Check the username spelling.</value>
   </data>
   <data name="Profile_FriendAdd" xml:space="preserve">
-    <value>add friend</value>
+    <value>Add friend</value>
   </data>
   <data name="Profile_FriendInList" xml:space="preserve">
-    <value>friends</value>
+    <value>Friends</value>
   </data>
   <data name="Profile_FriendAccept" xml:space="preserve">
-    <value>accept</value>
+    <value>Accept</value>
   </data>
   <data name="Profile_FriendPending" xml:space="preserve">
-    <value>request sent</value>
+    <value>Request sent</value>
   </data>
   <data name="Profile_FriendUnblock" xml:space="preserve">
-    <value>unblock</value>
+    <value>Unblock</value>
   </data>
   <data name="Profile_RemoveFriendTitle" xml:space="preserve">
     <value>remove friend?</value>
@@ -934,90 +934,102 @@
     <value>Remove {0} from your friends list?</value>
   </data>
   <data name="Profile_RemoveFriendConfirm" xml:space="preserve">
-    <value>remove</value>
+    <value>Remove</value>
   </data>
   <data name="About_Changes" xml:space="preserve">
-    <value># 2.0.0
-two-way DAVE E2EE H.264 video calls: caller video stage, front/rear camera streaming, picture-in-picture preview, fullscreen view, per-user volume (0%–200%), and the Lyracord.Voice native engine
-full Go Live screen sharing: broadcast across other apps and in the background via Adreno GPU downscaling + DXGI Desktop Duplication, with auto-rotation and quality presets
+    <value># 2.1.0
+Bots and slash commands: type “/” for bots' commands with parameters (text, numbers, choices, users, channels, roles, files) and the bot's suggestions while typing; bot buttons, selects and forms; apps' commands for a message and its author in the message menu
+Polls (create, vote, live results), voice messages (recording and a player with a waveform) and forwarding messages
+Servers: events, a role editor (name, colour, permissions, order, deletion) and members' roles, the audit log with a filter, invites with expiry and use limits, editing and leaving a server, server and channel notifications
+Voice channels' text chat right from the server page, without joining the call
+Group DMs: create, add people, rename, the member list (the owner can remove people) and leave, from the DM list and the chat header
+Threads in text and announcement channels; Metro-style forums: new posts, tags, sorting, filters and the default reaction
+GIF and sticker picker with favourites, per-channel drafts, the “new messages” bar and mark as read, a mentions tab, the quick switcher (Ctrl+K), custom status with a timer, several accounts, the “Enter sends” option
+Metro message menu and composer with quick reactions, avatar decorations, name colours and gradients, a new loading screen
+Faster and steadier: chats open from cache, WebP pictures, pictures and badges are retried after network drops, reconnecting as soon as the internet is back, Lite mode and a cache manager
+Voice: works with Discord's new voice servers (it failed with “Not found (404)”), the call follows you when you are moved, background work is asked for again after the screen locks
+Fixed crashes (Lottie stickers, messages without text); labels and buttons start with a capital letter
+# 2.0.0
+Two-way DAVE E2EE H.264 video calls: caller video stage, front/rear camera streaming, picture-in-picture preview, fullscreen view, per-user volume (0%–200%), and the Lyracord.Voice native engine
+Full Go Live screen sharing: broadcast across other apps and in the background via Adreno GPU downscaling + DXGI Desktop Duplication, with auto-rotation and quality presets
 Go Live system audio via WASAPI Loopback with WebRTC AEC3 removing call voices from stream audio
 Action Center call controls: microphone, sound, and leave buttons on top of any app without opening Lyracord
-native QR code and email/password + 2FA sign-in with built-in hCaptcha on Windows 10 Mobile, Metro Account settings redesign, and clean sign-out/sign-in without restarting
-binary CLIENT_STATE_V2 server cache, versioned read states and server notification settings (cutting READY from ~4 MB to ~485 KB), streaming channel parsing, and fast background badge updates
+Native QR code and email/password + 2FA sign-in with built-in hCaptcha on Windows 10 Mobile, Metro Account settings redesign, and clean sign-out/sign-in without restarting
+Binary CLIENT_STATE_V2 server cache, versioned read states and server notification settings (cutting READY from ~4 MB to ~485 KB), streaming channel parsing, and fast background badge updates
 # 1.18.16
-instant Metro search across servers, direct messages, and friends in both the Start and Friends hubs
-add friend by username, join servers via invite link (discord.gg/...), accept/decline requests directly in the Pending tab, and manage friendship right from any profile card
-fixed crashes in both server text channels and direct messages (ArgumentException on null icon/badge URLs)
+Instant Metro search across servers, direct messages, and friends in both the Start and Friends hubs
+Add friend by username, join servers via invite link (discord.gg/...), accept/decline requests directly in the Pending tab, and manage friendship right from any profile card
+Fixed crashes in both server text channels and direct messages (ArgumentException on null icon/badge URLs)
 # 1.18.15
-fixed UI crash (ArgumentException) when opening direct message chats with null/missing badge or icon URLs
-fixed stickers and images not loading in Metro chat bubbles (removed x:Load + x:Phase conflict, fixed StickerControl template timing &amp; GIF stickers, guarded zero-dimension image URLs)
-handled newer Discord message types (e.g. type 67) cleanly instead of showing "Unknown system message type 67!"
+Fixed UI crash (ArgumentException) when opening direct message chats with null/missing badge or icon URLs
+Fixed stickers and images not loading in Metro chat bubbles (removed x:Load + x:Phase conflict, fixed StickerControl template timing &amp; GIF stickers, guarded zero-dimension image URLs)
+Handled newer Discord message types (e.g. type 67) cleanly instead of showing "Unknown system message type 67!"
 # 1.18.14
-fixed DM voice call tiles so participants appear when they join and disappear when they leave (with Gateway OP 13 CALL_CONNECT subscription, join/leave chimes, and a live "waiting for recipient…" / participant count header)
-fixed the first opened conversation's avatar sticking across subsequent chats
+Fixed DM voice call tiles so participants appear when they join and disappear when they leave (with Gateway OP 13 CALL_CONNECT subscription, join/leave chimes, and a live "waiting for recipient…" / participant count header)
+Fixed the first opened conversation's avatar sticking across subsequent chats
 # 1.18.13
-in-app GitHub Releases updater &amp; version sync: automatic update indicator on the start hub tile, live release notes sync, and architecture-matched (.appx) download on the "about" page
+In-app GitHub Releases updater &amp; version sync: automatic update indicator on the start hub tile, live release notes sync, and architecture-matched (.appx) download on the "about" page
 # 1.18.12
-voice calls in direct messages (1-on-1 DMs and group DMs): Call button in DM chat headers and Metro profile cards, outgoing ring, DAVE E2EE voice, and active call tile on the start hub
+Voice calls in direct messages (1-on-1 DMs and group DMs): Call button in DM chat headers and Metro profile cards, outgoing ring, DAVE E2EE voice, and active call tile on the start hub
 # 1.18.11
-unified Windows Phone Metro speech bubbles across server text channels and direct messages (with square avatars, role colours, server tags, and profile tap)
+Unified Windows Phone Metro speech bubbles across server text channels and direct messages (with square avatars, role colours, server tags, and profile tap)
 # 1.18.10
-support tile now opens the Lyracord Telegram community (t.me/lyracord)
-fixed pressing Back on the profile overlay from the start hub exiting the app instead of closing the profile
+Support tile now opens the Lyracord Telegram community (t.me/lyracord)
+Fixed pressing Back on the profile overlay from the start hub exiting the app instead of closing the profile
 # 1.18.9
-new sharp geometric Metro "L" app logo across all tiles, splash screens, and Rich Presence (built-in Lyracord App ID)
-profile card redesigned in pure Windows Phone Metro style (full-bleed AMOLED, square avatar with status bar, Metro light typography, square server icons)
-all 7 settings sections unified in Metro style (no WinUI NavigationView chrome) and Notifications settings unlocked and fixed
+New sharp geometric Metro "L" app logo across all tiles, splash screens, and Rich Presence (built-in Lyracord App ID)
+Profile card redesigned in pure Windows Phone Metro style (full-bleed AMOLED, square avatar with status bar, Metro light typography, square server icons)
+All 7 settings sections unified in Metro style (no WinUI NavigationView chrome) and Notifications settings unlocked and fixed
 # 1.18.8
 Rich Presence: optional "Lyracord · Windows 10 Mobile" status in Discord (toggle in Metro settings)
-server page: added a third "members" tab next to channels and voice (online/roles/offline, server tags, tap to open profile)
+Server page: added a third "members" tab next to channels and voice (online/roles/offline, server tags, tap to open profile)
 # 1.18.7
-profile card now scrolls smoothly on phone screens with a close button and clear bottom margin
-profile shows live activity (games, Spotify, streams), recently played games (content-inventory), profile game widgets, and connected accounts
+Profile card now scrolls smoothly on phone screens with a close button and clear bottom margin
+Profile shows live activity (games, Spotify, streams), recently played games (content-inventory), profile game widgets, and connected accounts
 # 1.18.6
-server tags (primary_guild) in Metro square style: badge icon and tag next to usernames in chat, profiles, start hub, friends, direct messages, and voice
+Server tags (primary_guild) in Metro square style: badge icon and tag next to usernames in chat, profiles, start hub, friends, direct messages, and voice
 # 1.18.5
-sign-in screen and token dialog raised well clear of the Windows navigation bar
-language selector added before sign-in and in Metro settings (English, Russian, Ukrainian, System)
+Sign-in screen and token dialog raised well clear of the Windows navigation bar
+Language selector added before sign-in and in Metro settings (English, Russian, Ukrainian, System)
 # 1.18.4
-desktop voice service reconnect parity (handles server changes and disconnects)
-updated documentation and cleaned up unused files
+Desktop voice service reconnect parity (handles server changes and disconnects)
+Updated documentation and cleaned up unused files
 # 1.18.3
-fixed deafen (mute sound): turning sound off and back on works reliably without breaking playback
-mic mute and deafen buttons added to the stream player bar
-image cache size limit (50 MB) and clear-cache item in settings
-buffered and size-capped stream/voice logs, lighter diagnostic report
+Fixed deafen (mute sound): turning sound off and back on works reliably without breaking playback
+Mic mute and deafen buttons added to the stream player bar
+Image cache size limit (50 MB) and clear-cache item in settings
+Buffered and size-capped stream/voice logs, lighter diagnostic report
 # 1.18.2
-audio output switch during calls (speaker, earpiece, headset, Bluetooth) and headset hot-plug handling
-voice reconnect counter resets after a stable connection
-fixed settings migration overwriting local settings on launch
-smoother stream closing, clear message for unsupported video codecs, DM voice safety
+Audio output switch during calls (speaker, earpiece, headset, Bluetooth) and headset hot-plug handling
+Voice reconnect counter resets after a stable connection
+Fixed settings migration overwriting local settings on launch
+Smoother stream closing, clear message for unsupported video codecs, DM voice safety
 # 1.18.1
-fixed crash and freeze when ending a voice call
-voice calls keep running when the screen is locked
+Fixed crash and freeze when ending a voice call
+Voice calls keep running when the screen is locked
 # 1.18.0
 English and Ukrainian interface
 # 1.17.4
-publisher shown on install: lambdawesta
+Publisher shown on install: lambdawesta
 # 1.17.3
-sign-in dialog buttons no longer hide behind the navigation bar
-after a wrong token: back to sign-in, not an empty friends page
+Sign-in dialog buttons no longer hide behind the navigation bar
+After a wrong token: back to sign-in, not an empty friends page
 # 1.17.2
-a wrong or expired token: a clear message and back to sign-in instead of endless connecting
-captcha on the phone: an explanation instead of a crash
+A wrong or expired token: a clear message and back to sign-in instead of endless connecting
+Captcha on the phone: an explanation instead of a crash
 # 1.17.1
-the token is no longer stored as plain text in the app settings
+The token is no longer stored as plain text in the app settings
 # 1.17.0
-own package name and certificate (installs as a new app)
-step-by-step token instructions instead of a placeholder link
+Own package name and certificate (installs as a new app)
+Step-by-step token instructions instead of a placeholder link
 # 1.16.2
 Lyracord presents itself as the current Discord build: new profile badges
-the build number can be changed: settings → client build
+The build number can be changed: settings → client build
 # 1.16.0
 Windows Phone animations: pages fly in as a turnstile, tiles and lists as a feather
 # 1.15.x
-faster start: fast parsing of channels, roles and permissions, no extra requests before connecting
-avatars cached on the phone, full-screen stream in landscape</value>
+Faster start: fast parsing of channels, roles and permissions, no extra requests before connecting
+Avatars cached on the phone, full-screen stream in landscape</value>
   </data>
   <data name="Voice_Camera" xml:space="preserve">
     <value>Camera</value>
@@ -1038,7 +1050,7 @@ avatars cached on the phone, full-screen stream in landscape</value>
     <value>Sending camera video is currently supported only in the in-app voice engine (Windows 10 Mobile).</value>
   </data>
   <data name="Voice_UserVolume" xml:space="preserve">
-    <value>participant volume</value>
+    <value>Participant volume</value>
   </data>
   <data name="Voice_UserVolumeMute" xml:space="preserve">
     <value>Mute (0%)</value>
@@ -1316,10 +1328,10 @@ Path: {1}</value>
     <value>2FA disabled</value>
   </data>
   <data name="Account_Verified" xml:space="preserve">
-    <value>email verified</value>
+    <value>Email verified</value>
   </data>
   <data name="Account_Unverified" xml:space="preserve">
-    <value>email unverified</value>
+    <value>Email unverified</value>
   </data>
   <data name="Account_OpenSecurity" xml:space="preserve">
     <value>Windows Hello &amp; security →</value>
@@ -1389,5 +1401,1688 @@ Path: {1}</value>
   </data>
   <data name="Account_LogoutConfirmMessage" xml:space="preserve">
     <value>Are you sure you want to sign out of this Discord account?</value>
+  </data>
+  <data name="Forum_NewPost" xml:space="preserve">
+    <value>New post</value>
+  </data>
+  <data name="Forum_Publish" xml:space="preserve">
+    <value>Post</value>
+  </data>
+  <data name="Forum_PostTitle" xml:space="preserve">
+    <value>Post title</value>
+  </data>
+  <data name="Forum_PostMessage" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="Forum_Tags" xml:space="preserve">
+    <value>Tags (up to 5)</value>
+  </data>
+  <data name="Forum_TagsRequired" xml:space="preserve">
+    <value>Tags (at least one is required, up to 5)</value>
+  </data>
+  <data name="Forum_AttachImage" xml:space="preserve">
+    <value>Attach files</value>
+  </data>
+  <data name="Forum_NeedTitle" xml:space="preserve">
+    <value>Enter a title.</value>
+  </data>
+  <data name="Forum_NeedContent" xml:space="preserve">
+    <value>Write a message or attach a file.</value>
+  </data>
+  <data name="Forum_NeedTag" xml:space="preserve">
+    <value>This forum requires at least one tag.</value>
+  </data>
+  <data name="Forum_MaxTags" xml:space="preserve">
+    <value>A post can have up to 5 tags.</value>
+  </data>
+  <data name="Forum_PostFailed" xml:space="preserve">
+    <value>The post was not created: {0}</value>
+  </data>
+  <data name="Forum_SortActivity" xml:space="preserve">
+    <value>Sort: recent activity</value>
+  </data>
+  <data name="Forum_SortNewest" xml:space="preserve">
+    <value>Sort: newest posts</value>
+  </data>
+  <data name="Forum_MaxFiles" xml:space="preserve">
+    <value>Up to 10 files per post.</value>
+  </data>
+  <data name="Voice_DisconnectedByDiscord" xml:space="preserve">
+    <value>Disconnected from {0}</value>
+  </data>
+  <data name="Voice_DisconnectedByDiscordHint" xml:space="preserve">
+    <value>Discord ended the call: you were kicked, the channel was removed or you joined voice on another device.</value>
+  </data>
+  <data name="Forum_PivotActivity" xml:space="preserve">
+    <value>Recent</value>
+  </data>
+  <data name="Forum_PivotNewest" xml:space="preserve">
+    <value>Newest</value>
+  </data>
+  <data name="Forum_AgoNow" xml:space="preserve">
+    <value>now</value>
+  </data>
+  <data name="Forum_AgoMinutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Forum_AgoHours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="Forum_AgoDays" xml:space="preserve">
+    <value>{0} d</value>
+  </data>
+  <data name="Header_Mute" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="Header_Unmute" xml:space="preserve">
+    <value>Unmute</value>
+  </data>
+  <data name="Header_Pins" xml:space="preserve">
+    <value>Pinned messages</value>
+  </data>
+  <data name="Header_Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Header_PinStart" xml:space="preserve">
+    <value>Pin to Start</value>
+  </data>
+  <data name="Bot_FailedTitle" xml:space="preserve">
+    <value>The bot did not answer</value>
+  </data>
+  <data name="Bot_Failed" xml:space="preserve">
+    <value>The interaction failed: the bot is offline or did not respond in time.</value>
+  </data>
+  <data name="Bot_ModalSend" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="Bot_ModalCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Bot_SelectPlaceholder" xml:space="preserve">
+    <value>Make a choice</value>
+  </data>
+  <data name="Poll_HintOne" xml:space="preserve">
+    <value>Select one answer</value>
+  </data>
+  <data name="Poll_HintMany" xml:space="preserve">
+    <value>Select one or more answers</value>
+  </data>
+  <data name="Poll_Closed" xml:space="preserve">
+    <value>Poll closed</value>
+  </data>
+  <data name="Poll_LeftDays" xml:space="preserve">
+    <value>{0} d left</value>
+  </data>
+  <data name="Poll_LeftHours" xml:space="preserve">
+    <value>{0} h left</value>
+  </data>
+  <data name="Poll_LeftMinutes" xml:space="preserve">
+    <value>{0} min left</value>
+  </data>
+  <data name="Poll_Votes" xml:space="preserve">
+    <value>{0} votes</value>
+  </data>
+  <data name="Message_Forwarded" xml:space="preserve">
+    <value>Forwarded</value>
+  </data>
+  <data name="Forward_Title" xml:space="preserve">
+    <value>forward to</value>
+  </data>
+  <data name="Forward_Search" xml:space="preserve">
+    <value>Search chats and channels</value>
+  </data>
+  <data name="Forward_Direct" xml:space="preserve">
+    <value>Direct message</value>
+  </data>
+  <data name="Forward_FailedTitle" xml:space="preserve">
+    <value>Not forwarded</value>
+  </data>
+  <data name="Forward_Failed" xml:space="preserve">
+    <value>The message could not be forwarded there.</value>
+  </data>
+  <data name="Voice_RecordFailedTitle" xml:space="preserve">
+    <value>No recording</value>
+  </data>
+  <data name="Voice_RecordFailed" xml:space="preserve">
+    <value>The microphone could not be started. Check that Lyracord may use it (Settings, privacy, microphone).</value>
+  </data>
+  <data name="Voice_SendFailedTitle" xml:space="preserve">
+    <value>Not sent</value>
+  </data>
+  <data name="Voice_SendFailed" xml:space="preserve">
+    <value>The voice message could not be sent.</value>
+  </data>
+  <data name="HubStatus.Content" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="ServersTabMentions.Header" xml:space="preserve">
+    <value>mentions</value>
+  </data>
+  <data name="CustomStatus_Title" xml:space="preserve">
+    <value>custom status</value>
+  </data>
+  <data name="CustomStatus_TextHeader" xml:space="preserve">
+    <value>Status text</value>
+  </data>
+  <data name="CustomStatus_Placeholder" xml:space="preserve">
+    <value>What are you up to?</value>
+  </data>
+  <data name="CustomStatus_EmojiHeader" xml:space="preserve">
+    <value>Emoji</value>
+  </data>
+  <data name="CustomStatus_ClearAfter" xml:space="preserve">
+    <value>Clear after</value>
+  </data>
+  <data name="CustomStatus_Never" xml:space="preserve">
+    <value>Don't clear</value>
+  </data>
+  <data name="CustomStatus_Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="CustomStatus_4Hours" xml:space="preserve">
+    <value>4 hours</value>
+  </data>
+  <data name="CustomStatus_1Hour" xml:space="preserve">
+    <value>1 hour</value>
+  </data>
+  <data name="CustomStatus_30Min" xml:space="preserve">
+    <value>30 minutes</value>
+  </data>
+  <data name="CustomStatus_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="CustomStatus_Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="CustomStatus_SetPrompt" xml:space="preserve">
+    <value>Set a custom status…</value>
+  </data>
+  <data name="CustomStatus_FailedTitle" xml:space="preserve">
+    <value>Status not updated</value>
+  </data>
+  <data name="CustomStatus_Failed" xml:space="preserve">
+    <value>Could not update your Discord custom status.</value>
+  </data>
+  <data name="Unread_Divider" xml:space="preserve">
+    <value>NEW MESSAGES</value>
+  </data>
+  <data name="Unread_BannerMore" xml:space="preserve">
+    <value>{0}+ unread messages</value>
+  </data>
+  <data name="Unread_MarkRead" xml:space="preserve">
+    <value>Mark read</value>
+  </data>
+  <data name="Mentions_Everyone" xml:space="preserve">
+    <value>@everyone</value>
+  </data>
+  <data name="Mentions_Roles" xml:space="preserve">
+    <value>@roles</value>
+  </data>
+  <data name="Mentions_Empty" xml:space="preserve">
+    <value>No mentions yet</value>
+  </data>
+  <data name="Mentions_Error" xml:space="preserve">
+    <value>Could not load mentions</value>
+  </data>
+  <data name="Mentions_Attachment" xml:space="preserve">
+    <value>[attachment]</value>
+  </data>
+  <data name="Mentions_Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="MsgMenu_Reply" xml:space="preserve">
+    <value>Reply</value>
+  </data>
+  <data name="MsgMenu_Forward" xml:space="preserve">
+    <value>Forward</value>
+  </data>
+  <data name="MsgMenu_CopyText" xml:space="preserve">
+    <value>Copy text</value>
+  </data>
+  <data name="MsgMenu_CopyLink" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="MsgMenu_Pin" xml:space="preserve">
+    <value>Pin</value>
+  </data>
+  <data name="MsgMenu_Unpin" xml:space="preserve">
+    <value>Unpin</value>
+  </data>
+  <data name="MsgMenu_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="MsgMenu_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="MsgMenu_Profile" xml:space="preserve">
+    <value>View profile</value>
+  </data>
+  <data name="MsgMenu_Nickname" xml:space="preserve">
+    <value>Change nickname</value>
+  </data>
+  <data name="MsgMenu_Kick" xml:space="preserve">
+    <value>Kick</value>
+  </data>
+  <data name="MsgMenu_Ban" xml:space="preserve">
+    <value>Ban</value>
+  </data>
+  <data name="MsgMenu_CopyId" xml:space="preserve">
+    <value>Copy ID</value>
+  </data>
+  <data name="MsgMenu_MoreReactions" xml:space="preserve">
+    <value>More reactions</value>
+  </data>
+  <data name="ProfileMemberSince.Text" xml:space="preserve">
+    <value>MEMBER SINCE</value>
+  </data>
+  <data name="Channel_JumpToBottom" xml:space="preserve">
+    <value>Jump to latest</value>
+  </data>
+  <data name="Header_Notifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Header_NotificationsMuted" xml:space="preserve">
+    <value>Notifications (muted)</value>
+  </data>
+  <data name="HubQuickSwitch.Content" xml:space="preserve">
+    <value>Quick switcher</value>
+  </data>
+  <data name="QuickSwitch_Title" xml:space="preserve">
+    <value>quick switcher</value>
+  </data>
+  <data name="QuickSwitch_SearchPlaceholder" xml:space="preserve">
+    <value>Where would you like to go?</value>
+  </data>
+  <data name="QuickSwitch_PrefixHint" xml:space="preserve">
+    <value>@ direct   # channels   ! voice   * servers</value>
+  </data>
+  <data name="QuickSwitch_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="QuickSwitch_Guild" xml:space="preserve">
+    <value>Server</value>
+  </data>
+  <data name="Notif_MenuItem" xml:space="preserve">
+    <value>Notification settings</value>
+  </data>
+  <data name="Notif_GuildTitle" xml:space="preserve">
+    <value>notifications: {0}</value>
+  </data>
+  <data name="Notif_ChannelTitle" xml:space="preserve">
+    <value>notifications: #{0}</value>
+  </data>
+  <data name="Notif_DmTitle" xml:space="preserve">
+    <value>chat notifications</value>
+  </data>
+  <data name="Notif_MuteHeader" xml:space="preserve">
+    <value>Mute notifications</value>
+  </data>
+  <data name="Notif_MuteOff" xml:space="preserve">
+    <value>Unmuted</value>
+  </data>
+  <data name="Notif_MuteKeepUntil" xml:space="preserve">
+    <value>Until {0}</value>
+  </data>
+  <data name="Notif_Mute15m" xml:space="preserve">
+    <value>For 15 minutes</value>
+  </data>
+  <data name="Notif_Mute1h" xml:space="preserve">
+    <value>For 1 hour</value>
+  </data>
+  <data name="Notif_Mute8h" xml:space="preserve">
+    <value>For 8 hours</value>
+  </data>
+  <data name="Notif_Mute24h" xml:space="preserve">
+    <value>For 24 hours</value>
+  </data>
+  <data name="Notif_MuteForever" xml:space="preserve">
+    <value>Until I turn it back on</value>
+  </data>
+  <data name="Notif_CurrentMute" xml:space="preserve">
+    <value>Currently muted: {0}</value>
+  </data>
+  <data name="Notif_LevelHeader" xml:space="preserve">
+    <value>Notification level</value>
+  </data>
+  <data name="Notif_LevelDefault" xml:space="preserve">
+    <value>Use server default</value>
+  </data>
+  <data name="Notif_LevelAll" xml:space="preserve">
+    <value>All messages</value>
+  </data>
+  <data name="Notif_LevelMentions" xml:space="preserve">
+    <value>Only @mentions</value>
+  </data>
+  <data name="Notif_LevelNothing" xml:space="preserve">
+    <value>Nothing</value>
+  </data>
+  <data name="Notif_SuppressEveryone" xml:space="preserve">
+    <value>Suppress @everyone and @here</value>
+  </data>
+  <data name="Notif_SuppressRoles" xml:space="preserve">
+    <value>Suppress all role mentions</value>
+  </data>
+  <data name="Notif_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Notif_Failed" xml:space="preserve">
+    <value>Could not save notification settings.</value>
+  </data>
+  <data name="Picker_TabEmoji" xml:space="preserve">
+    <value>Emoji</value>
+  </data>
+  <data name="Picker_TabGif" xml:space="preserve">
+    <value>GIF</value>
+  </data>
+  <data name="Picker_TabStickers" xml:space="preserve">
+    <value>Stickers</value>
+  </data>
+  <data name="Picker_GifSearch" xml:space="preserve">
+    <value>Search GIFs</value>
+  </data>
+  <data name="Picker_StickerSearch" xml:space="preserve">
+    <value>Search stickers</value>
+  </data>
+  <data name="Picker_GifTrending" xml:space="preserve">
+    <value>Trending</value>
+  </data>
+  <data name="Picker_GifFavorites" xml:space="preserve">
+    <value>Favorites</value>
+  </data>
+  <data name="Picker_GifFailed" xml:space="preserve">
+    <value>Could not load GIFs.</value>
+  </data>
+  <data name="Picker_GifEmpty" xml:space="preserve">
+    <value>Nothing found.</value>
+  </data>
+  <data name="Picker_GifFavoritesEmpty" xml:space="preserve">
+    <value>No favorite GIFs yet. Tap ★ on any GIF to save it.</value>
+  </data>
+  <data name="Picker_StickersEmpty" xml:space="preserve">
+    <value>No stickers available.</value>
+  </data>
+  <data name="Picker_SendFailedTitle" xml:space="preserve">
+    <value>Could not send</value>
+  </data>
+  <data name="Picker_SendFailed" xml:space="preserve">
+    <value>Check your permissions in this channel or connection and try again.</value>
+  </data>
+  <data name="Header_Threads" xml:space="preserve">
+    <value>Threads</value>
+  </data>
+  <data name="Header_Invite" xml:space="preserve">
+    <value>Invite</value>
+  </data>
+  <data name="MsgMenu_CreateThread" xml:space="preserve">
+    <value>Create thread</value>
+  </data>
+  <data name="Threads_Title" xml:space="preserve">
+    <value>threads in #{0}</value>
+  </data>
+  <data name="Threads_TabActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Threads_TabArchived" xml:space="preserve">
+    <value>Archived</value>
+  </data>
+  <data name="Threads_SearchPlaceholder" xml:space="preserve">
+    <value>Filter by name</value>
+  </data>
+  <data name="Threads_Loading" xml:space="preserve">
+    <value>Loading threads…</value>
+  </data>
+  <data name="Threads_EmptyActive" xml:space="preserve">
+    <value>No active threads in this channel.</value>
+  </data>
+  <data name="Threads_EmptyArchived" xml:space="preserve">
+    <value>No archived threads.</value>
+  </data>
+  <data name="Threads_LoadFailed" xml:space="preserve">
+    <value>Failed to load threads.</value>
+  </data>
+  <data name="Threads_New" xml:space="preserve">
+    <value>+ new thread</value>
+  </data>
+  <data name="Threads_MessagesCount" xml:space="preserve">
+    <value>{0} msgs</value>
+  </data>
+  <data name="Threads_StatusJoined" xml:space="preserve">
+    <value>Joined</value>
+  </data>
+  <data name="Threads_StatusLocked" xml:space="preserve">
+    <value>Locked</value>
+  </data>
+  <data name="Threads_StatusArchived" xml:space="preserve">
+    <value>Archived</value>
+  </data>
+  <data name="Threads_CreateTitle" xml:space="preserve">
+    <value>new thread in #{0}</value>
+  </data>
+  <data name="Threads_CreateFromMessageTitle" xml:space="preserve">
+    <value>thread from message</value>
+  </data>
+  <data name="Threads_NameHeader" xml:space="preserve">
+    <value>Thread name</value>
+  </data>
+  <data name="Threads_NamePlaceholder" xml:space="preserve">
+    <value>Enter thread name…</value>
+  </data>
+  <data name="Threads_NameRequired" xml:space="preserve">
+    <value>Enter a thread name.</value>
+  </data>
+  <data name="Threads_ArchiveHeader" xml:space="preserve">
+    <value>Hide after inactivity</value>
+  </data>
+  <data name="Threads_Archive1h" xml:space="preserve">
+    <value>1 hour</value>
+  </data>
+  <data name="Threads_Archive24h" xml:space="preserve">
+    <value>24 hours</value>
+  </data>
+  <data name="Threads_Archive3d" xml:space="preserve">
+    <value>3 days</value>
+  </data>
+  <data name="Threads_Archive7d" xml:space="preserve">
+    <value>7 days</value>
+  </data>
+  <data name="Threads_PrivateCheck" xml:space="preserve">
+    <value>Private thread (invite only)</value>
+  </data>
+  <data name="Threads_CreateButton" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Threads_CreateFailed" xml:space="preserve">
+    <value>Failed to create thread. Check channel permissions.</value>
+  </data>
+  <data name="Threads_Join" xml:space="preserve">
+    <value>Join thread</value>
+  </data>
+  <data name="Threads_Leave" xml:space="preserve">
+    <value>Leave thread</value>
+  </data>
+  <data name="Threads_JoinLeaveErrorTitle" xml:space="preserve">
+    <value>Thread</value>
+  </data>
+  <data name="Threads_JoinLeaveError" xml:space="preserve">
+    <value>Could not update thread membership.</value>
+  </data>
+  <data name="Invite_Title" xml:space="preserve">
+    <value>invite — {0}</value>
+  </data>
+  <data name="Invite_ChannelHeader" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="Invite_ExpiryHeader" xml:space="preserve">
+    <value>Expire after</value>
+  </data>
+  <data name="Invite_Exp30m" xml:space="preserve">
+    <value>30 minutes</value>
+  </data>
+  <data name="Invite_Exp1h" xml:space="preserve">
+    <value>1 hour</value>
+  </data>
+  <data name="Invite_Exp6h" xml:space="preserve">
+    <value>6 hours</value>
+  </data>
+  <data name="Invite_Exp12h" xml:space="preserve">
+    <value>12 hours</value>
+  </data>
+  <data name="Invite_Exp1d" xml:space="preserve">
+    <value>1 day</value>
+  </data>
+  <data name="Invite_Exp7d" xml:space="preserve">
+    <value>7 days</value>
+  </data>
+  <data name="Invite_ExpNever" xml:space="preserve">
+    <value>Never</value>
+  </data>
+  <data name="Invite_MaxUsesHeader" xml:space="preserve">
+    <value>Max uses</value>
+  </data>
+  <data name="Invite_UsesUnlimited" xml:space="preserve">
+    <value>No limit</value>
+  </data>
+  <data name="Invite_UsesCount" xml:space="preserve">
+    <value>{0}</value>
+  </data>
+  <data name="Invite_Temporary" xml:space="preserve">
+    <value>Grant temporary membership</value>
+  </data>
+  <data name="Invite_CreateButton" xml:space="preserve">
+    <value>Create link</value>
+  </data>
+  <data name="Invite_CreateAnother" xml:space="preserve">
+    <value>Create new</value>
+  </data>
+  <data name="Invite_CopyButton" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="Invite_Copied" xml:space="preserve">
+    <value>Link copied to clipboard.</value>
+  </data>
+  <data name="Invite_NoPermission" xml:space="preserve">
+    <value>You do not have permission to create invites on this server.</value>
+  </data>
+  <data name="Invite_Failed" xml:space="preserve">
+    <value>Failed to create invite.</value>
+  </data>
+  <data name="HubAccounts.Content" xml:space="preserve">
+    <value>Accounts</value>
+  </data>
+  <data name="Settings_LiteMode" xml:space="preserve">
+    <value>Lite mode</value>
+  </data>
+  <data name="Settings_LiteModeOn" xml:space="preserve">
+    <value>On — saves RAM and data: no animations, GIFs, Lottie, smaller previews</value>
+  </data>
+  <data name="Settings_LiteModeOff" xml:space="preserve">
+    <value>Off — full previews and animations</value>
+  </data>
+  <data name="Settings_CacheManageStats" xml:space="preserve">
+    <value>{0} files · {1} MB (tap to manage)</value>
+  </data>
+  <data name="Settings_SwitchAccounts" xml:space="preserve">
+    <value>Accounts</value>
+  </data>
+  <data name="Settings_SwitchAccountsDesc" xml:space="preserve">
+    <value>Switch or add accounts ({0} saved)</value>
+  </data>
+  <data name="Media_LiteModeTitle" xml:space="preserve">
+    <value>Lite Mode (1 GB RAM / data saver)</value>
+  </data>
+  <data name="Media_LiteModeDesc" xml:space="preserve">
+    <value>Disables GIF autoplay, animated emoji, Lottie stickers and 3D transitions, shrinks image previews and in-memory bitmap cache.</value>
+  </data>
+  <data name="Media_CacheSectionTitle" xml:space="preserve">
+    <value>Storage and cache</value>
+  </data>
+  <data name="Media_ManageCacheButton" xml:space="preserve">
+    <value>Manage cache…</value>
+  </data>
+  <data name="Cache_DialogTitle" xml:space="preserve">
+    <value>cache manager</value>
+  </data>
+  <data name="Cache_TotalSummary" xml:space="preserve">
+    <value>Total used: {0} ({1} files)</value>
+  </data>
+  <data name="Cache_CatImages" xml:space="preserve">
+    <value>Avatars, icons &amp; emoji</value>
+  </data>
+  <data name="Cache_CatChatMedia" xml:space="preserve">
+    <value>Chat media cache</value>
+  </data>
+  <data name="Cache_CatGuilds" xml:space="preserve">
+    <value>Server cache</value>
+  </data>
+  <data name="Cache_CatTemp" xml:space="preserve">
+    <value>Temp files &amp; logs</value>
+  </data>
+  <data name="Cache_RowMeta" xml:space="preserve">
+    <value>{0} files · {1}</value>
+  </data>
+  <data name="Cache_ClearOne" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Cache_ClearAll" xml:space="preserve">
+    <value>Clear all</value>
+  </data>
+  <data name="Cache_Clearing" xml:space="preserve">
+    <value>Clearing…</value>
+  </data>
+  <data name="Accounts_DialogTitle" xml:space="preserve">
+    <value>accounts</value>
+  </data>
+  <data name="Accounts_ActiveBadge" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Accounts_AddButton" xml:space="preserve">
+    <value>+ add account</value>
+  </data>
+  <data name="Accounts_SwitchButton" xml:space="preserve">
+    <value>Switch account</value>
+  </data>
+  <data name="Accounts_NoneSaved" xml:space="preserve">
+    <value>No saved accounts.</value>
+  </data>
+  <data name="Accounts_RemoveTooltip" xml:space="preserve">
+    <value>Remove from device</value>
+  </data>
+  <data name="Account_SavedCountButton" xml:space="preserve">
+    <value>Saved accounts ({0})</value>
+  </data>
+  <data name="EditGuild_Title" xml:space="preserve">
+    <value>edit server</value>
+  </data>
+  <data name="EditGuild_IconHeader" xml:space="preserve">
+    <value>Server icon</value>
+  </data>
+  <data name="EditGuild_ChangeIcon" xml:space="preserve">
+    <value>Change icon</value>
+  </data>
+  <data name="EditGuild_RemoveIcon" xml:space="preserve">
+    <value>Remove icon</value>
+  </data>
+  <data name="EditGuild_NameHeader" xml:space="preserve">
+    <value>Server name</value>
+  </data>
+  <data name="EditGuild_NamePlaceholder" xml:space="preserve">
+    <value>Enter server name…</value>
+  </data>
+  <data name="EditGuild_NotificationsHeader" xml:space="preserve">
+    <value>Default notifications</value>
+  </data>
+  <data name="EditGuild_NotifAll" xml:space="preserve">
+    <value>All messages</value>
+  </data>
+  <data name="EditGuild_NotifMentions" xml:space="preserve">
+    <value>Only @mentions</value>
+  </data>
+  <data name="EditGuild_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="EditGuild_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="EditGuild_NameInvalid" xml:space="preserve">
+    <value>Server name must be between 2 and 100 characters.</value>
+  </data>
+  <data name="EditGuild_IconTooLarge" xml:space="preserve">
+    <value>Icon file is too large (maximum 8 MB).</value>
+  </data>
+  <data name="EditGuild_IconLoadFailed" xml:space="preserve">
+    <value>Could not read the selected image.</value>
+  </data>
+  <data name="EditGuild_SaveFailed" xml:space="preserve">
+    <value>Could not save server settings.</value>
+  </data>
+  <data name="GuildMenu_Edit" xml:space="preserve">
+    <value>Edit server</value>
+  </data>
+  <data name="LeaveGuild_MenuItem" xml:space="preserve">
+    <value>Leave server</value>
+  </data>
+  <data name="LeaveGuild_Title" xml:space="preserve">
+    <value>leave server</value>
+  </data>
+  <data name="LeaveGuild_Text" xml:space="preserve">
+    <value>Leave “{0}”? You will only be able to come back with an invite.</value>
+  </data>
+  <data name="LeaveGuild_Confirm" xml:space="preserve">
+    <value>Leave</value>
+  </data>
+  <data name="LeaveGuild_Failed" xml:space="preserve">
+    <value>Could not leave the server. Check the connection and try again.</value>
+  </data>
+  <data name="Slash_Send" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="Slash_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Slash_Sending" xml:space="preserve">
+    <value>Sending…</value>
+  </data>
+  <data name="Slash_Failed" xml:space="preserve">
+    <value>The command could not be sent. The bot may be offline or did not respond in time.</value>
+  </data>
+  <data name="Slash_NotSet" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="Slash_Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="Slash_No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="Slash_Choose" xml:space="preserve">
+    <value>Choose…</value>
+  </data>
+  <data name="Slash_UserPlaceholder" xml:space="preserve">
+    <value>Name, @username or ID</value>
+  </data>
+  <data name="Slash_MentionablePlaceholder" xml:space="preserve">
+    <value>User, @role or ID</value>
+  </data>
+  <data name="Slash_AttachmentUnsupported" xml:space="preserve">
+    <value>File attachments for slash commands are not supported yet.</value>
+  </data>
+  <data name="Slash_Required" xml:space="preserve">
+    <value>Fill in “{0}”.</value>
+  </data>
+  <data name="Slash_TooShort" xml:space="preserve">
+    <value>“{0}” must be at least {1} characters.</value>
+  </data>
+  <data name="Slash_TooLong" xml:space="preserve">
+    <value>“{0}” must be at most {1} characters.</value>
+  </data>
+  <data name="Slash_InvalidInteger" xml:space="preserve">
+    <value>Enter a whole number for “{0}”.</value>
+  </data>
+  <data name="Slash_InvalidNumber" xml:space="preserve">
+    <value>Enter a number for “{0}”.</value>
+  </data>
+  <data name="Slash_TooSmall" xml:space="preserve">
+    <value>“{0}” must be at least {1}.</value>
+  </data>
+  <data name="Slash_TooLarge" xml:space="preserve">
+    <value>“{0}” must be at most {1}.</value>
+  </data>
+  <data name="Slash_InvalidUser" xml:space="preserve">
+    <value>Choose a user from the list or enter a numeric ID for “{0}”.</value>
+  </data>
+  <data name="Slash_InvalidMentionable" xml:space="preserve">
+    <value>Choose a user or role from the list, or enter a numeric ID for “{0}”.</value>
+  </data>
+  <data name="Slash_CurrentChannel" xml:space="preserve">
+    <value>Current chat</value>
+  </data>
+  <data name="Poll_CreateTitle" xml:space="preserve">
+    <value>new poll</value>
+  </data>
+  <data name="Poll_QuestionHeader" xml:space="preserve">
+    <value>Question</value>
+  </data>
+  <data name="Poll_QuestionPlaceholder" xml:space="preserve">
+    <value>Ask a question…</value>
+  </data>
+  <data name="Poll_AnswersHeader" xml:space="preserve">
+    <value>Answers</value>
+  </data>
+  <data name="Poll_AnswerPlaceholder" xml:space="preserve">
+    <value>Answer {0}</value>
+  </data>
+  <data name="Poll_AddAnswer" xml:space="preserve">
+    <value>+ add answer</value>
+  </data>
+  <data name="Poll_DurationHeader" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="Poll_Duration1h" xml:space="preserve">
+    <value>1 hour</value>
+  </data>
+  <data name="Poll_Duration4h" xml:space="preserve">
+    <value>4 hours</value>
+  </data>
+  <data name="Poll_Duration8h" xml:space="preserve">
+    <value>8 hours</value>
+  </data>
+  <data name="Poll_Duration24h" xml:space="preserve">
+    <value>24 hours</value>
+  </data>
+  <data name="Poll_Duration3d" xml:space="preserve">
+    <value>3 days</value>
+  </data>
+  <data name="Poll_Duration1w" xml:space="preserve">
+    <value>1 week</value>
+  </data>
+  <data name="Poll_Duration2w" xml:space="preserve">
+    <value>2 weeks</value>
+  </data>
+  <data name="Poll_AllowMultiple" xml:space="preserve">
+    <value>Allow multiple answers</value>
+  </data>
+  <data name="Poll_Send" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="Poll_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Poll_Sending" xml:space="preserve">
+    <value>Sending…</value>
+  </data>
+  <data name="Poll_QuestionRequired" xml:space="preserve">
+    <value>Enter a question for the poll.</value>
+  </data>
+  <data name="Poll_MinAnswersRequired" xml:space="preserve">
+    <value>Enter at least two answers.</value>
+  </data>
+  <data name="Poll_Failed" xml:space="preserve">
+    <value>Could not send the poll.</value>
+  </data>
+  <data name="FriendPicker_Title" xml:space="preserve">
+    <value>choose friends</value>
+  </data>
+  <data name="FriendPicker_Confirm" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="FriendPicker_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="FriendPicker_SearchPlaceholder" xml:space="preserve">
+    <value>Search friends…</value>
+  </data>
+  <data name="FriendPicker_SelectedCount" xml:space="preserve">
+    <value>Selected {0} of {1}</value>
+  </data>
+  <data name="FriendPicker_Empty" xml:space="preserve">
+    <value>No friends available to add.</value>
+  </data>
+  <data name="FriendPicker_NoMatch" xml:space="preserve">
+    <value>No friends match your search.</value>
+  </data>
+  <data name="Group_NewTitle" xml:space="preserve">
+    <value>new group</value>
+  </data>
+  <data name="Group_Create" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Group_AddTitle" xml:space="preserve">
+    <value>add people</value>
+  </data>
+  <data name="Group_Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Group_FullTitle" xml:space="preserve">
+    <value>the group is full</value>
+  </data>
+  <data name="Group_Full" xml:space="preserve">
+    <value>A group can have at most 10 people.</value>
+  </data>
+  <data name="Group_FailedTitle" xml:space="preserve">
+    <value>group</value>
+  </data>
+  <data name="Group_AddFailed" xml:space="preserve">
+    <value>Could not add {0} of them. They may not accept group invites.</value>
+  </data>
+  <data name="Group_CreateFailed" xml:space="preserve">
+    <value>Could not create the group. Check the connection and try again.</value>
+  </data>
+  <data name="Group_RenameTitle" xml:space="preserve">
+    <value>rename group</value>
+  </data>
+  <data name="Group_RenamePlaceholder" xml:space="preserve">
+    <value>Empty: the members' names</value>
+  </data>
+  <data name="Group_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Group_RenameFailed" xml:space="preserve">
+    <value>Could not rename the group.</value>
+  </data>
+  <data name="Group_LeaveTitle" xml:space="preserve">
+    <value>leave group</value>
+  </data>
+  <data name="Group_LeaveText" xml:space="preserve">
+    <value>Leave this group? You can only come back if someone adds you again.</value>
+  </data>
+  <data name="Group_LeaveConfirm" xml:space="preserve">
+    <value>Leave</value>
+  </data>
+  <data name="Group_LeaveFailed" xml:space="preserve">
+    <value>Could not leave the group.</value>
+  </data>
+  <data name="Group_AddMenu" xml:space="preserve">
+    <value>Add people</value>
+  </data>
+  <data name="Group_NewWithMenu" xml:space="preserve">
+    <value>New group with them</value>
+  </data>
+  <data name="Group_RenameMenu" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Group_LeaveMenu" xml:space="preserve">
+    <value>Leave group</value>
+  </data>
+  <data name="Events_Title" xml:space="preserve">
+    <value>events</value>
+  </data>
+  <data name="Events_Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Events_Empty" xml:space="preserve">
+    <value>No scheduled events.</value>
+  </data>
+  <data name="Events_LoadFailed" xml:space="preserve">
+    <value>Could not load events.</value>
+  </data>
+  <data name="Events_Live" xml:space="preserve">
+    <value>Live now</value>
+  </data>
+  <data name="Events_InHours" xml:space="preserve">
+    <value>in {0} h</value>
+  </data>
+  <data name="Events_InMinutes" xml:space="preserve">
+    <value>in {0} min</value>
+  </data>
+  <data name="Events_UnknownChannel" xml:space="preserve">
+    <value>Voice channel</value>
+  </data>
+  <data name="Events_Interested_One" xml:space="preserve">
+    <value>{0} interested</value>
+  </data>
+  <data name="Events_Interested_Few" xml:space="preserve">
+    <value>{0} interested</value>
+  </data>
+  <data name="Events_Interested_Many" xml:space="preserve">
+    <value>{0} interested</value>
+  </data>
+  <data name="Events_InterestedOn" xml:space="preserve">
+    <value>Interested ✓</value>
+  </data>
+  <data name="Events_InterestedOff" xml:space="preserve">
+    <value>Interested</value>
+  </data>
+  <data name="Events_OpenChannel" xml:space="preserve">
+    <value>Go to channel</value>
+  </data>
+  <data name="Events_InterestFailed" xml:space="preserve">
+    <value>Could not update interest.</value>
+  </data>
+  <data name="Group_MembersMenu" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="Group_MembersTitle" xml:space="preserve">
+    <value>members ({0})</value>
+  </data>
+  <data name="Group_Owner" xml:space="preserve">
+    <value>owner</value>
+  </data>
+  <data name="Group_You" xml:space="preserve">
+    <value>you</value>
+  </data>
+  <data name="Group_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Group_RemoveConfirm" xml:space="preserve">
+    <value>Remove?</value>
+  </data>
+  <data name="Group_RemoveFailed" xml:space="preserve">
+    <value>Couldn't remove this person. Only the group owner can do it.</value>
+  </data>
+  <data name="GuildMenu_Manage" xml:space="preserve">
+    <value>Server settings</value>
+  </data>
+  <data name="GuildMenu_Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="GuildMenu_AuditLog" xml:space="preserve">
+    <value>Audit log</value>
+  </data>
+  <data name="MsgMenu_Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Roles_Title" xml:space="preserve">
+    <value>roles</value>
+  </data>
+  <data name="Roles_Create" xml:space="preserve">
+    <value>+ new role</value>
+  </data>
+  <data name="Roles_Count" xml:space="preserve">
+    <value>{0} roles, highest first</value>
+  </data>
+  <data name="Roles_Bot" xml:space="preserve">
+    <value>Bot</value>
+  </data>
+  <data name="Roles_Above" xml:space="preserve">
+    <value>Above yours</value>
+  </data>
+  <data name="Roles_NoPermission" xml:space="preserve">
+    <value>You don't have the Manage roles permission on this server.</value>
+  </data>
+  <data name="Roles_NewName" xml:space="preserve">
+    <value>New role</value>
+  </data>
+  <data name="Roles_FailedTitle" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Roles_CreateFailed" xml:space="preserve">
+    <value>Couldn't create the role. Discord may have refused it.</value>
+  </data>
+  <data name="Roles_EditTitle" xml:space="preserve">
+    <value>role</value>
+  </data>
+  <data name="Roles_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Roles_Color" xml:space="preserve">
+    <value>Colour</value>
+  </data>
+  <data name="Roles_Hoist" xml:space="preserve">
+    <value>Show members with this role separately in the member list</value>
+  </data>
+  <data name="Roles_Mentionable" xml:space="preserve">
+    <value>Allow anyone to @mention this role</value>
+  </data>
+  <data name="Roles_Permissions" xml:space="preserve">
+    <value>Permissions: {0} of {1}</value>
+  </data>
+  <data name="Roles_PermNote" xml:space="preserve">
+    <value>Greyed out: permissions you don't have yourself; Discord doesn't let you give them. Permissions this list doesn't show stay as they are.</value>
+  </data>
+  <data name="Roles_MoveUp" xml:space="preserve">
+    <value>▲ higher</value>
+  </data>
+  <data name="Roles_MoveDown" xml:space="preserve">
+    <value>▼ lower</value>
+  </data>
+  <data name="Roles_CantMoveUp" xml:space="preserve">
+    <value>It can't go higher: the role above is yours or above yours.</value>
+  </data>
+  <data name="Roles_CantMoveDown" xml:space="preserve">
+    <value>It is already the lowest role.</value>
+  </data>
+  <data name="Roles_MoveFailed" xml:space="preserve">
+    <value>Couldn't move the role.</value>
+  </data>
+  <data name="Roles_Delete" xml:space="preserve">
+    <value>Delete role</value>
+  </data>
+  <data name="Roles_DeleteConfirm" xml:space="preserve">
+    <value>Delete? tap again</value>
+  </data>
+  <data name="Roles_DeleteFailed" xml:space="preserve">
+    <value>Couldn't delete the role.</value>
+  </data>
+  <data name="Roles_NameEmpty" xml:space="preserve">
+    <value>The role needs a name.</value>
+  </data>
+  <data name="Roles_SaveFailed" xml:space="preserve">
+    <value>Couldn't save. Discord refuses changes to roles above yours and permissions you don't have.</value>
+  </data>
+  <data name="Roles_MemberTitle" xml:space="preserve">
+    <value>roles: {0}</value>
+  </data>
+  <data name="Roles_NoneToGive" xml:space="preserve">
+    <value>This server has no roles you can give.</value>
+  </data>
+  <data name="Roles_MemberFailed" xml:space="preserve">
+    <value>{0} change(s) failed. The other changes were saved.</value>
+  </data>
+  <data name="PermGroup_General" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="PermGroup_Members" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="PermGroup_Text" xml:space="preserve">
+    <value>Text channels</value>
+  </data>
+  <data name="PermGroup_Voice" xml:space="preserve">
+    <value>Voice channels</value>
+  </data>
+  <data name="PermGroup_Events" xml:space="preserve">
+    <value>Events</value>
+  </data>
+  <data name="PermGroup_Advanced" xml:space="preserve">
+    <value>Advanced</value>
+  </data>
+  <data name="Perm_ViewChannel" xml:space="preserve">
+    <value>View channels</value>
+  </data>
+  <data name="Perm_ManageChannels" xml:space="preserve">
+    <value>Manage channels</value>
+  </data>
+  <data name="Perm_ManageRoles" xml:space="preserve">
+    <value>Manage roles</value>
+  </data>
+  <data name="Perm_ManageExpressions" xml:space="preserve">
+    <value>Manage emoji, stickers and sounds</value>
+  </data>
+  <data name="Perm_ViewAuditLog" xml:space="preserve">
+    <value>View audit log</value>
+  </data>
+  <data name="Perm_ManageWebhooks" xml:space="preserve">
+    <value>Manage webhooks</value>
+  </data>
+  <data name="Perm_ManageGuild" xml:space="preserve">
+    <value>Manage server</value>
+  </data>
+  <data name="Perm_CreateInvite" xml:space="preserve">
+    <value>Create invites</value>
+  </data>
+  <data name="Perm_ChangeNickname" xml:space="preserve">
+    <value>Change own nickname</value>
+  </data>
+  <data name="Perm_ManageNicknames" xml:space="preserve">
+    <value>Manage nicknames</value>
+  </data>
+  <data name="Perm_KickMembers" xml:space="preserve">
+    <value>Kick members</value>
+  </data>
+  <data name="Perm_BanMembers" xml:space="preserve">
+    <value>Ban members</value>
+  </data>
+  <data name="Perm_ModerateMembers" xml:space="preserve">
+    <value>Time out members</value>
+  </data>
+  <data name="Perm_SendMessages" xml:space="preserve">
+    <value>Send messages</value>
+  </data>
+  <data name="Perm_SendInThreads" xml:space="preserve">
+    <value>Send messages in threads</value>
+  </data>
+  <data name="Perm_CreatePublicThreads" xml:space="preserve">
+    <value>Create public threads</value>
+  </data>
+  <data name="Perm_CreatePrivateThreads" xml:space="preserve">
+    <value>Create private threads</value>
+  </data>
+  <data name="Perm_EmbedLinks" xml:space="preserve">
+    <value>Embed links</value>
+  </data>
+  <data name="Perm_AttachFiles" xml:space="preserve">
+    <value>Attach files</value>
+  </data>
+  <data name="Perm_AddReactions" xml:space="preserve">
+    <value>Add reactions</value>
+  </data>
+  <data name="Perm_ExternalEmojis" xml:space="preserve">
+    <value>Use external emoji</value>
+  </data>
+  <data name="Perm_ExternalStickers" xml:space="preserve">
+    <value>Use external stickers</value>
+  </data>
+  <data name="Perm_MentionEveryone" xml:space="preserve">
+    <value>Mention @everyone, @here and all roles</value>
+  </data>
+  <data name="Perm_ManageMessages" xml:space="preserve">
+    <value>Manage messages</value>
+  </data>
+  <data name="Perm_ManageThreads" xml:space="preserve">
+    <value>Manage threads</value>
+  </data>
+  <data name="Perm_ReadHistory" xml:space="preserve">
+    <value>Read message history</value>
+  </data>
+  <data name="Perm_UseCommands" xml:space="preserve">
+    <value>Use app commands</value>
+  </data>
+  <data name="Perm_VoiceMessages" xml:space="preserve">
+    <value>Send voice messages</value>
+  </data>
+  <data name="Perm_SendPolls" xml:space="preserve">
+    <value>Create polls</value>
+  </data>
+  <data name="Perm_Connect" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="Perm_Speak" xml:space="preserve">
+    <value>Speak</value>
+  </data>
+  <data name="Perm_Stream" xml:space="preserve">
+    <value>Video and screen share</value>
+  </data>
+  <data name="Perm_Soundboard" xml:space="preserve">
+    <value>Use soundboard</value>
+  </data>
+  <data name="Perm_VoiceActivity" xml:space="preserve">
+    <value>Use voice activity</value>
+  </data>
+  <data name="Perm_PrioritySpeaker" xml:space="preserve">
+    <value>Priority speaker</value>
+  </data>
+  <data name="Perm_MuteMembers" xml:space="preserve">
+    <value>Mute members</value>
+  </data>
+  <data name="Perm_DeafenMembers" xml:space="preserve">
+    <value>Deafen members</value>
+  </data>
+  <data name="Perm_MoveMembers" xml:space="preserve">
+    <value>Move members</value>
+  </data>
+  <data name="Perm_CreateEvents" xml:space="preserve">
+    <value>Create events</value>
+  </data>
+  <data name="Perm_ManageEvents" xml:space="preserve">
+    <value>Manage events</value>
+  </data>
+  <data name="Perm_Administrator" xml:space="preserve">
+    <value>Administrator: every permission, channel settings ignored</value>
+  </data>
+  <data name="Audit_Title" xml:space="preserve">
+    <value>audit log</value>
+  </data>
+  <data name="Audit_FilterAll" xml:space="preserve">
+    <value>All actions</value>
+  </data>
+  <data name="Audit_More" xml:space="preserve">
+    <value>Show more</value>
+  </data>
+  <data name="Audit_Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Audit_Empty" xml:space="preserve">
+    <value>Nothing here yet.</value>
+  </data>
+  <data name="Audit_LoadFailed" xml:space="preserve">
+    <value>Couldn't load the audit log. It needs the View audit log permission.</value>
+  </data>
+  <data name="Audit_System" xml:space="preserve">
+    <value>Discord</value>
+  </data>
+  <data name="Audit_Reason" xml:space="preserve">
+    <value>Reason: {0}</value>
+  </data>
+  <data name="Audit_Unknown" xml:space="preserve">
+    <value>Action #{0}</value>
+  </data>
+  <data name="Audit_MsgDeleted" xml:space="preserve">
+    <value>{0} message(s) in {1}</value>
+  </data>
+  <data name="Audit_MsgBulk" xml:space="preserve">
+    <value>{0} messages</value>
+  </data>
+  <data name="Audit_Prune" xml:space="preserve">
+    <value>{0} removed, inactive for {1} days</value>
+  </data>
+  <data name="Audit_Moved" xml:space="preserve">
+    <value>{0} moved to {1}</value>
+  </data>
+  <data name="Audit_Disconnected" xml:space="preserve">
+    <value>{0} disconnected</value>
+  </data>
+  <data name="Audit_Overwrite" xml:space="preserve">
+    <value>For {0}</value>
+  </data>
+  <data name="Audit_MoreChanges" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
+  <data name="Audit_TimeoutUntil" xml:space="preserve">
+    <value>Time-out until {0}</value>
+  </data>
+  <data name="Audit_TimeoutEnded" xml:space="preserve">
+    <value>Time-out removed</value>
+  </data>
+  <data name="Audit_Timeout" xml:space="preserve">
+    <value>Time-out</value>
+  </data>
+  <data name="Audit_Changed" xml:space="preserve">
+    <value>changed</value>
+  </data>
+  <data name="Audit_None" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="Audit_Yes" xml:space="preserve">
+    <value>yes</value>
+  </data>
+  <data name="Audit_No" xml:space="preserve">
+    <value>no</value>
+  </data>
+  <data name="Audit_Off" xml:space="preserve">
+    <value>off</value>
+  </data>
+  <data name="Audit_Hours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="Audit_Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Audit_Seconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="AuditKey_roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="AuditKey_permissions" xml:space="preserve">
+    <value>Permissions</value>
+  </data>
+  <data name="AuditKey_allow" xml:space="preserve">
+    <value>Allowed</value>
+  </data>
+  <data name="AuditKey_deny" xml:space="preserve">
+    <value>Denied</value>
+  </data>
+  <data name="AuditKey_name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="AuditKey_nick" xml:space="preserve">
+    <value>Nickname</value>
+  </data>
+  <data name="AuditKey_topic" xml:space="preserve">
+    <value>Topic</value>
+  </data>
+  <data name="AuditKey_color" xml:space="preserve">
+    <value>Colour</value>
+  </data>
+  <data name="AuditKey_hoist" xml:space="preserve">
+    <value>Shown separately</value>
+  </data>
+  <data name="AuditKey_mentionable" xml:space="preserve">
+    <value>Mentionable</value>
+  </data>
+  <data name="AuditKey_deaf" xml:space="preserve">
+    <value>Sound off</value>
+  </data>
+  <data name="AuditKey_mute" xml:space="preserve">
+    <value>Microphone off</value>
+  </data>
+  <data name="AuditKey_bitrate" xml:space="preserve">
+    <value>Bitrate</value>
+  </data>
+  <data name="AuditKey_user_limit" xml:space="preserve">
+    <value>User limit</value>
+  </data>
+  <data name="AuditKey_rate_limit_per_user" xml:space="preserve">
+    <value>Slow mode</value>
+  </data>
+  <data name="AuditKey_nsfw" xml:space="preserve">
+    <value>18+</value>
+  </data>
+  <data name="AuditKey_icon_hash" xml:space="preserve">
+    <value>Icon</value>
+  </data>
+  <data name="AuditKey_avatar_hash" xml:space="preserve">
+    <value>Avatar</value>
+  </data>
+  <data name="AuditKey_banner_hash" xml:space="preserve">
+    <value>Banner</value>
+  </data>
+  <data name="AuditKey_splash_hash" xml:space="preserve">
+    <value>Invite background</value>
+  </data>
+  <data name="AuditKey_description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="AuditKey_owner_id" xml:space="preserve">
+    <value>Owner</value>
+  </data>
+  <data name="AuditKey_verification_level" xml:space="preserve">
+    <value>Verification level</value>
+  </data>
+  <data name="AuditKey_explicit_content_filter" xml:space="preserve">
+    <value>Content filter</value>
+  </data>
+  <data name="AuditKey_default_message_notifications" xml:space="preserve">
+    <value>Default notifications</value>
+  </data>
+  <data name="AuditKey_vanity_url_code" xml:space="preserve">
+    <value>Vanity link</value>
+  </data>
+  <data name="AuditKey_afk_channel_id" xml:space="preserve">
+    <value>AFK channel</value>
+  </data>
+  <data name="AuditKey_afk_timeout" xml:space="preserve">
+    <value>AFK timeout</value>
+  </data>
+  <data name="AuditKey_system_channel_id" xml:space="preserve">
+    <value>System messages channel</value>
+  </data>
+  <data name="AuditKey_rules_channel_id" xml:space="preserve">
+    <value>Rules channel</value>
+  </data>
+  <data name="AuditKey_code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="AuditKey_channel_id" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="AuditKey_max_uses" xml:space="preserve">
+    <value>Max uses</value>
+  </data>
+  <data name="AuditKey_max_age" xml:space="preserve">
+    <value>Expires after</value>
+  </data>
+  <data name="AuditKey_temporary" xml:space="preserve">
+    <value>Temporary membership</value>
+  </data>
+  <data name="AuditKey_uses" xml:space="preserve">
+    <value>Uses</value>
+  </data>
+  <data name="AuditKey_archived" xml:space="preserve">
+    <value>Archived</value>
+  </data>
+  <data name="AuditKey_locked" xml:space="preserve">
+    <value>Locked</value>
+  </data>
+  <data name="AuditKey_auto_archive_duration" xml:space="preserve">
+    <value>Archive after</value>
+  </data>
+  <data name="AuditKey_status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="AuditKey_location" xml:space="preserve">
+    <value>Place</value>
+  </data>
+  <data name="AuditKey_scheduled_start_time" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="AuditKey_scheduled_end_time" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="AuditKey_enabled" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="AuditKey_unicode_emoji" xml:space="preserve">
+    <value>Emoji</value>
+  </data>
+  <data name="AuditKey_tags" xml:space="preserve">
+    <value>Tags</value>
+  </data>
+  <data name="AuditKey_available" xml:space="preserve">
+    <value>Available</value>
+  </data>
+  <data name="AuditKey_premium_progress_bar_enabled" xml:space="preserve">
+    <value>Boost progress bar</value>
+  </data>
+  <data name="AuditKey_flags" xml:space="preserve">
+    <value>Flags</value>
+  </data>
+  <data name="AuditKey_default_auto_archive_duration" xml:space="preserve">
+    <value>Default archive after</value>
+  </data>
+  <data name="AuditKey_rtc_region" xml:space="preserve">
+    <value>Voice region</value>
+  </data>
+  <data name="AuditKey_video_quality_mode" xml:space="preserve">
+    <value>Video quality</value>
+  </data>
+  <data name="Audit_A1" xml:space="preserve">
+    <value>Server updated</value>
+  </data>
+  <data name="Audit_A10" xml:space="preserve">
+    <value>Channel created</value>
+  </data>
+  <data name="Audit_A11" xml:space="preserve">
+    <value>Channel updated</value>
+  </data>
+  <data name="Audit_A12" xml:space="preserve">
+    <value>Channel deleted</value>
+  </data>
+  <data name="Audit_A13" xml:space="preserve">
+    <value>Channel permissions added</value>
+  </data>
+  <data name="Audit_A14" xml:space="preserve">
+    <value>Channel permissions changed</value>
+  </data>
+  <data name="Audit_A15" xml:space="preserve">
+    <value>Channel permissions removed</value>
+  </data>
+  <data name="Audit_A20" xml:space="preserve">
+    <value>Member kicked</value>
+  </data>
+  <data name="Audit_A21" xml:space="preserve">
+    <value>Members pruned</value>
+  </data>
+  <data name="Audit_A22" xml:space="preserve">
+    <value>Member banned</value>
+  </data>
+  <data name="Audit_A23" xml:space="preserve">
+    <value>Ban removed</value>
+  </data>
+  <data name="Audit_A24" xml:space="preserve">
+    <value>Member updated</value>
+  </data>
+  <data name="Audit_A25" xml:space="preserve">
+    <value>Member roles changed</value>
+  </data>
+  <data name="Audit_A26" xml:space="preserve">
+    <value>Moved in voice</value>
+  </data>
+  <data name="Audit_A27" xml:space="preserve">
+    <value>Disconnected from voice</value>
+  </data>
+  <data name="Audit_A28" xml:space="preserve">
+    <value>Bot added</value>
+  </data>
+  <data name="Audit_A30" xml:space="preserve">
+    <value>Role created</value>
+  </data>
+  <data name="Audit_A31" xml:space="preserve">
+    <value>Role updated</value>
+  </data>
+  <data name="Audit_A32" xml:space="preserve">
+    <value>Role deleted</value>
+  </data>
+  <data name="Audit_A40" xml:space="preserve">
+    <value>Invite created</value>
+  </data>
+  <data name="Audit_A41" xml:space="preserve">
+    <value>Invite updated</value>
+  </data>
+  <data name="Audit_A42" xml:space="preserve">
+    <value>Invite deleted</value>
+  </data>
+  <data name="Audit_A50" xml:space="preserve">
+    <value>Webhook created</value>
+  </data>
+  <data name="Audit_A51" xml:space="preserve">
+    <value>Webhook updated</value>
+  </data>
+  <data name="Audit_A52" xml:space="preserve">
+    <value>Webhook deleted</value>
+  </data>
+  <data name="Audit_A60" xml:space="preserve">
+    <value>Emoji added</value>
+  </data>
+  <data name="Audit_A61" xml:space="preserve">
+    <value>Emoji updated</value>
+  </data>
+  <data name="Audit_A62" xml:space="preserve">
+    <value>Emoji deleted</value>
+  </data>
+  <data name="Audit_A72" xml:space="preserve">
+    <value>Message deleted</value>
+  </data>
+  <data name="Audit_A73" xml:space="preserve">
+    <value>Messages deleted in bulk</value>
+  </data>
+  <data name="Audit_A74" xml:space="preserve">
+    <value>Message pinned</value>
+  </data>
+  <data name="Audit_A75" xml:space="preserve">
+    <value>Message unpinned</value>
+  </data>
+  <data name="Audit_A80" xml:space="preserve">
+    <value>Integration added</value>
+  </data>
+  <data name="Audit_A81" xml:space="preserve">
+    <value>Integration updated</value>
+  </data>
+  <data name="Audit_A82" xml:space="preserve">
+    <value>Integration removed</value>
+  </data>
+  <data name="Audit_A83" xml:space="preserve">
+    <value>Stage started</value>
+  </data>
+  <data name="Audit_A84" xml:space="preserve">
+    <value>Stage updated</value>
+  </data>
+  <data name="Audit_A85" xml:space="preserve">
+    <value>Stage ended</value>
+  </data>
+  <data name="Audit_A90" xml:space="preserve">
+    <value>Sticker added</value>
+  </data>
+  <data name="Audit_A91" xml:space="preserve">
+    <value>Sticker updated</value>
+  </data>
+  <data name="Audit_A92" xml:space="preserve">
+    <value>Sticker deleted</value>
+  </data>
+  <data name="Audit_A100" xml:space="preserve">
+    <value>Event created</value>
+  </data>
+  <data name="Audit_A101" xml:space="preserve">
+    <value>Event updated</value>
+  </data>
+  <data name="Audit_A102" xml:space="preserve">
+    <value>Event cancelled</value>
+  </data>
+  <data name="Audit_A110" xml:space="preserve">
+    <value>Thread created</value>
+  </data>
+  <data name="Audit_A111" xml:space="preserve">
+    <value>Thread updated</value>
+  </data>
+  <data name="Audit_A112" xml:space="preserve">
+    <value>Thread deleted</value>
+  </data>
+  <data name="Audit_A121" xml:space="preserve">
+    <value>App command permissions</value>
+  </data>
+  <data name="Audit_A130" xml:space="preserve">
+    <value>Sound added</value>
+  </data>
+  <data name="Audit_A131" xml:space="preserve">
+    <value>Sound updated</value>
+  </data>
+  <data name="Audit_A132" xml:space="preserve">
+    <value>Sound deleted</value>
+  </data>
+  <data name="Audit_A140" xml:space="preserve">
+    <value>AutoMod rule created</value>
+  </data>
+  <data name="Audit_A141" xml:space="preserve">
+    <value>AutoMod rule updated</value>
+  </data>
+  <data name="Audit_A142" xml:space="preserve">
+    <value>AutoMod rule deleted</value>
+  </data>
+  <data name="Audit_A143" xml:space="preserve">
+    <value>AutoMod blocked a message</value>
+  </data>
+  <data name="Audit_A144" xml:space="preserve">
+    <value>AutoMod flagged a message</value>
+  </data>
+  <data name="Audit_A145" xml:space="preserve">
+    <value>AutoMod time-out</value>
+  </data>
+  <data name="Audit_A192" xml:space="preserve">
+    <value>Voice channel status set</value>
+  </data>
+  <data name="Audit_A193" xml:space="preserve">
+    <value>Voice channel status removed</value>
+  </data>
+  <data name="MsgMenu_Apps" xml:space="preserve">
+    <value>Apps</value>
+  </data>
+  <data name="Apps_Title" xml:space="preserve">
+    <value>apps</value>
+  </data>
+  <data name="Apps_Loading" xml:space="preserve">
+    <value>Loading the apps…</value>
+  </data>
+  <data name="Apps_None" xml:space="preserve">
+    <value>No app here offers commands for messages or people.</value>
+  </data>
+  <data name="Apps_ForMessage" xml:space="preserve">
+    <value>For this message</value>
+  </data>
+  <data name="Apps_ForUser" xml:space="preserve">
+    <value>For {0}</value>
+  </data>
+  <data name="Apps_Running" xml:space="preserve">
+    <value>Running {0}…</value>
+  </data>
+  <data name="Slash_PickFile" xml:space="preserve">
+    <value>Choose file</value>
+  </data>
+  <data name="Slash_NoFile" xml:space="preserve">
+    <value>No file</value>
+  </data>
+  <data name="Slash_FileTooBig" xml:space="preserve">
+    <value>The file is larger than {0} MB.</value>
+  </data>
+  <data name="Slash_Uploading" xml:space="preserve">
+    <value>Uploading {0}…</value>
+  </data>
+  <data name="Slash_UploadFailed" xml:space="preserve">
+    <value>Couldn't upload {0}. Discord limits files to 10 MB without Nitro.</value>
+  </data>
+  <data name="Guild_VoiceChat" xml:space="preserve">
+    <value>Open chat</value>
+  </data>
+  <data name="Guild_VoiceJoin" xml:space="preserve">
+    <value>Join</value>
   </data>
 </root>

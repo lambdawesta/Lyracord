@@ -5,7 +5,7 @@
 <h1 align="center">Lyracord</h1>
 
 <p align="center">
-  <strong>Unofficial Windows Phone Metro Discord client (v2.0.0) with DAVE E2EE voice &amp; two-way video calls, Go Live screen sharing, and native QR/password sign-in for Windows 10 Mobile &amp; Windows 10/11</strong>
+  <strong>Unofficial Windows Phone Metro Discord client with DAVE E2EE voice &amp; two-way video calls, Go Live screen sharing, and native QR/password sign-in for Windows 10 Mobile &amp; Windows 10/11</strong>
 </p>
 
 <p align="center">
@@ -32,6 +32,9 @@ Lyracord is a fork of [Unicord](https://github.com/UnicordDev/Unicord) by Thomas
   - Full-screen Metro profile cards & redesigned Metro **Account** settings (Discord banners, badges, server tags, live status picker, activity & game widgets, connected accounts, and one-tap message/call/friend actions);
   - Instant search across servers, direct messages, and friends, plus **Add Friend**, incoming/outgoing request management, and **Join Server** by invite link;
   - Unified Metro settings, turnstile & feather animations, and optional **Rich Presence** (*Lyracord · Windows 10 Mobile*).
+- **Chats Like the Official App:** forwarding, voice messages (record + waveform player), polls (create, vote, live results), bot buttons, selects and forms, **slash commands** (parameters, file uploads, the bot's suggestions while typing) and apps' commands for a message or its author, threads, forums (new posts, tags, sorting), GIF & sticker picker with favourites, per-channel drafts, the "new messages" bar, a mentions tab, pins, search and a quick switcher (`Ctrl+K`).
+- **Servers & Direct Messages:** server events (mark "interested", jump to the channel), invites with expiry and use limits, notification settings per server and channel, edit or leave a server, a **role editor** (colour, permissions, order) with roles for members, the **audit log**, group DMs (create, add people, rename, members, leave), custom status and several accounts.
+- **Made for the Lumia:** WebP pictures through PNG (Windows 10 Mobile has no WebP decoder), automatic retry of pictures after network drops and an immediate reconnect when the internet comes back, a Lite mode that saves memory and traffic, and a cache manager.
 - **Fast Startup & Low Bandwidth (`CLIENT_STATE_V2`):** binary local server cache, versioned read states and server notification settings (cutting `READY` payload sizes from ~4 MB to ~485 KB), streaming `JsonReader` guild channel parsing, and fast background `MESSAGE_ACK` badge updates.
 - **In-App GitHub Updates:** checks GitHub Releases automatically, syncs release notes on the *About* page, and downloads architecture-matched `.appx` updates directly to `Downloads`.
 - **Languages:** English, Русский, and Українська (switchable on the sign-in screen and in Metro settings).
@@ -66,7 +69,7 @@ Future updates install cleanly right on top of existing Lyracord installs while 
 | `Lyracord.Shared/` | Shared constants, badge/tile helpers & interop models. |
 | `Lyracord.Background/` & `Lyracord.Background.Tasks/` | Background notifications & live tile tasks. |
 | `Libraries/DSharpPlus/` | Vendored DSharpPlus with Lyracord patches (`CLIENT_STATE_V2` binary guild/read-state/settings cache, streaming channel reader, `primary_guild`, DM voice & `CALL_CONNECT`, friend/invite APIs, Chrome-aligned headers). |
-| `Libraries/LocalPackages/` | Local NuGet feed containing the native C++/WinRT voice, H.264 video & Go Live module `Lyracord.Voice` (`1.19.12`). |
+| `Libraries/LocalPackages/` | Local NuGet feed containing the native C++/WinRT voice, H.264 video & Go Live module `Lyracord.Voice` (`1.19.14`). |
 | `tools/build.ps1` | Sideload build script for ARM (phones) and x64 (PCs). |
 | `tools/branding/` | Procedural generator for Lyracord's geometric Metro icons & wordmarks. |
 | `docs/` | Project branding assets. |

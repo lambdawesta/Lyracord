@@ -46,6 +46,11 @@ namespace Unicord.Universal.Models.Messages
             _attachment = attachment;
             _type = GetAttachmentType(attachment);
             _sourceInvalidated = false;
+            if (attachment.DurationSeconds != null && attachment.Waveform != null)
+            {
+                var isOutgoing = parent is MessageViewModel mvm && mvm.Author?.IsCurrent == true && mvm.Parent?.Channel != null;
+                Voice = new VoiceMessageViewModel(attachment, this, isOutgoing);
+            }
 
             DownloadProgress = new ProgressInfo();
             DownloadCommand = new DownloadCommand(attachment.Url, DownloadProgress);
@@ -63,6 +68,10 @@ namespace Unicord.Universal.Models.Messages
                 _posterSource = thumbUrl.Uri.ToString();
             }
         }
+
+        /// <summary>A voice message (player with waveform) instead of a plain audio file.</summary>
+        public VoiceMessageViewModel Voice { get; }
+        public bool IsVoiceMessage => Voice != null;
 
         public string FileName =>
             _attachment.FileName;
@@ -120,7 +129,14 @@ namespace Unicord.Universal.Models.Messages
                     break;
                 case AttachmentType.Audio:
                 case AttachmentType.Video:
-                    _mediaSource = MediaSource.CreateFromUri(new Uri(_attachment.Url));
+                    var mediaUri = new Uri(_attachment.Url);
+                    _mediaSource = MediaSource.CreateFromUri(mediaUri);
+                    _mediaSource.OpenOperationCompleted += (s, a) =>
+                    {
+                        if (a.Error != null)
+                            Services.VoiceDiagnostics.MediaFailure(_type == AttachmentType.Video ? "видео-вложение" : "аудио-вложение",
+                                mediaUri, $"0x{a.Error.ExtendedError?.HResult:X8} {a.Error.ExtendedError?.Message}");
+                    };
                     _mediaPlaybackItem = new MediaPlaybackItem(_mediaSource);
                     _mediaPlaybackItem.VideoTracksChanged += OnVideoTracksLoaded;
                     _mediaPlaybackItem.AudioTracksChanged += OnAudioTracksLoaded;

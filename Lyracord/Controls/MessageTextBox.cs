@@ -2,17 +2,21 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using DSharpPlus;
 using DSharpPlus.Entities;
 using Unicord.Universal.Extensions;
 using Unicord.Universal.Models.Emoji;
+using Unicord.Universal.Services;
 using WamWooWam.Core;
 using Windows.System;
+using Windows.UI;
 using Windows.UI.Core;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Controls.Primitives;
 using Windows.UI.Xaml.Input;
+using Windows.UI.Xaml.Media;
 
 namespace Unicord.Universal.Controls
 {
@@ -23,6 +27,7 @@ namespace Unicord.Universal.Controls
         public DataTemplate ChannelTemplate { get; set; }
         public DataTemplate EmojiTemplate { get; set; }
         public DataTemplate EmoteTemplate { get; set; }
+        public DataTemplate SlashCommandTemplate { get; set; }
 
         protected override DataTemplate SelectTemplateCore(object item)
         {
@@ -34,6 +39,8 @@ namespace Unicord.Universal.Controls
                     return RoleTemplate;
                 case DiscordChannel channel:
                     return ChannelTemplate;
+                case SlashCommandInfo _:
+                    return SlashCommandTemplate;
                 case DiscordEmoji emoji:
                     if (emoji.Id != 0)
                         return EmoteTemplate;
@@ -48,8 +55,10 @@ namespace Unicord.Universal.Controls
     public sealed class MessageTextBox : Control
     {
         private CoreWindow _coreWindow;
+        private Border _inputBorder;
         private AutoSuggestBox _suggestBox;
         private TextBox _textBox;
+        private Button _uploadButton;
         private ToggleButton _emoteButton;
         private Button _sendButton;
         private Button _submitButton;
@@ -58,6 +67,7 @@ namespace Unicord.Universal.Controls
         private EmotePicker _emotePicker;
         private List<DiscordEmoji> _emoji;
         private bool _shouldFixSelection;
+        private bool _textBoxFocused;
         private int _index = -1;
         private int _length = -1;
 
@@ -150,6 +160,14 @@ namespace Unicord.Universal.Controls
         public static readonly DependencyProperty CancelButtonVisibilityProperty =
             DependencyProperty.Register("CancelButtonVisibility", typeof(Visibility), typeof(MessageTextBox), new PropertyMetadata(Visibility.Collapsed));
 
+        public Visibility UploadButtonVisibility
+        {
+            get => (Visibility)GetValue(UploadButtonVisibilityProperty);
+            set => SetValue(UploadButtonVisibilityProperty, value);
+        }
+        public static readonly DependencyProperty UploadButtonVisibilityProperty =
+            DependencyProperty.Register("UploadButtonVisibility", typeof(Visibility), typeof(MessageTextBox), new PropertyMetadata(Visibility.Collapsed));
+
         private bool _hasLoaded = false;
 
         #endregion
@@ -158,7 +176,10 @@ namespace Unicord.Universal.Controls
         public event EventHandler<string> SubmitInvoked;
         public event EventHandler CancelInvoked;
         public event EventHandler EditInvoked;
+        public event EventHandler UploadInvoked;
         public event EventHandler ShouldSendTyping;
+        public event EventHandler<DiscordGifItem> GifPicked;
+        public event EventHandler<DiscordMessageSticker> StickerPicked;
 
         public event TextControlPasteEventHandler Paste;
 
@@ -227,6 +248,8 @@ namespace Unicord.Universal.Controls
 
             _emoji = null;
 
+            _inputBorder = this.FindChild<Border>("PART_InputBorder");
+
             _suggestBox = this.FindChild<AutoSuggestBox>("PART_TextBox");
             _suggestBox.TextChanged += OnSuggestionBoxTextChanged;
             _suggestBox.SuggestionChosen += OnSuggestBoxSuggestionChosen;
@@ -235,9 +258,27 @@ namespace Unicord.Universal.Controls
             _suggestBox.Text = Text ?? ""; // ffs
 
             _textBox = _suggestBox.FindChild<TextBox>();
+            // with "Enter sends" off the inner box must accept line breaks, or an inserted one was not shown (and the
+            // single-line box could cut the text at it)
+            _textBox.AcceptsReturn = !App.EnterSendsMessage;
+            _textBox.GotFocus += (s, e) =>
+            {
+                _textBox.AcceptsReturn = !App.EnterSendsMessage;
+                _textBoxFocused = true;
+                UpdateInputBorderBrush(recording: Services.VoiceMessages.IsRecording);
+            };
+            _textBox.LostFocus += (s, e) =>
+            {
+                _textBoxFocused = false;
+                UpdateInputBorderBrush(recording: Services.VoiceMessages.IsRecording);
+            };
             _textBox.Paste += OnTextBoxPaste;
             _textBox.KeyDown += OnTextBoxKeyDown;
             _textBox.TextChanged += OnTextChanged;
+
+            _uploadButton = this.FindChild<Button>("PART_UploadButton");
+            if (_uploadButton != null)
+                _uploadButton.Click += (s, args) => UploadInvoked?.Invoke(this, EventArgs.Empty);
 
             _sendButton = this.FindChild<Button>("PART_SendButton");
             _sendButton.Click += OnSendButtonClick;
@@ -247,6 +288,15 @@ namespace Unicord.Universal.Controls
 
             _cancelButton = this.FindChild<Button>("PART_CancelButton");
             _cancelButton.Click += OnCancelButtonClick;
+
+            _voiceButton = this.FindChild<Button>("PART_VoiceButton");
+            _recordPanel = this.FindChild<Grid>("PART_RecordPanel");
+            _recordTime = this.FindChild<TextBlock>("PART_RecordTime");
+            var recordCancel = this.FindChild<Button>("PART_RecordCancel");
+            if (_voiceButton != null)
+                _voiceButton.Click += OnVoiceButtonClick;
+            if (recordCancel != null)
+                recordCancel.Click += OnRecordCancelClick;
 
             _emoteButton = this.FindChild<ToggleButton>("PART_EmoteButton");
             _emoteButton.Checked += OnShowEmotePicker;
@@ -261,11 +311,146 @@ namespace Unicord.Universal.Controls
             }
         }
 
-        private void OnSendButtonClick(object sender, RoutedEventArgs e)
+        /// <summary>A recorded voice message: OGG Opus, length in seconds, waveform (base64).</summary>
+        public event EventHandler<(byte[] Ogg, double Seconds, string Waveform)> VoiceMessageRecorded;
+
+        private Button _voiceButton;
+        private Grid _recordPanel;
+        private TextBlock _recordTime;
+        private DispatcherTimer _recordTimer;
+
+        private async void OnVoiceButtonClick(object sender, RoutedEventArgs e)
         {
-            SendInvoked?.Invoke(this, _suggestBox.Text);
+            if (Services.VoiceMessages.IsRecording)
+                return;
+            try
+            {
+                await Services.VoiceMessages.StartRecordingAsync();
+            }
+            catch (Exception ex)
+            {
+                Services.VoiceDiagnostics.Log("Голосовое: запись", ex);
+                await Utilities.UIUtilities.ShowErrorDialogAsync(Services.Loc.T("Voice_RecordFailedTitle"), Services.Loc.T("Voice_RecordFailed"));
+                return;
+            }
+            if (_suggestBox != null)
+                _suggestBox.Visibility = Visibility.Collapsed;
+            if (_uploadButton != null)
+                _uploadButton.IsEnabled = false;
+            if (_emoteButton != null)
+                _emoteButton.IsEnabled = false;
+            if (_recordPanel != null)
+                _recordPanel.Visibility = Visibility.Visible;
+            if (_voiceButton != null)
+                _voiceButton.Visibility = Visibility.Collapsed;
+            UpdateInputBorderBrush(recording: true);
+            _recordTime.Text = "0:00";
+            _recordTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+            _recordTimer.Tick -= OnRecordTick;
+            _recordTimer.Tick += OnRecordTick;
+            _recordTimer.Start();
+        }
+
+        private async void OnRecordTick(object sender, object e)
+        {
+            var t = Services.VoiceMessages.RecordedTime;
+            _recordTime.Text = $"{(int)t.TotalMinutes}:{t.Seconds:00}";
+            if (t.TotalMinutes >= 10)
+                await FinishRecordingAsync(); // long enough: send what there is
+        }
+
+        private async void OnRecordCancelClick(object sender, RoutedEventArgs e)
+        {
+            EndRecordingUi();
+            await Services.VoiceMessages.CancelRecordingAsync();
+        }
+
+        public async System.Threading.Tasks.Task CancelRecordingIfActiveAsync()
+        {
+            if (!Services.VoiceMessages.IsRecording && _recordPanel?.Visibility != Visibility.Visible)
+                return;
+            EndRecordingUi();
+            await Services.VoiceMessages.CancelRecordingAsync();
+        }
+
+        private void EndRecordingUi()
+        {
+            _recordTimer?.Stop();
+            if (_recordPanel != null)
+                _recordPanel.Visibility = Visibility.Collapsed;
+            if (_suggestBox != null)
+                _suggestBox.Visibility = Visibility.Visible;
+            if (_uploadButton != null)
+                _uploadButton.IsEnabled = true;
+            if (_emoteButton != null)
+            {
+                _emoteButton.IsEnabled = true;
+                _emoteButton.Visibility = Visibility.Visible;
+            }
+            if (_voiceButton != null)
+                _voiceButton.Visibility = Visibility.Visible;
+            UpdateInputBorderBrush(recording: false);
+        }
+
+        private void UpdateInputBorderBrush(bool recording)
+        {
+            if (_inputBorder == null)
+                return;
+
+            if (recording)
+            {
+                _inputBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(255, 0xE8, 0x11, 0x23));
+                return;
+            }
+
+            var brush = _textBoxFocused
+                ? (TryGetBrush("SystemControlBackgroundAccentBrush") ?? TryGetBrush("MetroInputBorderBrush"))
+                : TryGetBrush("MetroInputBorderBrush");
+            if (brush != null)
+                _inputBorder.BorderBrush = brush;
+        }
+
+        private static Brush TryGetBrush(string key)
+        {
+            try
+            {
+                if (Application.Current?.Resources != null && Application.Current.Resources.TryGetValue(key, out var value))
+                    return value as Brush;
+            }
+            catch (Exception) { }
+            return null;
+        }
+
+        private async System.Threading.Tasks.Task FinishRecordingAsync()
+        {
+            EndRecordingUi();
+            try
+            {
+                var result = await Services.VoiceMessages.FinishRecordingAsync();
+                if (result.HasValue)
+                    VoiceMessageRecorded?.Invoke(this, result.Value);
+            }
+            catch (Exception ex)
+            {
+                Services.VoiceDiagnostics.Log("Голосовое: кодирование", ex);
+            }
+        }
+
+        private async void OnSendButtonClick(object sender, RoutedEventArgs e)
+        {
+            if (Services.VoiceMessages.IsRecording)
+            {
+                await FinishRecordingAsync();
+                return;
+            }
+
+            SendInvoked?.Invoke(this, DiscordLineEnds(_suggestBox.Text));
             Focus();
         }
+
+        /// <summary>The text box keeps line breaks as "\r"; Discord wants "\n".</summary>
+        private static string DiscordLineEnds(string text)
+            => text?.Replace("\r\n", "\n").Replace('\r', '\n');
 
         private void OnSubmitButtonClick(object sender, RoutedEventArgs e)
         {
@@ -285,7 +470,11 @@ namespace Unicord.Universal.Controls
         private static void OnTextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
             if ((d as MessageTextBox)._suggestBox is AutoSuggestBox box)
-                box.Text = e.NewValue as string;
+            {
+                var next = e.NewValue as string ?? "";
+                if (box.Text != next)
+                    box.Text = next;
+            }
         }
 
         private void OnShowEmotePicker(object sender, RoutedEventArgs e)
@@ -297,6 +486,8 @@ namespace Unicord.Universal.Controls
 
                 _emotePicker = _emoteFlyout.Content as EmotePicker;
                 _emotePicker.EmojiPicked += OnEmotePicked;
+                _emotePicker.GifPicked += OnGifPicked;
+                _emotePicker.StickerPicked += OnStickerPicked;
             }
 
             FlyoutBase.ShowAttachedFlyout(_emoteButton);
@@ -314,6 +505,20 @@ namespace Unicord.Universal.Controls
             {
                 AppendText(e.ToString());
             }
+        }
+
+        private void OnGifPicked(object sender, DiscordGifItem e)
+        {
+            _emoteFlyout?.Hide();
+            if (e != null)
+                GifPicked?.Invoke(this, e);
+        }
+
+        private void OnStickerPicked(object sender, DiscordMessageSticker e)
+        {
+            _emoteFlyout?.Hide();
+            if (e != null)
+                StickerPicked?.Invoke(this, e);
         }
 
         private void OnTextBoxKeyDown(object sender, KeyRoutedEventArgs e)
@@ -348,6 +553,14 @@ namespace Unicord.Universal.Controls
         {
             // Text = _suggestBox.Text; // fuck you 2
 
+            if (args.ChosenSuggestion is SlashCommandInfo chosenCommand)
+            {
+                _index = -1;
+                _length = -1;
+                _ = OpenSlashCommandAsync(chosenCommand);
+                return;
+            }
+
             if (args.ChosenSuggestion != null)
             {
                 if (_index != -1 && _length != -1)
@@ -362,17 +575,126 @@ namespace Unicord.Universal.Controls
                 return;
             }
 
+            // Shift+Enter always makes a new line; with "Enter sends" off (settings, messages) plain Enter does too and
+            // the send button sends: the phone's touch keyboard has no Shift+Enter, so multi-line messages were impossible
             var shift = _coreWindow.GetKeyState(VirtualKey.Shift);
-            if (shift.HasFlag(CoreVirtualKeyStates.Down))
+            var enterSends = App.EnterSendsMessage;
+            if (shift.HasFlag(CoreVirtualKeyStates.Down) || !enterSends)
             {
-                var start = _textBox.SelectionStart.Clamp(0, Text.Length);
-                _shouldFixSelection = true;
-                Text = Text.Insert(start, "\r\n");
+                // the multi-line box may add the line break itself after this event: add one only if it did not
+                var box = _textBox;
+                box.AcceptsReturn = true;
+                var lengthBefore = box.Text.Length;
+                var caret = box.SelectionStart;
+                _ = Dispatcher.RunAsync(CoreDispatcherPriority.Low, () =>
+                {
+                    try
+                    {
+                        if (box.Text.Length != lengthBefore)
+                            return;
+                        var at = Math.Max(0, Math.Min(caret, box.Text.Length));
+                        box.Text = box.Text.Insert(at, "\r");
+                        Text = box.Text; // the view model only hears typed text, not this
+                        box.SelectionStart = at + 1;
+                    }
+                    catch (Exception)
+                    {
+                    }
+                });
             }
             else
             {
+                // "/name" of a known command, sent with Enter: run the command instead of posting the text
+                var typedCommand = FindTypedSlashCommand(args.QueryText);
+                if (typedCommand != null)
+                {
+                    _ = OpenSlashCommandAsync(typedCommand);
+                    return;
+                }
+
                 Text = args.QueryText;
-                SendInvoked?.Invoke(this, args.QueryText);
+                SendInvoked?.Invoke(this, DiscordLineEnds(args.QueryText));
+            }
+        }
+
+        // ------------------------------------------------------------------ slash commands
+
+        private int _slashLoadToken;
+
+        /// <summary>
+        /// "/..." at the start of the box: the bots' commands matching it. The list is loaded once per server
+        /// (or direct message) and kept for a while; while it loads, nothing is shown.
+        /// </summary>
+        private bool TryUpdateSlashCommandSource(AutoSuggestBox sender)
+        {
+            var text = Text ?? "";
+            var channel = Channel;
+            if (channel == null || text.Length == 0 || text[0] != '/' || text.Length > 80
+                || text.IndexOf('\r') >= 0 || text.IndexOf('\n') >= 0)
+                return false;
+
+            _index = -1;
+            _length = -1;
+            var commands = SlashCommandService.TryGetCached(channel);
+            if (commands == null)
+            {
+                sender.ItemsSource = null;
+                _ = LoadSlashCommandsAsync(sender, channel, ++_slashLoadToken);
+                return true;
+            }
+
+            var matches = SlashCommandService.Filter(commands, text).ToList();
+            sender.ItemsSource = matches.Count > 0 ? matches : null;
+            return true;
+        }
+
+        private async Task LoadSlashCommandsAsync(AutoSuggestBox sender, DiscordChannel channel, int token)
+        {
+            try
+            {
+                await SlashCommandService.GetCommandsAsync(channel);
+            }
+            catch (Exception ex)
+            {
+                VoiceDiagnostics.Log("Slash-команды: загрузка", ex);
+                return;
+            }
+
+            // still the same box, channel and typing session
+            if (token != _slashLoadToken || Channel != channel || SlashCommandService.TryGetCached(channel) == null)
+                return;
+            TryUpdateSlashCommandSource(sender);
+        }
+
+        private SlashCommandInfo FindTypedSlashCommand(string text)
+        {
+            var typed = (text ?? "").Trim();
+            if (typed.Length < 2 || typed[0] != '/')
+                return null;
+            var commands = SlashCommandService.TryGetCached(Channel);
+            return commands?.FirstOrDefault(c => string.Equals(c.DisplayName, typed, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private async Task OpenSlashCommandAsync(SlashCommandInfo command)
+        {
+            var channel = Channel;
+            if (channel == null || command == null)
+                return;
+
+            var typed = Text;
+            if (_suggestBox != null)
+                _suggestBox.ItemsSource = null;
+            Text = "";
+            try
+            {
+                var sent = await Dialogs.SlashCommandDialog.ShowAsync(channel, command);
+                // cancelled: give the typed "/..." back, unless something new was typed meanwhile
+                if (!sent && string.IsNullOrEmpty(Text))
+                    Text = typed;
+            }
+            catch (Exception ex)
+            {
+                VoiceDiagnostics.Log("Slash-команда: окно", ex);
             }
         }
 
@@ -391,6 +713,9 @@ namespace Unicord.Universal.Controls
 
             // i understand this code is probably overly verbose but i want it to like, actualy work
             // and be somewhat understandable if it ever turns out to not work
+
+            if (TryUpdateSlashCommandSource(sender))
+                return;
 
             _index = i + 1;
             _length = position - i;

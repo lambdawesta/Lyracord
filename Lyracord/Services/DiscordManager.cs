@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Unicord.Universal.Dialogs;
 using Unicord.Universal.Models.Messaging;
 using Windows.ApplicationModel.Core;
+using Windows.Networking.Connectivity;
 using Windows.Security.Credentials;
 using Windows.UI.Core;
 
@@ -53,6 +54,48 @@ namespace Unicord.Universal.Services
         public static DiscordClient Discord
         {
             get => _discord;
+        }
+
+        private static bool? _hadInternet;
+
+        static DiscordManager()
+        {
+            try
+            {
+                NetworkInformation.NetworkStatusChanged += OnNetworkStatusChanged;
+                OnNetworkStatusChanged(null);
+            }
+            catch (Exception ex)
+            {
+                VoiceDiagnostics.Log("Сеть: подписка на изменения", ex);
+            }
+        }
+
+        /// <summary>
+        /// Internet back → connect at once instead of waiting out the pause between attempts (up to 2 minutes).
+        /// Each change is logged (only the kind of network, no names), so a failure with the internet "present"
+        /// can be told apart from the phone being offline.
+        /// </summary>
+        private static void OnNetworkStatusChanged(object sender)
+        {
+            try
+            {
+                var profile = NetworkInformation.GetInternetConnectionProfile();
+                var online = profile?.GetNetworkConnectivityLevel() == NetworkConnectivityLevel.InternetAccess;
+                if (_hadInternet == online)
+                    return;
+                var first = _hadInternet == null;
+                _hadInternet = online;
+
+                var kind = profile == null ? "" : profile.IsWlanConnectionProfile ? "Wi-Fi" : profile.IsWwanConnectionProfile ? "сотовая" : "другая";
+                VoiceDiagnostics.Log((first ? "Сеть при запуске: " : "Сеть: ") + (online ? $"есть интернет ({kind})" : "нет интернета"));
+                if (online && !first)
+                    _discord?.WakeReconnect();
+            }
+            catch (Exception ex)
+            {
+                VoiceDiagnostics.Log("Сеть: проверка состояния", ex);
+            }
         }
 
         internal static void KickoffConnectionAsync()
@@ -111,6 +154,7 @@ namespace Unicord.Universal.Services
                         // (Unicord kept a plain-text one in LocalSettings; TokenStore removes it)
                         _ = TokenStore.SaveForBackgroundAsync(token);
                         _ = RichPresenceService.ApplyAsync(sender);
+                        try { AccountManager.RecordActiveAccount(sender.CurrentUser, token); } catch (Exception) { }
                         sender.Ready -= ReadyHandler;
                         sender.SocketErrored -= SocketErrored;
                         sender.ClientErrored -= ClientErrored;
@@ -165,6 +209,7 @@ namespace Unicord.Universal.Services
                         try { VoiceDiagnostics.Log("Вход: Discord не принял токен (код 4004)"); } catch (Exception) { }
                         Tools.ResetPasswordVault();
                         TokenStore.Clear();
+                        try { AccountManager.RemoveActiveAccount(); } catch (Exception) { }
 
                         var error = new TokenRejectedException();
                         _readySource.TrySetException(error);
@@ -194,6 +239,7 @@ namespace Unicord.Universal.Services
                     });
 
                     Discord.Ready += ReadyHandler;
+                    InteractionService.Attach(_discord); // bot buttons, selects, forms and poll votes
                     Discord.SocketErrored += SocketErrored;
                     Discord.ClientErrored += ClientErrored;
                     Discord.SocketClosed += SocketClosed;
@@ -235,6 +281,7 @@ namespace Unicord.Universal.Services
 
             var newToken = new PasswordCredential(Constants.TOKEN_IDENTIFIER, "Default", args.Token);
             vault.Add(newToken);
+            try { AccountManager.UpdateActiveToken(sender?.CurrentUser, args.Token); } catch (Exception) { }
 
             // ditto above about the background process (encrypted, never plain text)
             return TokenStore.SaveForBackgroundAsync(args.Token);

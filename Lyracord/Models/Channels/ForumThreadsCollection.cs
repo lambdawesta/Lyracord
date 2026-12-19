@@ -28,6 +28,15 @@ namespace Unicord.Universal.Models.Channels
 
         public bool HasMoreItems { get; private set; }
 
+        /// <summary>Starts over from the first page (after a tag filter or sort change).</summary>
+        public void Reset()
+        {
+            Clear();
+            fetched = 0;
+            total = 1;
+            HasMoreItems = true;
+        }
+
         public IAsyncOperation<LoadMoreItemsResult> LoadMoreItemsAsync(uint count)
         {
             var dispatcher = Window.Current.Dispatcher;
@@ -43,12 +52,16 @@ namespace Unicord.Universal.Models.Channels
                 }
 
                 var forum = viewModel.ForumChannel;
-                var search = await client.SearchForumChannelAsync(forum, true, false, toFetch, fetched, []);
+                var search = await client.SearchForumChannelAsync(forum, true, false, toFetch, fetched,
+                    viewModel.TagFilter.ToArray(), viewModel.SortByCreation ? "creation_time" : "last_message_time");
 
                 await dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
                 {
                     foreach (var item in search.Threads)
                     {
+                        // the list starts with the forum's cached active threads; the search returns them again
+                        if (this.Any(t => t.Id == item.Id))
+                            continue;
                         var firstMessage = search.FirstMessages.FirstOrDefault(m => m.ChannelId == item.Id);
                         this.Add(new ForumThreadViewModel(item, firstMessage, viewModel));
                     }

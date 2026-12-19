@@ -71,6 +71,11 @@ namespace DSharpPlus.Entities
         [JsonIgnore]
         public string StickerUrl => $"https://cdn.discordapp.com/stickers/{this.Id}{this.GetFileTypeExtension()}";
 
+        [JsonIgnore]
+        public string PreviewUrl => this.FormatType == StickerFormat.LOTTIE
+            ? null
+            : $"https://media.discordapp.net/stickers/{this.Id}.png?size=160";
+
         /// <summary>
         /// Gets the Id of the sticker this guild belongs to, if any.
         /// </summary>
@@ -131,6 +136,7 @@ namespace DSharpPlus.Entities
         {
             StickerFormat.PNG or StickerFormat.APNG => ".png",
             StickerFormat.LOTTIE => ".json",
+            StickerFormat.GIF => ".gif",
             _ => ".png"
         };
     }
@@ -145,6 +151,7 @@ namespace DSharpPlus.Entities
     {
         PNG = 1,
         APNG = 2,
-        LOTTIE = 3
+        LOTTIE = 3,
+        GIF = 4
     }
 }

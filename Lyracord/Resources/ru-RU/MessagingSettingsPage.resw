@@ -169,4 +169,7 @@
 <data name="TimestampStyleRelative.Text" xml:space="preserve">
   <value>Относительное</value>
 </data>
+  <data name="EnterSendsBlock.Title" xml:space="preserve">
+    <value>Enter отправляет сообщение (выкл: Enter переносит строку, отправка кнопкой)</value>
+  </data>
 </root>

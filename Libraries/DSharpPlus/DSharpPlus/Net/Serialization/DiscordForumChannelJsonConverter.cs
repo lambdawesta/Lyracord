@@ -58,7 +58,8 @@ namespace DSharpPlus.Net.Serialization
                 ? (ChannelType)(int)typeToken
                 : typeToken.ToObject<ChannelType>();
 
-            if (channelType is ChannelType.GuildForum)
+            // media channels (type 16) are forums with an image grid: they opened as a plain text chat
+            if (channelType is ChannelType.GuildForum || (int)channelType == 16)
             {
                 // Type erasure is almost unheard of in C#, but you never know...
                 var chn = new DiscordForumChannel();

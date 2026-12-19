@@ -34,6 +34,14 @@
         </AppBarButton.Icon>
     </AppBarButton>
     
+    <AppBarButton ToolTipService.ToolTip="Forward"
+                  Command="{Binding ForwardCommand}"
+                  Click="HideOnClick">
+        <AppBarButton.Icon>
+            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE72A;" />
+        </AppBarButton.Icon>
+    </AppBarButton>
+
     <AppBarButton ToolTipService.ToolTip="Copy Message"
                   Command="{Binding CopyMessageCommand}"
                   Click="HideOnClick">
@@ -60,6 +68,14 @@
         </AppBarButton>
 
         <AppBarSeparator Foreground="{ThemeResource LayerFillColorAltBrush}"/>
+
+        <AppBarButton Label="Create Thread"
+                      Command="{Binding CreateThreadCommand}"
+                      IsEnabled="{Binding CanCreateThread}">
+            <AppBarButton.Icon>
+                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE8BD;" />
+            </AppBarButton.Icon>
+        </AppBarButton>
 
         <AppBarButton Label="Pin"
                       Command="{Binding PinCommand}">

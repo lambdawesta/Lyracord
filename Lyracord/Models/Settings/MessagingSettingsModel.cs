@@ -68,6 +68,12 @@ namespace Unicord.Universal.Models
             set => App.RoamingSettings.Save(GIF_AUTOPLAY, value);
         }
 
+        public bool EnterSendsMessage
+        {
+            get => App.EnterSendsMessage;
+            set => App.RoamingSettings.Save(ENTER_SENDS_MESSAGE, value);
+        }
+
         public bool WarnUnsafeLinks
         {
             get => App.RoamingSettings.Read(WARN_UNSAFE_LINKS, true);
@@ -77,7 +83,11 @@ namespace Unicord.Universal.Models
         public bool ShowHugeEmoji
         {
             get => App.RoamingSettings.Read(SHOW_HUGE_EMOJI, SHOW_HUGE_EMOJI_DEFAULT);
-            set => App.RoamingSettings.Save(SHOW_HUGE_EMOJI, value);
+            set
+            {
+                App.RoamingSettings.Save(SHOW_HUGE_EMOJI, value);
+                Controls.MarkdownTextBlock.ShowHugeEmojiEnabled = value;
+            }
         }
 
         public bool ShowStatusGlyphs

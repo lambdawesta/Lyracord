@@ -64,5 +64,9 @@ namespace DSharpPlus.Entities
 
         [JsonProperty("fail_if_not_exists", NullValueHandling = NullValueHandling.Ignore)]
         public bool FailIfNotExists { get; set; }
+
+        /// <summary>0 = reply (default), 1 = forward.</summary>
+        [JsonProperty("type", NullValueHandling = NullValueHandling.Ignore)]
+        internal int? Type { get; set; }
     }
 }

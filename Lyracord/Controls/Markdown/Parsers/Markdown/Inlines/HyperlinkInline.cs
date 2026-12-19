@@ -55,6 +55,11 @@ namespace Unicord.Universal.Parsers.Markdown.Inlines
             tripCharHelpers.Add(new InlineTripCharHelper() { FirstChar = '@', Method = InlineParseMethod.Email });
         }
 
+        private static readonly char[] _angleLinkEndChars = new char[] { ' ', '\t', '\r', '\n', '>' };
+        private static readonly char[] _emailAllowedChars = new char[] { '!', '#', '$', '%', '&', '\'', '*', '+', '-', '/', '=', '?', '^', '_', '`', '{', '|', '}', '~' };
+        private static readonly char[] _urlEndChars = new char[] { ' ', '\t', '\r', '\n', '<' };
+        private static readonly char[] _urlTrimChars = new char[] { ')', '}', ']', '!', ';', '.', '?', ',' };
+
         /// <summary>
         /// Attempts to parse a URL within angle brackets e.g. "http://www.reddit.com".
         /// </summary>
@@ -84,7 +89,7 @@ namespace Unicord.Universal.Parsers.Markdown.Inlines
             }
 
             // Angle bracket links should not have any whitespace.
-            int innerEnd = markdown.IndexOfAny(new char[] { ' ', '\t', '\r', '\n', '>' }, pos, maxEnd - pos);
+            int innerEnd = markdown.IndexOfAny(_angleLinkEndChars, pos, maxEnd - pos);
             if (innerEnd == -1 || markdown[innerEnd] != '>')
             {
                 return null;
@@ -325,7 +330,6 @@ namespace Unicord.Universal.Parsers.Markdown.Inlines
             // reddit (for example: '$' and '!').
 
             // Special characters as per https://en.wikipedia.org/wiki/Email_address#Local-part allowed
-            char[] allowedchars = new char[] { '!', '#', '$', '%', '&', '\'', '*', '+', '-', '/', '=', '?', '^', '_', '`', '{', '|', '}', '~' };
 
             int start = tripPos;
             while (start > minStart)
@@ -334,7 +338,7 @@ namespace Unicord.Universal.Parsers.Markdown.Inlines
                 if ((c < 'a' || c > 'z') &&
                     (c < 'A' || c > 'Z') &&
                     (c < '0' || c > '9') &&
-                    !allowedchars.Contains(c))
+                    Array.IndexOf(_emailAllowedChars, c) < 0)
                 {
                     break;
                 }
@@ -454,7 +458,7 @@ namespace Unicord.Universal.Parsers.Markdown.Inlines
         private static int FindUrlEnd(string markdown, int start, int maxEnd)
         {
             // For some reason a less than character ends a URL...
-            int end = markdown.IndexOfAny(new char[] { ' ', '\t', '\r', '\n', '<' }, start, maxEnd - start);
+            int end = markdown.IndexOfAny(_urlEndChars, start, maxEnd - start);
             if (end == -1)
             {
                 end = maxEnd;
@@ -463,7 +467,7 @@ namespace Unicord.Universal.Parsers.Markdown.Inlines
             // URLs can't end on a punctuation character.
             while (end - 1 > start)
             {
-                if (Array.IndexOf(new char[] { ')', '}', ']', '!', ';', '.', '?', ',' }, markdown[end - 1]) < 0)
+                if (Array.IndexOf(_urlTrimChars, markdown[end - 1]) < 0)
                 {
                     break;
                 }

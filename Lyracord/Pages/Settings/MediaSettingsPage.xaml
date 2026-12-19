@@ -58,5 +58,34 @@
                 <ComboBoxItem x:Uid="/MediaSettingsPage/NeverCompress"/>
             </ComboBox>
         </settings:SettingsBlockControl>
+
+        <Border BorderBrush="{ThemeResource ExpanderHeaderBorderBrush}" BorderThickness="0,1,0,0" Margin="0,16,0,0" Padding="0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="LiteModeTitle" FontSize="16"/>
+                    <TextBlock x:Name="LiteModeDesc" FontSize="13" Opacity="0.65" TextWrapping="Wrap"/>
+                </StackPanel>
+                <ToggleSwitch x:Name="LiteModeSwitch"
+                              Grid.Column="1"
+                              Style="{ThemeResource NoTextToggleSwitchStyle}"
+                              VerticalAlignment="Center"
+                              Toggled="LiteModeSwitch_Toggled"/>
+            </Grid>
+        </Border>
+
+        <Border BorderBrush="{ThemeResource ExpanderHeaderBorderBrush}" BorderThickness="0,1,0,0" Padding="0,12">
+            <StackPanel>
+                <TextBlock x:Name="CacheSectionTitle" FontSize="16" Margin="0,0,0,4"/>
+                <TextBlock x:Name="CacheSummaryText" FontSize="13" Opacity="0.65" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                <Button x:Name="ManageCacheButton"
+                        Click="ManageCacheButton_Click"
+                        HorizontalAlignment="Stretch"
+                        MinHeight="40"/>
+            </StackPanel>
+        </Border>
     </StackPanel>
 </Page>

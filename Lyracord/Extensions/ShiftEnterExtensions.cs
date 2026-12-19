@@ -87,7 +87,8 @@ namespace Unicord.Universal.Extensions
             {
                 e.Handled = true;
 
-                if (shift.HasFlag(CoreVirtualKeyStates.Down))
+                // same rule as the message box: with "Enter sends" off, Enter is a new line here too
+                if (shift.HasFlag(CoreVirtualKeyStates.Down) || !App.EnterSendsMessage)
                 {
                     if (shiftEnter.CanExecute(textBox))
                         shiftEnter.Execute(textBox);

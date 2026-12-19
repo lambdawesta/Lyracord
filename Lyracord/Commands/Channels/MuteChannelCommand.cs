@@ -10,12 +10,16 @@ namespace Unicord.Universal.Commands.Channels
 
         public override bool CanExecute(object parameter)
         {
-            return false;
+            return viewModel?.Channel != null;
         }
 
-        public override void Execute(object parameter)
+        public override async void Execute(object parameter)
         {
+            if (viewModel?.Channel == null)
+                return;
 
+            if (await Dialogs.NotificationSettingsDialog.ShowForChannelAsync(viewModel.Channel))
+                viewModel.NotifyMuteChanged();
         }
     }
 }

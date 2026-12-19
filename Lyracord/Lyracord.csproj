@@ -161,6 +161,7 @@
     <Compile Include="Commands\Generic\DownloadCommand.cs" />
     <Compile Include="Commands\Generic\ShareCommand.cs" />
     <Compile Include="Commands\Member\KickCommand.cs" />
+    <Compile Include="Commands\Member\RolesCommand.cs" />
     <Compile Include="Commands\Member\BanCommand.cs" />
     <Compile Include="Commands\Channels\PinChannelToStartCommand.cs" />
     <Compile Include="Commands\Messages\PinMessageCommand.cs" />
@@ -191,6 +192,25 @@
     <Compile Include="Controls\UniformGrid\UniformGrid.Properties.cs" />
     <Compile Include="Converters\Messages\EmbedTemplateSelector.cs" />
     <Compile Include="Converters\Static.cs" />
+    <Compile Include="Dialogs\CreateForumPostDialog.cs" />
+    <Compile Include="Dialogs\CustomStatusDialog.cs" />
+    <Compile Include="Controls\Flyouts\MessageMenuFlyout.cs" />
+    <Compile Include="Dialogs\ForwardDialog.cs" />
+    <Compile Include="Dialogs\NotificationSettingsDialog.cs" />
+    <Compile Include="Dialogs\QuickSwitcherDialog.cs" />
+    <Compile Include="Dialogs\ThreadsDialog.cs" />
+    <Compile Include="Dialogs\CreateThreadDialog.cs" />
+    <Compile Include="Dialogs\CreateInviteDialog.cs" />
+    <Compile Include="Dialogs\CacheManagerDialog.cs" />
+    <Compile Include="Dialogs\AccountSwitcherDialog.cs" />
+    <Compile Include="Dialogs\EditGuildDialog.cs" />
+    <Compile Include="Dialogs\RolesDialog.cs" />
+    <Compile Include="Dialogs\AuditLogDialog.cs" />
+    <Compile Include="Dialogs\AppCommandsDialog.cs" />
+    <Compile Include="Dialogs\SlashCommandDialog.cs" />
+    <Compile Include="Dialogs\CreatePollDialog.cs" />
+    <Compile Include="Dialogs\FriendPickerDialog.cs" />
+    <Compile Include="Dialogs\GuildEventsDialog.cs" />
     <Compile Include="Dialogs\CaptchaRequestDialog.xaml.cs">
       <DependentUpon>CaptchaRequestDialog.xaml</DependentUpon>
     </Compile>
@@ -435,6 +455,9 @@
     <Compile Include="Models\Messages\AttachmentViewModel.cs" />
     <Compile Include="Models\Messages\Components\ActionRowComponentViewModel.cs" />
     <Compile Include="Models\Messages\Components\ButtonComponentViewModel.cs" />
+    <Compile Include="Models\Messages\Components\SelectComponentViewModel.cs" />
+    <Compile Include="Models\Messages\PollViewModel.cs" />
+    <Compile Include="Models\Messages\VoiceMessageViewModel.cs" />
     <Compile Include="Models\Messages\Components\ComponentViewModelBase.cs" />
     <Compile Include="Models\Messages\Components\UnknownComponentViewModel.cs" />
     <Compile Include="Models\Messages\Embeds\EmbedAuthorViewModel.cs" />
@@ -603,6 +626,15 @@
     <Compile Include="Services\VoiceDiagnostics.cs" />
     <Compile Include="Services\FriendsTileService.cs" />
     <Compile Include="Services\ImageDiskCache.cs" />
+    <Compile Include="Services\LiteModeService.cs" />
+    <Compile Include="Services\CacheManagerService.cs" />
+    <Compile Include="Services\AccountManager.cs" />
+    <Compile Include="Services\JsonFileStore.cs" />
+    <Compile Include="Commands\Guild\EditGuildCommand.cs" />
+    <Compile Include="Commands\Guild\LeaveGuildCommand.cs" />
+    <Compile Include="Services\SlashCommandService.cs" />
+    <Compile Include="Services\GroupDmActions.cs" />
+    <Compile Include="Services\GuildManage.cs" />
     <Compile Include="Services\PerfTimings.cs" />
     <Compile Include="Services\MetroColors.cs" />
     <Compile Include="Services\Loc.cs" />
@@ -611,6 +643,11 @@
     <Compile Include="Services\RichPresenceService.cs" />
     <Compile Include="Services\GitHubUpdateService.cs" />
     <Compile Include="Controls\SnakeLoader.cs" />
+    <Compile Include="Controls\TileFlipLoader.cs" />
+    <Compile Include="Services\AvatarColors.cs" />
+    <Compile Include="Services\InteractionService.cs" />
+    <Compile Include="Services\OggOpus.cs" />
+    <Compile Include="Services\VoiceMessages.cs" />
     <Compile Include="Services\SplitPaneService.cs" />
     <Compile Include="Services\ThemeService.cs" />
     <Compile Include="Themes\Controls\Channels.xaml.cs">
@@ -773,7 +810,7 @@
       <Version>1.0.0-beta</Version>
     </PackageReference>
     <PackageReference Include="Lyracord.Voice">
-      <Version>1.19.12</Version>
+      <Version>1.19.14</Version>
     </PackageReference>
   </ItemGroup>
   <ItemGroup>

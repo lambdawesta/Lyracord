@@ -60,6 +60,33 @@ namespace Unicord.Universal.Controls.Messages
             }
         }
 
+        private int _posterAttempt;
+
+        private async void Poster_ImageExFailed(object sender, Microsoft.Toolkit.Uwp.UI.Controls.ImageExFailedEventArgs e)
+        {
+            var poster = ViewModel?.Thumbnail?.PosterSource;
+            var message = e.ErrorException?.Message;
+            var delay = ImageElement.IsNetworkFailure(message) ? ImageElement.RetryDelay(_posterAttempt) : -1;
+            Services.VoiceDiagnostics.MediaFailure("обложка " + (ViewModel?.Type ?? "видео") + (_posterAttempt > 0 ? $", попытка {_posterAttempt + 1}" : ""),
+                poster, message + (delay > 0 ? $", повтор через {delay / 1000} с" : ""));
+            if (delay <= 0 || poster == null)
+                return;
+            _posterAttempt++;
+            try
+            {
+                await System.Threading.Tasks.Task.Delay(delay);
+                if (ViewModel?.Thumbnail?.PosterSource == poster || ViewModel?.Thumbnail?.PosterSource?.Equals(poster) == true)
+                {
+                    posterImage.Source = null;
+                    posterImage.Source = poster;
+                }
+            }
+            catch (Exception ex)
+            {
+                Services.VoiceDiagnostics.Log("Обложка: повтор загрузки", ex);
+            }
+        }
+
         // TODO: handle situations where we should be using MediaPlayerElement (including giphy)
         private void Canvas_Tapped(object sender, TappedRoutedEventArgs e)
         {
@@ -82,6 +109,10 @@ namespace Unicord.Universal.Controls.Messages
                 };
 
                 mediaPlayerElement.MediaPlayer.IsMuted = true;
+                var played = uri;
+                mediaPlayerElement.MediaPlayer.MediaFailed += (s, a) =>
+                    Services.VoiceDiagnostics.MediaFailure(ViewModel?.Type ?? "видео", played,
+                        $"{a.Error} 0x{a.ExtendedErrorCode?.HResult:X8} {a.ErrorMessage}");
                 content.Children.Add(mediaPlayerElement);
             }
             else

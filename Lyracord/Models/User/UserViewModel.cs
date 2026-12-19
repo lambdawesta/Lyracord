@@ -25,9 +25,14 @@ namespace Unicord.Universal.Models.User
         private PresenceViewModel _presenceVmCache;
         private List<GuildViewModel> _mutualGuilds;
         private List<RoleViewModel> _rolesCache;
+        private ICommand _kickCommand;
+        private ICommand _banCommand;
+        private ICommand _changeNicknameCommand;
+        private ICommand _messageCommand;
+        private ICommand _openOverlayCommand;
 
         internal UserViewModel(DiscordUser user, ulong? guildId, ViewModelBase parent = null)
-            : this(user.Id, (user as DiscordMember)?.Guild.Id, parent)
+            : this(user.Id, (user as DiscordMember)?.Guild.Id ?? guildId, parent)
         {
             _userCache = user;
         }
@@ -42,25 +47,12 @@ namespace Unicord.Universal.Models.User
             WeakReferenceMessenger.Default.Register(this,
                             (MessageHandler<UserViewModel, Messaging.DiscordEventMessage<PresenceUpdateEventArgs>>)((t, e) => t.OnPresenceUpdate(e.Event)));
 
-            OpenOverlayCommand = new ShowUserOverlayCommand(this);
-            MessageCommand = new SendMessageCommand(this);
-
             if (this.guildId != null)
             {
                 WeakReferenceMessenger.Default.Register(this,
                                     (MessageHandler<UserViewModel, Messaging.DiscordEventMessage<GuildMemberUpdateEventArgs>>)((t, e) => t.OnGuildMemberUpdate(e.Event)));
                 WeakReferenceMessenger.Default.Register(this,
                                     (MessageHandler<UserViewModel, Messaging.DiscordEventMessage<GuildMembersChunkEventArgs>>)((t, e) => t.OnGuildMemberChunk(e.Event)));
-
-                KickCommand = new KickCommand(this);
-                BanCommand = new BanCommand(this);
-                ChangeNicknameCommand = new ChangeNicknameCommand(this);
-            }
-            else
-            {
-                KickCommand = NullCommand.Instance;
-                BanCommand = NullCommand.Instance;
-                ChangeNicknameCommand = NullCommand.Instance;
             }
         }
 
@@ -132,14 +124,96 @@ namespace Unicord.Universal.Models.User
         public DiscordColor Color
             => Member?.Color ?? default;
 
+        // ---- cosmetics (static: decorations as their first frame, name styles as colours / gradient)
+
+        /// <summary>Static image of the avatar decoration (cached on disk), or null.</summary>
+        public string AvatarDecorationUrl
+        {
+            get
+            {
+                var url = User?.AvatarDecoration?.GetStaticUrl(96);
+                return url == null ? null : Services.ImageDiskCache.Resolve(url);
+            }
+        }
+
+        public bool HasAvatarDecoration
+            => !string.IsNullOrEmpty(User?.AvatarDecoration?.Asset);
+
+        private Windows.UI.Xaml.Media.Brush _nameStyleBrush;
+
+        /// <summary>
+        /// What the name is painted with: the role colour when the member has one (as before, through the contrast
+        /// adjustment of ColourBrushConverter), otherwise the colours of the user's display name style (one colour or a
+        /// horizontal gradient), otherwise the default text colour.
+        /// </summary>
+        public object NameColor
+        {
+            get
+            {
+                var role = Color;
+                if (role.Value != 0)
+                    return role;
+                return NameStyleBrush() ?? (object)role;
+            }
+        }
+
+        private Windows.UI.Xaml.Media.Brush NameStyleBrush()
+        {
+            var colors = User?.DisplayNameStyles?.Colors;
+            if (colors == null || colors.Count == 0)
+                return null;
+            if (_nameStyleBrush != null)
+                return _nameStyleBrush;
+
+            static Windows.UI.Color Rgb(int v)
+                => Windows.UI.Color.FromArgb(255, (byte)(v >> 16), (byte)(v >> 8), (byte)v);
+
+            if (colors.Count == 1)
+            {
+                _nameStyleBrush = new Windows.UI.Xaml.Media.SolidColorBrush(Rgb(colors[0]));
+            }
+            else
+            {
+                var gradient = new Windows.UI.Xaml.Media.LinearGradientBrush
+                {
+                    StartPoint = new Windows.Foundation.Point(0, 0.5),
+                    EndPoint = new Windows.Foundation.Point(1, 0.5),
+                };
+                for (var i = 0; i < colors.Count; i++)
+                    gradient.GradientStops.Add(new Windows.UI.Xaml.Media.GradientStop { Color = Rgb(colors[i]), Offset = i / (double)(colors.Count - 1) });
+                _nameStyleBrush = gradient;
+            }
+            return _nameStyleBrush;
+        }
+
+        private void NotifyCosmeticsChanged()
+        {
+            _nameStyleBrush = null;
+            InvokePropertyChanged(nameof(NameColor));
+            InvokePropertyChanged(nameof(AvatarDecorationUrl));
+            InvokePropertyChanged(nameof(HasAvatarDecoration));
+        }
+
         public PresenceViewModel Presence
             => _presenceVmCache ??= new(User, this);
 
-        public ICommand KickCommand { get; }
-        public ICommand BanCommand { get; }
-        public ICommand ChangeNicknameCommand { get; }
-        public ICommand MessageCommand { get; }
-        public ICommand OpenOverlayCommand { get; }
+        public ICommand KickCommand
+            => _kickCommand ??= guildId != null ? new KickCommand(this) : NullCommand.Instance;
+        public ICommand BanCommand
+            => _banCommand ??= guildId != null ? new BanCommand(this) : NullCommand.Instance;
+        public ICommand ChangeNicknameCommand
+            => _changeNicknameCommand ??= guildId != null ? new ChangeNicknameCommand(this) : NullCommand.Instance;
+        private ICommand _rolesCommand;
+        public ICommand RolesCommand
+            => _rolesCommand ??= guildId != null ? new RolesCommand(this) : NullCommand.Instance;
+        public Visibility RolesVisibility
+            => RolesCommand?.CanExecute(null) == true ? Visibility.Visible : Visibility.Collapsed;
+        public string RolesMenuText
+            => Services.Loc.T("MsgMenu_Roles");
+        public ICommand MessageCommand
+            => _messageCommand ??= new SendMessageCommand(this);
+        public ICommand OpenOverlayCommand
+            => _openOverlayCommand ??= new ShowUserOverlayCommand(this);
 
         public Visibility KickVisibility
             => KickCommand?.CanExecute(null) == true ? Visibility.Visible : Visibility.Collapsed;
@@ -148,6 +222,16 @@ namespace Unicord.Universal.Models.User
 
         public DateTimeOffset JoinedAt
             => Member?.JoinedAt ?? default;
+
+        /// <summary>When the Discord account was made: the time inside its ID (a snowflake), as a long date.</summary>
+        public string MemberSinceText
+        {
+            get
+            {
+                var created = DateTimeOffset.FromUnixTimeMilliseconds((long)(Id >> 22) + 1420070400000L);
+                return created.ToLocalTime().ToString("D", System.Globalization.CultureInfo.CurrentUICulture);
+            }
+        }
 
         public List<GuildViewModel> MutualGuilds
         {
@@ -179,7 +263,10 @@ namespace Unicord.Universal.Models.User
             InvokePropertyChanged(nameof(DisplayName));
 
             if (!e.RolesBefore.SequenceEqual(e.RolesAfter))
+            {
                 InvokePropertyChanged(nameof(Color));
+                InvokePropertyChanged(nameof(NameColor));
+            }
 
             NotifyGuildTagChanged();
         }
@@ -193,6 +280,7 @@ namespace Unicord.Universal.Models.User
             {
                 InvokePropertyChanged(nameof(DisplayName));
                 InvokePropertyChanged(nameof(Color));
+                InvokePropertyChanged(nameof(NameColor));
                 NotifyGuildTagChanged();
             }
         }
@@ -206,6 +294,8 @@ namespace Unicord.Universal.Models.User
 
             if (e.UserAfter.AvatarHash != e.UserBefore.AvatarHash)
                 InvokePropertyChanged(nameof(AvatarUrl));
+
+            NotifyCosmeticsChanged();
 
             if (!Equals(e.UserAfter.PrimaryGuild, e.UserBefore.PrimaryGuild))
                 NotifyGuildTagChanged();

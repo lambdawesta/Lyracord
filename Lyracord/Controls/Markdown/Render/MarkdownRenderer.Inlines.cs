@@ -699,8 +699,6 @@ namespace Unicord.Universal.Controls.Markdown.Render
                 }
                 else
                 {
-                    var border = RootElement.FindParent<Border>();
-                    var uri = $"https://cdn.discordapp.com/emojis/{element.Id}?size=128";
                     var ui = new InlineUIContainer() { FontSize = IsHuge ? 42 : 24 };
                     var size = IsHuge ? 48 : 24;
                     var image = new EmojiControl()
@@ -711,7 +709,8 @@ namespace Unicord.Universal.Controls.Markdown.Render
                         Margin = IsHuge ? default : new Thickness(0, 0, 0, -8)
                     };
 
-                    ToolTipService.SetToolTip(image, element.Text);
+                    if (Services.SystemPlatform.Desktop && !string.IsNullOrEmpty(element.Text))
+                        ToolTipService.SetToolTip(image, element.Text);
                     ui.Child = image;
 
                     RootElement.Margin = new Thickness(0, 0, 0, 4);

@@ -96,6 +96,8 @@ namespace Unicord.Universal.Pages
 
             try
             {
+                Window.Current.CoreWindow.Dispatcher.AcceleratorKeyActivated -= OnAcceleratorKeyActivated;
+                Window.Current.CoreWindow.Dispatcher.AcceleratorKeyActivated += OnAcceleratorKeyActivated;
                 UpdateTitleBar();
 
                 // Metro pages animate themselves (turnstile, MetroTransitions); the frame's own entrance animation
@@ -122,6 +124,11 @@ namespace Unicord.Universal.Pages
 
             this.FindParent<MainPage>()
                 .HideConnectingOverlay();
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(1500).ConfigureAwait(false);
+                try { EmojiUtilities.Warmup(); } catch (Exception) { }
+            });
             try
             {
                 var service = DiscordNavigationService.GetForCurrentView();
@@ -160,6 +167,28 @@ namespace Unicord.Universal.Pages
 
         private void Page_Unloaded(object sender, RoutedEventArgs e)
         {
+            try { Window.Current.CoreWindow.Dispatcher.AcceleratorKeyActivated -= OnAcceleratorKeyActivated; }
+            catch { }
+        }
+
+        private async void OnAcceleratorKeyActivated(CoreDispatcher sender, AcceleratorKeyEventArgs args)
+        {
+            if (args.Handled)
+                return;
+
+            if (args.EventType != CoreAcceleratorKeyEventType.KeyDown && args.EventType != CoreAcceleratorKeyEventType.SystemKeyDown)
+                return;
+
+            if (args.VirtualKey == Windows.System.VirtualKey.K)
+            {
+                var ctrl = (Window.Current.CoreWindow.GetKeyState(Windows.System.VirtualKey.Control) & CoreVirtualKeyStates.Down) != 0;
+                var alt = (Window.Current.CoreWindow.GetKeyState(Windows.System.VirtualKey.Menu) & CoreVirtualKeyStates.Down) != 0;
+                if (ctrl && !alt)
+                {
+                    args.Handled = true;
+                    await Dialogs.QuickSwitcherDialog.ShowAsync();
+                }
+            }
         }
 
         // Hardware/system back like Windows Phone: back through the pages opened in the main area

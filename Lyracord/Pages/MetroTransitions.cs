@@ -35,6 +35,8 @@ namespace Unicord.Universal.Pages
                 {
                     if (Themes.ThemeResources.LoadedTheme != AppTheme.OLED)
                         return false;
+                    if (LiteModeService.IsEnabled)
+                        return false;
                     if (!App.LocalSettings.Read(SettingKey, true))
                         return false;
                     return new Windows.UI.ViewManagement.UISettings().AnimationsEnabled;

@@ -209,7 +209,7 @@
                                    VerticalAlignment="Bottom"
                                    FontSize="{TemplateBinding FontSize}"
                                    FontWeight="{TemplateBinding FontWeight}"
-                                   Foreground="{Binding Color, Converter={StaticResource ColourBrushConverter}, FallbackValue={ThemeResource DefaultTextForegroundThemeBrush}}"
+                                   Foreground="{Binding NameColor, Converter={StaticResource ColourBrushConverter}, FallbackValue={ThemeResource DefaultTextForegroundThemeBrush}}"
                                    Text="{Binding DisplayName}"
                                    TextWrapping="NoWrap" />
                         <!-- Metro server tag: sharp square corners, 1px hairline border -->
@@ -347,26 +347,24 @@
         <Setter Property="MinWidth" Value="{ThemeResource TextControlThemeMinWidth}" />
         <Setter Property="MinHeight" Value="{ThemeResource TextControlThemeMinHeight}" />
         <Setter Property="Foreground" Value="{ThemeResource TextControlForeground}" />
-        <Setter Property="Padding" Value="10"/>
-        <Setter Property="MaxHeight" Value="90"/>
+        <Setter Property="Padding" Value="10,7,10,7"/>
+        <Setter Property="MaxHeight" Value="96"/>
         <Setter Property="InputScope" Value="Chat"/>
-        <Setter Property="VerticalAlignment" Value="Stretch"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="MaxLength" Value="2000"/>
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="TextWrapping" Value="Wrap"/>
         <!--<Setter Property="AcceptsReturn" Value="True"/>-->
-        <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="SelectionHighlightColor" Value="{ThemeResource TextControlSelectionHighlightColor}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="FontFamily" Value="{ThemeResource ContentControlThemeFontFamily}" />
-        <Setter Property="FontSize" Value="{ThemeResource ControlContentThemeFontSize}" />
+        <Setter Property="FontSize" Value="15" />
         <Setter Property="ScrollViewer.HorizontalScrollMode" Value="Auto" />
         <Setter Property="ScrollViewer.VerticalScrollMode" Value="Auto" />
         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Hidden" />
         <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Hidden" />
         <Setter Property="ScrollViewer.IsDeferredScrollingEnabled" Value="False" />
-        <Setter Property="Padding" Value="{ThemeResource TextControlThemePadding}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
@@ -430,6 +428,24 @@
     </Style>
 
     <!-- These names are way too fucking long -->
+
+    <DataTemplate x:Key="MessageTextBoxSlashCommandSuggestionTemplate">
+        <Grid Margin="16,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Grid.Column="1" Text="{Binding ApplicationName}" FontSize="12" Opacity="0.55" Margin="12,0,0,0"
+                       VerticalAlignment="Center" MaxWidth="140" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Description}" FontSize="13" Opacity="0.7"
+                       TextTrimming="CharacterEllipsis"/>
+        </Grid>
+    </DataTemplate>
 
     <DataTemplate x:Key="MessageTextBoxUserSuggestionTemplate">
         <Grid Margin="16,0">
@@ -555,7 +571,8 @@
                                          RoleTemplate="{StaticResource MessageTextBoxRoleSuggestionTemplate}"
                                          ChannelTemplate="{StaticResource MessageTextBoxChannelSuggestionTemplate}"
                                          EmojiTemplate="{StaticResource MessageTextBoxEmojiSuggestionTemplate}"
-                                         EmoteTemplate="{StaticResource MessageTextBoxEmoteSuggestionTemplate}" />
+                                         EmoteTemplate="{StaticResource MessageTextBoxEmoteSuggestionTemplate}"
+                                         SlashCommandTemplate="{StaticResource MessageTextBoxSlashCommandSuggestionTemplate}" />
 
     <Style TargetType="local:MessageTextBox">
         <Setter Property="Background" Value="Transparent" />
@@ -563,86 +580,158 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="local:MessageTextBox">
-                    <Grid >
-                        <Grid>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Windows Phone / Metro composer input box -->
+                        <Border x:Name="PART_InputBorder"
+                                Grid.Row="0"
+                                Margin="10,8,10,2"
+                                BorderThickness="2"
+                                BorderBrush="{ThemeResource MetroInputBorderBrush}"
+                                Background="{ThemeResource ChannelPage_MessageInput_Background}">
+                            <Grid MinHeight="38">
+                                <AutoSuggestBox x:Name="PART_TextBox"
+                                                VerticalAlignment="Stretch"
+                                                BorderThickness="0"
+                                                BorderBrush="Transparent"
+                                                Background="Transparent"
+                                                IsEnabled="{TemplateBinding IsEnabled}"
+                                                PlaceholderText="{TemplateBinding PlaceholderText}"
+                                                TextBoxStyle="{StaticResource MessageTextBoxStyle}"
+                                                ItemTemplateSelector="{StaticResource MessageTextBoxSuggestionTemplateSelector}">
+                                    <AutoSuggestBox.ItemContainerStyle>
+                                        <Style TargetType="ListViewItem">
+                                            <Style.Setters>
+                                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                                <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                                                <Setter Property="Padding" Value="0,0" />
+                                            </Style.Setters>
+                                        </Style>
+                                    </AutoSuggestBox.ItemContainerStyle>
+                                </AutoSuggestBox>
+
+                                <TextBlock x:Name="PART_SlowModeIcon"
+                                           Margin="8"
+                                           HorizontalAlignment="Right"
+                                           VerticalAlignment="Center"
+                                           FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                           Text="&#xE916;"
+                                           ToolTipService.ToolTip="{Binding SlowModeText}"
+                                           Visibility="{Binding ShowSlowMode, Converter={StaticResource BoolVisibilityConverter}}" />
+
+                                <!-- while recording: red dot, time and cancel inside the box -->
+                                <Grid x:Name="PART_RecordPanel"
+                                      Visibility="Collapsed"
+                                      Background="{ThemeResource ChannelPage_MessageInput_Background}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Ellipse Width="10" Height="10" Fill="#FFE81123" Margin="12,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="PART_RecordTime" Grid.Column="1" Text="0:00" FontSize="16" VerticalAlignment="Center"/>
+                                    <Button x:Name="PART_RecordCancel"
+                                            Grid.Column="2"
+                                            Content="&#xE711;"
+                                            Style="{ThemeResource IconButtonStyle}"/>
+                                </Grid>
+                            </Grid>
+                        </Border>
+
+                        <!-- Windows Phone / Metro flat icon action bar -->
+                        <Grid Grid.Row="1" Height="42" Margin="4,0,4,2">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
-                            <!-- TextWrapping Wrap -->
-                            <AutoSuggestBox x:Name="PART_TextBox"
-                                            VerticalAlignment="Stretch"
-                                            BorderThickness="{TemplateBinding BorderThickness}"
-                                            BorderBrush="{TemplateBinding BorderBrush}"
-                                            Background="{TemplateBinding Background}"
-                                            IsEnabled="{TemplateBinding IsEnabled}"
-                                            PlaceholderText="{TemplateBinding PlaceholderText}"
-                                            TextBoxStyle="{StaticResource MessageTextBoxStyle}"
-                                            ItemTemplateSelector="{StaticResource MessageTextBoxSuggestionTemplateSelector}">
-                                <AutoSuggestBox.ItemContainerStyle>
-                                    <Style TargetType="ListViewItem">
-                                        <Style.Setters>
-                                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                            <Setter Property="VerticalContentAlignment" Value="Stretch" />
-                                            <Setter Property="Padding" Value="0,0" />
-                                        </Style.Setters>
-                                    </Style>
-                                </AutoSuggestBox.ItemContainerStyle>
-                            </AutoSuggestBox>
-
-                            <TextBlock x:Name="PART_SlowModeIcon"
-                                        Margin="8"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Center"
-                                        FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                        Text="&#xE916;"
-                                        ToolTipService.ToolTip="{Binding SlowModeText}"
-                                        Visibility="{Binding ShowSlowMode, Converter={StaticResource BoolVisibilityConverter}}" />
+                            <Button x:Name="PART_UploadButton"
+                                    Grid.Column="0"
+                                    Content="&#xE723;"
+                                    FontSize="18"
+                                    MinWidth="44"
+                                    MinHeight="40"
+                                    Visibility="{TemplateBinding UploadButtonVisibility}"
+                                    Style="{ThemeResource IconButtonStyle}" />
 
                             <ToggleButton x:Name="PART_EmoteButton"
                                           Grid.Column="1"
                                           Content="&#xED54;"
-                                          Margin="4,0,0,0"
+                                          FontSize="18"
+                                          MinWidth="44"
+                                          MinHeight="40"
                                           Style="{ThemeResource IconToggleButtonStyle}">
                                 <FlyoutBase.AttachedFlyout>
                                     <Flyout>
-                                        <local:EmotePicker x:Name="PART_EmotePicker" 
-                                                        Width="300" 
-                                                        Height="300" 
-                                                        HorizontalAlignment="Stretch" 
-                                                        VerticalAlignment="Stretch" 
-                                                        Channel="{TemplateBinding Channel}" />
+                                        <Flyout.FlyoutPresenterStyle>
+                                            <Style TargetType="FlyoutPresenter">
+                                                <Setter Property="Padding" Value="0"/>
+                                                <Setter Property="BorderThickness" Value="1"/>
+                                                <Setter Property="BorderBrush" Value="{ThemeResource MetroInputBorderBrush}"/>
+                                                <Setter Property="Background" Value="{ThemeResource ChannelPage_MessageInput_Background}"/>
+                                            </Style>
+                                        </Flyout.FlyoutPresenterStyle>
+                                        <local:EmotePicker x:Name="PART_EmotePicker"
+                                                           ShowMediaTabs="True"
+                                                           Width="320"
+                                                           Height="360"
+                                                           HorizontalAlignment="Stretch"
+                                                           VerticalAlignment="Stretch"
+                                                           Channel="{TemplateBinding Channel}" />
                                     </Flyout>
                                 </FlyoutBase.AttachedFlyout>
                             </ToggleButton>
 
-                            <Button x:Name="PART_SendButton"
-                                Grid.Column="2"
-                                Content="&#xE724;"
-                                Margin="4,0,0,0"
-                                IsEnabled="{TemplateBinding SendButtonEnabled}"
-                                Visibility="{TemplateBinding SendButtonVisibility}"
-                                Style="{ThemeResource IconButtonStyle}" />
+                            <!-- voice message: tap to record; the send button then sends the recording -->
+                            <Button x:Name="PART_VoiceButton"
+                                    Grid.Column="2"
+                                    Content="&#xE720;"
+                                    FontSize="18"
+                                    MinWidth="44"
+                                    MinHeight="40"
+                                    IsEnabled="{TemplateBinding SendButtonEnabled}"
+                                    Visibility="{TemplateBinding SendButtonVisibility}"
+                                    Style="{ThemeResource IconButtonStyle}" />
 
                             <Button x:Name="PART_SubmitButton"
-                                Grid.Column="3"
-                                Content="&#xE73E;"
-                                Margin="4,0,0,0"
-                                IsEnabled="{TemplateBinding SubmitButtonEnabled}"
-                                Visibility="{TemplateBinding SubmitButtonVisibility}"
-                                Style="{ThemeResource IconButtonStyle}" />
+                                    Grid.Column="4"
+                                    Content="&#xE73E;"
+                                    FontSize="18"
+                                    MinWidth="44"
+                                    MinHeight="40"
+                                    IsEnabled="{TemplateBinding SubmitButtonEnabled}"
+                                    Visibility="{TemplateBinding SubmitButtonVisibility}"
+                                    Style="{ThemeResource IconButtonStyle}" />
 
                             <Button x:Name="PART_CancelButton"
-                                Grid.Column="4"
-                                Content="&#xE711;"
-                                Margin="4,0,0,0"
-                                IsEnabled="{TemplateBinding CancelButtonEnabled}"
-                                Visibility="{TemplateBinding CancelButtonVisibility}"
-                                Style="{ThemeResource IconButtonStyle}" />
+                                    Grid.Column="5"
+                                    Content="&#xE711;"
+                                    FontSize="18"
+                                    MinWidth="44"
+                                    MinHeight="40"
+                                    IsEnabled="{TemplateBinding CancelButtonEnabled}"
+                                    Visibility="{TemplateBinding CancelButtonVisibility}"
+                                    Style="{ThemeResource IconButtonStyle}" />
+
+                            <Button x:Name="PART_SendButton"
+                                    Grid.Column="6"
+                                    Content="&#xE724;"
+                                    FontSize="19"
+                                    MinWidth="48"
+                                    MinHeight="40"
+                                    Foreground="{ThemeResource SystemControlForegroundAccentBrush}"
+                                    IsEnabled="{TemplateBinding SendButtonEnabled}"
+                                    Visibility="{TemplateBinding SendButtonVisibility}"
+                                    Style="{ThemeResource IconButtonStyle}" />
                         </Grid>
                     </Grid>
                 </ControlTemplate>

@@ -331,6 +331,18 @@ namespace DSharpPlus
         /// <exception cref="Exceptions.UnauthorizedException">Thrown when an invalid token was provided.</exception>
         /// <exception cref="Exceptions.BadRequestException">Thrown when an invalid parameter was provided.</exception>
         /// <exception cref="Exceptions.ServerErrorException">Thrown when Discord is unable to process the request.</exception>
+        private TaskCompletionSource<bool> _connectWake = NewConnectWake();
+
+        private static TaskCompletionSource<bool> NewConnectWake()
+            => new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>
+        /// Cuts short the pause between connection attempts (it grows to 2 minutes), e.g. when the device has
+        /// internet again; the next attempt starts at once and the pauses start over from 7.5 s.
+        /// </summary>
+        public void WakeReconnect()
+            => Interlocked.Exchange(ref this._connectWake, NewConnectWake()).TrySetResult(true);
+
         public async Task ConnectAsync(DiscordActivity activity = null, UserStatus? status = null, DateTimeOffset? idlesince = null)
         {
             // Check if connection lock is already set, and set it if it isn't
@@ -367,6 +379,8 @@ namespace DSharpPlus
 
             while (i-- > 0 || this.Configuration.ReconnectIndefinitely)
             {
+                // taken before the attempt, so a wake during the attempt skips the pause after it
+                var wake = Volatile.Read(ref this._connectWake).Task;
                 try
                 {
                     await this.InternalConnectAsync().ConfigureAwait(false);
@@ -396,10 +410,13 @@ namespace DSharpPlus
                     if (i <= 0 && !this.Configuration.ReconnectIndefinitely) break;
 
                     this.Logger.LogError(LoggerEvents.ConnectionFailure, ex, "Connection attempt failed, retrying in {Seconds}s", w / 1000);
-                    await Task.Delay(w).ConfigureAwait(false);
-
-                    if (i > 0)
-                        w *= 2;
+                    if (await Task.WhenAny(Task.Delay(w), wake).ConfigureAwait(false) == wake)
+                    {
+                        this.AddDiagnostic($"сеть появилась: подключаюсь сразу (пауза была {w / 1000} с)");
+                        w = 7500;
+                    }
+                    else if (i > 0 || (this.Configuration.ReconnectIndefinitely && w < 120000))
+                        w = Math.Min(w * 2, 120000);
                 }
             }
 
@@ -425,9 +442,13 @@ namespace DSharpPlus
         /// Disconnects from the gateway
         /// </summary>
         /// <returns></returns>
+        /// <summary>Close code of a disconnect this app asked for (e.g. 4002 when it is suspended), 0 otherwise.</summary>
+        internal int _closeRequestedByApp;
+
         public async Task DisconnectAsync(int code = 1000)
         {
             this.Configuration.AutoReconnect = false;
+            Volatile.Write(ref this._closeRequestedByApp, code);
             if (this._webSocketClient != null)
                 await this._webSocketClient.DisconnectAsync(code).ConfigureAwait(false);
         }
@@ -450,6 +471,18 @@ namespace DSharpPlus
         /// <returns></returns>
         public Task<IReadOnlyList<DiscordMessageStickerPack>> GetStickerPacksAsync()
             => this.ApiClient.GetStickerPacksAsync();
+
+        /// <summary>
+        /// Searches GIFs through Discord's GIF endpoint.
+        /// </summary>
+        public Task<IReadOnlyList<DiscordGifItem>> SearchGifsAsync(string query, string locale = null, int limit = 24)
+            => this.ApiClient.SearchGifsAsync(query, string.IsNullOrWhiteSpace(locale) ? System.Globalization.CultureInfo.CurrentUICulture.Name : locale, limit);
+
+        /// <summary>
+        /// Gets trending GIFs through Discord's GIF endpoint.
+        /// </summary>
+        public Task<IReadOnlyList<DiscordGifItem>> GetTrendingGifsAsync(string locale = null, int limit = 24)
+            => this.ApiClient.GetTrendingGifsAsync(string.IsNullOrWhiteSpace(locale) ? System.Globalization.CultureInfo.CurrentUICulture.Name : locale, limit);
 
         /// <summary>
         /// Gets a user
@@ -1027,6 +1060,10 @@ namespace DSharpPlus
                                                                ulong[] tagIds)
             => this.ApiClient.SearchForumChannelAsync(channel.Id, channel.GuildId.Value, archived, ascending, limit, offset, tagIds);
 
+        /// <summary>Forum post search sorted by "last_message_time" (activity) or "creation_time" (newest posts).</summary>
+        public Task<ThreadQueryResult> SearchForumChannelAsync(DiscordForumChannel channel, bool archived, bool ascending, int limit, int offset, ulong[] tagIds, string sortBy)
+            => this.ApiClient.SearchForumChannelAsync(channel.Id, channel.GuildId.Value, archived, ascending, limit, offset, tagIds, sortBy);
+
         public Task<DiscordForumDataResult> GetForumPostDataAsync(DiscordForumChannel channel, ulong[] thread_ids)
             => this.ApiClient.GetForumPostDataAsync(channel.Id, channel.GuildId.Value, thread_ids);
 
@@ -1350,6 +1387,55 @@ namespace DSharpPlus
 
             if (this.Configuration.MessageCacheSize > 0 && message.Channel != null)
                 this.MessageCache?.Add(message);
+        }
+
+        /// <summary>
+        /// Gets cached messages for <paramref name="channelId"/> ordered oldest-to-newest, capped at the latest <paramref name="limit"/> items.
+        /// </summary>
+        public IReadOnlyList<DiscordMessage> GetCachedChannelMessages(ulong channelId, int limit = 25)
+        {
+            if (this.MessageCache == null || limit <= 0)
+                return Array.Empty<DiscordMessage>();
+
+            var matches = new List<DiscordMessage>();
+            this.MessageCache.CopyMatching(m => m.ChannelId == channelId, matches);
+            if (matches.Count == 0)
+                return Array.Empty<DiscordMessage>();
+
+            matches.Sort((a, b) => a.Id.CompareTo(b.Id));
+
+            // Deduplicate repeated snapshots of the same message ID while keeping the newest copy.
+            var write = 0;
+            for (var i = 0; i < matches.Count; i++)
+            {
+                var current = matches[i];
+                if (write > 0 && matches[write - 1].Id == current.Id)
+                    matches[write - 1] = current;
+                else
+                    matches[write++] = current;
+            }
+            if (write < matches.Count)
+                matches.RemoveRange(write, matches.Count - write);
+
+            if (matches.Count > limit)
+                matches.RemoveRange(0, matches.Count - limit);
+
+            return matches;
+        }
+
+        /// <summary>
+        /// Modifies user guild (or DM when <paramref name="guildId"/> is null/0) notification settings and updates the local cache.
+        /// </summary>
+        public async Task<DiscordUserGuildSettings> ModifyUserGuildSettingsAsync(ulong? guildId, JObject payload)
+        {
+            if (payload == null)
+                throw new ArgumentNullException(nameof(payload));
+
+            var updated = await this.ApiClient.PatchUserGuildSettingsAsync(guildId, payload.ToString(Formatting.None)).ConfigureAwait(false);
+            if (updated != null)
+                await this.ApplyUserGuildSettingsAsync(updated).ConfigureAwait(false);
+
+            return updated;
         }
 
 

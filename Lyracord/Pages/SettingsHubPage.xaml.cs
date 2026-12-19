@@ -20,6 +20,13 @@ namespace Unicord.Universal.Pages
 
             Add(Loc.T("Settings_Profile"), Loc.T("Settings_Profile_Desc"), () => OpenPage(typeof(ProfileEditPage)));
             Add(Loc.T("Settings_Account"), Loc.T("Settings_Account_Desc"), () => Open(SettingsPageType.Accounts));
+            var accounts = Add(Loc.T("Settings_SwitchAccounts"), AccountsText(), null);
+            _accountsDesc = (TextBlock)accounts.Children[1];
+            accounts.Tapped += async (s, e) =>
+            {
+                await Dialogs.AccountSwitcherDialog.ShowAsync();
+                _accountsDesc.Text = AccountsText();
+            };
             Add(Loc.T("Settings_Messages"), Loc.T("Settings_Messages_Desc"), () => Open(SettingsPageType.Messaging));
             Add(Loc.T("Settings_Notifications"), Loc.T("Settings_Notifications_Desc"), () => Open(SettingsPageType.Notifications));
             Add(Loc.T("Settings_Appearance"), Loc.T("Settings_Appearance_Desc"), () => Open(SettingsPageType.Themes));
@@ -28,12 +35,20 @@ namespace Unicord.Universal.Pages
             Add(Loc.T("Settings_Security"), Loc.T("Settings_Security_Desc"), () => Open(SettingsPageType.Security));
             Add(Loc.T("Settings_About"), Loc.T("Settings_About_Desc"), () => OpenPage(typeof(AboutHubPage)));
             var animations = Add(Loc.T("Settings_Animations"), AnimationsText(), null);
+            var animationsDesc = (TextBlock)animations.Children[1];
             animations.Tapped += (s, e) =>
             {
                 // Windows Phone turnstile and feather on page changes (MetroTransitions)
                 var on = !App.LocalSettings.Read(MetroTransitions.SettingKey, true);
                 App.LocalSettings.Save(MetroTransitions.SettingKey, on);
-                ((TextBlock)animations.Children[1]).Text = AnimationsText();
+                animationsDesc.Text = AnimationsText();
+            };
+            var liteMode = Add(Loc.T("Settings_LiteMode"), LiteModeText(), null);
+            liteMode.Tapped += (s, e) =>
+            {
+                LiteModeService.IsEnabled = !LiteModeService.IsEnabled;
+                ((TextBlock)liteMode.Children[1]).Text = LiteModeText();
+                animationsDesc.Text = AnimationsText();
             };
             var rpc = Add(Loc.T("Settings_RichPresence"), RichPresenceText(), null);
             rpc.Tapped += (s, e) =>
@@ -50,8 +65,8 @@ namespace Unicord.Universal.Pages
             {
                 try
                 {
-                    await ImageDiskCache.ClearAsync();
-                    _cacheDesc.Text = Loc.T("Settings_CacheCleared");
+                    await Dialogs.CacheManagerDialog.ShowAsync();
+                    RefreshCacheStats();
                 }
                 catch (Exception ex)
                 {
@@ -81,19 +96,26 @@ namespace Unicord.Universal.Pages
         }
 
         private readonly TextBlock _cacheDesc;
+        private readonly TextBlock _accountsDesc;
 
         private async void RefreshCacheStats()
         {
             try
             {
-                var (files, bytes) = await ImageDiskCache.GetStatsAsync();
-                var mb = bytes / (1024.0 * 1024.0);
-                _cacheDesc.Text = Loc.F("Settings_CacheStats", files, mb.ToString("0.0"));
+                var summary = await CacheManagerService.GetSummaryAsync();
+                var mb = summary.TotalBytes / (1024.0 * 1024.0);
+                _cacheDesc.Text = Loc.F("Settings_CacheManageStats", summary.TotalFiles, mb.ToString("0.0"));
             }
             catch (Exception)
             {
             }
         }
+
+        private static string AccountsText()
+            => Loc.F("Settings_SwitchAccountsDesc", AccountManager.GetSavedAccounts().Count);
+
+        private static string LiteModeText()
+            => LiteModeService.IsEnabled ? Loc.T("Settings_LiteModeOn") : Loc.T("Settings_LiteModeOff");
 
         private static string GuildCacheText()
             => DiscordManager.GuildCacheEnabled ? Loc.T("Settings_GuildCacheOn") : Loc.T("Settings_GuildCacheOff");
@@ -224,7 +246,7 @@ namespace Unicord.Universal.Pages
         }
 
         private static string AnimationsText()
-            => App.LocalSettings.Read(MetroTransitions.SettingKey, true)
+            => !LiteModeService.IsEnabled && App.LocalSettings.Read(MetroTransitions.SettingKey, true)
                 ? Loc.T("Settings_AnimationsOn")
                 : Loc.T("Settings_AnimationsOff");
 
@@ -374,6 +396,8 @@ namespace Unicord.Universal.Pages
             MetroTransitions.PageIn(this, e.NavigationMode);
             MetroTransitions.FeatherAfterLayout(Items);
             RefreshCacheStats();
+            if (_accountsDesc != null)
+                _accountsDesc.Text = AccountsText();
         }
     }
 }

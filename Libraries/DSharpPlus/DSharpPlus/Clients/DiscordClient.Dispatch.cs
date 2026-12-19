@@ -485,6 +485,10 @@ namespace DSharpPlus
 
                     #region Interaction/Integration/Application
 
+                    case "interaction_create" when dat["data"] == null && dat["nonce"] != null:
+                        await this.OnUnknownEventAsync(payload).ConfigureAwait(false);
+                        break;
+
                     case "interaction_create":
 
                         rawMbr = dat["member"];
@@ -629,6 +633,8 @@ namespace DSharpPlus
             this.CurrentUser.Email = rusr.Email ?? this.CurrentUser.Email;
             this.CurrentUser.Locale = rusr.Locale ?? this.CurrentUser.Locale;
             this.CurrentUser.PrimaryGuild = rusr.PrimaryGuild ?? this.CurrentUser.PrimaryGuild;
+            this.CurrentUser.AvatarDecoration = rusr.AvatarDecoration;
+            this.CurrentUser.DisplayNameStyles = rusr.DisplayNameStyles;
 
             this.GatewayVersion = ready.GatewayVersion;
 
@@ -1820,6 +1826,10 @@ namespace DSharpPlus
                 message._attachments.AddRange(event_message._attachments);
                 message.Pinned = event_message.Pinned;
                 message.IsTTS = event_message.IsTTS;
+                if (event_message.Components != null)
+                    message.Components = event_message.Components;
+                if (event_message.Poll != null)
+                    message.Poll = event_message.Poll;
 
                 // Mentions
                 message._mentionedUsers.Clear();
@@ -2255,6 +2265,14 @@ namespace DSharpPlus
                 this._presences[this.CurrentUser.Id].Status = jStatus.ToDiscordObject<UserStatus>();
             }
 
+            if (json.TryGetValue("custom_status", out var jCustomStatus))
+            {
+                this.UserSettings ??= new DiscordUserSettings();
+                this.UserSettings.CustomStatus = jCustomStatus.Type == JTokenType.Null
+                    ? null
+                    : jCustomStatus.ToObject<DiscordUserCustomStatus>();
+            }
+
             var ea = new UserSettingsUpdateEventArgs()
             {
                 User = usr
@@ -2289,6 +2307,8 @@ namespace DSharpPlus
             this.CurrentUser.Verified = user.Verified;
             this.CurrentUser.GlobalName = user.GlobalName;
             this.CurrentUser.PrimaryGuild = user.PrimaryGuild;
+            this.CurrentUser.AvatarDecoration = user.AvatarDecoration;
+            this.CurrentUser.DisplayNameStyles = user.DisplayNameStyles;
 
             var ea = new UserUpdateEventArgs
             {
@@ -2332,6 +2352,14 @@ namespace DSharpPlus
         {
             // TODO: verify if version is always higher mn
             var rel = json.ToObject<DiscordUserGuildSettings>();
+            await this.ApplyUserGuildSettingsAsync(rel).ConfigureAwait(false);
+        }
+
+        internal async Task ApplyUserGuildSettingsAsync(DiscordUserGuildSettings rel)
+        {
+            if (rel == null)
+                return;
+
             _userGuildSettings[rel.GuildId ?? default] = rel;
 
             if (rel.GuildId != null && this.TryGetCachedGuild(rel.GuildId.Value, out var guild))

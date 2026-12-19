@@ -51,6 +51,8 @@ namespace Unicord.Universal.Pages
             TitleText.Text = guild.Name;
             var icon = string.IsNullOrEmpty(guild.IconHash) ? null : $"https://cdn.discordapp.com/icons/{guild.Id}/{guild.IconHash}.png?size=64";
             IconHost.Child = MetroUi.Photo(icon, guild.Name, guild.Id, 48);
+            UpdateNotificationsButton();
+            UpdateManageButton();
 
             // user accounts receive a server's member and voice details lazily; refresh once they are in
             if (!guild.IsSynced)
@@ -73,6 +75,8 @@ namespace Unicord.Universal.Pages
         {
             if (_guild == null)
                 return;
+            UpdateNotificationsButton();
+            UpdateManageButton();
             if (ChannelsList == null || VoiceList == null)
             {
                 VoiceDiagnostics.Log("Сервер: списки страницы не созданы");
@@ -177,7 +181,21 @@ namespace Unicord.Universal.Pages
                     ChannelsList.Children.Add(Section(category.Name));
                 foreach (var channel in channels)
                 {
-                    try { ChannelsList.Children.Add(ChannelRow(channel)); }
+                    try
+                    {
+                        ChannelsList.Children.Add(ChannelRow(channel));
+                        if (channel.Type == ChannelType.Text || channel.Type == ChannelType.Announcement)
+                        {
+                            var activeThreads = channel.Threads?
+                                .Where(t => t != null && t.ThreadMetadata?.IsArchived != true)
+                                .OrderByDescending(t => t.LastMessageId ?? t.Id);
+                            if (activeThreads != null)
+                            {
+                                foreach (var thread in activeThreads)
+                                    ChannelsList.Children.Add(ThreadRow(thread));
+                            }
+                        }
+                    }
                     catch (Exception ex) { VoiceDiagnostics.Log($"Сервер: канал {channel.Type}", ex); }
                 }
             }
@@ -248,7 +266,211 @@ namespace Unicord.Universal.Pages
                 try { await DiscordNavigationService.GetForCurrentView().NavigateAsync(channel); }
                 catch (Exception ex) { VoiceDiagnostics.Log("Сервер: открыть канал", ex); }
             };
+            row.RightTapped += (s, e) =>
+            {
+                e.Handled = true;
+                ShowChannelNotificationsMenu(row, channel);
+            };
+            row.Holding += (s, e) =>
+            {
+                if (e.HoldingState == Windows.UI.Input.HoldingState.Started)
+                {
+                    e.Handled = true;
+                    ShowChannelNotificationsMenu(row, channel);
+                }
+            };
             return row;
+        }
+
+        private FrameworkElement ThreadRow(DiscordThreadChannel thread)
+        {
+            var muted = Try(() => thread.IsMuted());
+            var unread = !muted && Try(() => thread.IsUnread());
+            var mentions = thread.ReadState?.MentionCount ?? 0;
+
+            var row = new Grid { Margin = new Thickness(20, -4, 0, 6), Background = new SolidColorBrush(Windows.UI.Colors.Transparent) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            row.Children.Add(new TextBlock
+            {
+                Text = "↳ " + thread.Name,
+                FontFamily = new FontFamily("Segoe UI"),
+                FontWeight = unread ? FontWeights.Normal : FontWeights.Light,
+                FontSize = 16,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Foreground = muted ? MetroUi.Dim(this) : unread ? MetroUi.Foreground(this) : MetroUi.Secondary(this)
+            });
+
+            if (mentions > 0)
+            {
+                var counter = MetroUi.Counter(mentions);
+                counter.VerticalAlignment = VerticalAlignment.Center;
+                Grid.SetColumn(counter, 1);
+                row.Children.Add(counter);
+            }
+
+            MetroUi.Tilt(row, 0.98);
+            row.Tapped += async (s, e) =>
+            {
+                try { await DiscordNavigationService.GetForCurrentView().NavigateAsync(thread); }
+                catch (Exception ex) { VoiceDiagnostics.Log("Сервер: открыть ветку", ex); }
+            };
+            return row;
+        }
+
+        private void UpdateNotificationsButton()
+        {
+            if (_guild == null)
+                return;
+            if (InviteButton != null)
+            {
+                InviteButton.Visibility = Dialogs.CreateInviteDialog.CanCreateInviteInGuild(_guild)
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+                ToolTipService.SetToolTip(InviteButton, Loc.T("Header_Invite"));
+            }
+            if (EventsButton != null)
+            {
+                ToolTipService.SetToolTip(EventsButton, Loc.T("Events_Title"));
+                // an event going on right now: the calendar in the accent colour, like the official "live" mark
+                var live = Try(() => _guild.ScheduledEvents.Values.Any(ev => ev.Status == ScheduledGuildEventStatus.Active));
+                if (live)
+                    EventsIcon.Foreground = (Brush)Application.Current.Resources["SystemControlForegroundAccentBrush"];
+                else
+                    EventsIcon.ClearValue(IconElement.ForegroundProperty);
+            }
+            if (NotificationsButton == null || NotificationsIcon == null)
+                return;
+            var muted = Try(() => _guild.IsMuted());
+            NotificationsIcon.Glyph = muted ? "\uE74F" : "\uE91C";
+            NotificationsButton.Opacity = muted ? 0.6 : 1.0;
+            ToolTipService.SetToolTip(NotificationsButton, Loc.T("Notif_MenuItem"));
+        }
+
+        private async void Invite_Click(object sender, RoutedEventArgs e)
+        {
+            if (_guild == null)
+                return;
+            await Dialogs.CreateInviteDialog.ShowForGuildAsync(_guild);
+        }
+
+        /// <summary>The gear: server settings, roles and the audit log, those the user may open.</summary>
+        private void UpdateManageButton()
+        {
+            if (ManageButton == null)
+                return;
+            var any = _guild != null && (Dialogs.EditGuildDialog.CanEdit(_guild)
+                || GuildManage.Has(_guild, GuildManage.ManageRoles)
+                || Dialogs.AuditLogDialog.CanView(_guild));
+            ManageButton.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+            ToolTipService.SetToolTip(ManageButton, Loc.T("GuildMenu_Manage"));
+        }
+
+        private void Manage_Click(object sender, RoutedEventArgs e)
+        {
+            var guild = _guild;
+            if (guild == null)
+                return;
+            var flyout = new MenuFlyout();
+            MenuFlyoutItem Item(string key, string glyph, Func<System.Threading.Tasks.Task> action)
+            {
+                var item = new MenuFlyoutItem
+                {
+                    Text = Loc.T(key),
+                    Icon = new FontIcon { FontFamily = new FontFamily("Segoe MDL2 Assets"), Glyph = glyph },
+                };
+                item.Click += async (s, a) =>
+                {
+                    try { await action(); }
+                    catch (Exception ex) { VoiceDiagnostics.Log("Сервер: " + key, ex); }
+                };
+                return item;
+            }
+            if (Dialogs.EditGuildDialog.CanEdit(guild))
+                flyout.Items.Add(Item("GuildMenu_Edit", "\uE70F", async () =>
+                {
+                    if (await Dialogs.EditGuildDialog.ShowAsync(guild))
+                        TitleText.Text = guild.Name;
+                }));
+            if (GuildManage.Has(guild, GuildManage.ManageRoles))
+                flyout.Items.Add(Item("GuildMenu_Roles", "\uE8D7", () => Dialogs.RolesDialog.ShowAsync(guild)));
+            if (Dialogs.AuditLogDialog.CanView(guild))
+                flyout.Items.Add(Item("GuildMenu_AuditLog", "\uE81C", () => Dialogs.AuditLogDialog.ShowAsync(guild)));
+            if (flyout.Items.Count > 0)
+                flyout.ShowAt((FrameworkElement)sender);
+        }
+
+        private async void Events_Click(object sender, RoutedEventArgs e)
+        {
+            if (_guild == null)
+                return;
+            await Dialogs.GuildEventsDialog.ShowAsync(_guild);
+            UpdateNotificationsButton();
+        }
+
+        private async void Notifications_Click(object sender, RoutedEventArgs e)
+        {
+            if (_guild == null)
+                return;
+            if (await Dialogs.NotificationSettingsDialog.ShowForGuildAsync(_guild))
+            {
+                UpdateNotificationsButton();
+                BuildChannels();
+            }
+        }
+
+        private void ShowChannelNotificationsMenu(FrameworkElement anchor, DiscordChannel channel)
+        {
+            var muted = Try(() => channel.IsMuted());
+            var flyout = new MenuFlyout();
+            var item = new MenuFlyoutItem
+            {
+                Text = Loc.T("Notif_MenuItem"),
+                Icon = new FontIcon
+                {
+                    FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                    Glyph = muted ? "\uE74F" : "\uE91C",
+                }
+            };
+            item.Click += async (s, e) =>
+            {
+                if (await Dialogs.NotificationSettingsDialog.ShowForChannelAsync(channel))
+                    BuildChannels();
+            };
+            flyout.Items.Add(item);
+
+            if (channel.Type == ChannelType.Text || channel.Type == ChannelType.Announcement)
+            {
+                var threadsItem = new MenuFlyoutItem
+                {
+                    Text = Loc.T("Header_Threads"),
+                    Icon = new FontIcon
+                    {
+                        FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                        Glyph = "\uE8BD",
+                    }
+                };
+                threadsItem.Click += async (s, e) => await Dialogs.ThreadsDialog.ShowAsync(channel);
+                flyout.Items.Add(threadsItem);
+            }
+
+            if (Dialogs.CreateInviteDialog.CanCreateInvite(channel))
+            {
+                var inviteItem = new MenuFlyoutItem
+                {
+                    Text = Loc.T("Header_Invite"),
+                    Icon = new FontIcon
+                    {
+                        FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                        Glyph = "\uE8FA",
+                    }
+                };
+                inviteItem.Click += async (s, e) => await Dialogs.CreateInviteDialog.ShowForChannelAsync(channel);
+                flyout.Items.Add(inviteItem);
+            }
+
+            flyout.ShowAt(anchor);
         }
 
         // ------------------------------------------------------------------ voice channels
@@ -288,15 +510,23 @@ namespace Unicord.Universal.Pages
             people = people.OrderByDescending(p => p.IsSelfStream).ThenBy(p => p.User.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList();
 
             var row = new StackPanel { Margin = new Thickness(0, 0, 0, 12), Background = new SolidColorBrush(Windows.UI.Colors.Transparent) };
-            row.Children.Add(new TextBlock
+            var head = new Grid();
+            head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            head.Children.Add(new TextBlock
             {
                 Text = channel.Name,
                 FontFamily = new FontFamily("Segoe UI"),
                 FontWeight = people.Count > 0 ? FontWeights.Normal : FontWeights.Light,
                 FontSize = 24,
                 TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center,
                 Foreground = people.Count > 0 ? MetroUi.Foreground(this) : MetroUi.Secondary(this)
             });
+            var chat = VoiceChatButton(channel);
+            Grid.SetColumn(chat, 1);
+            head.Children.Add(chat);
+            row.Children.Add(head);
 
             var streams = people.Count(p => p.IsSelfStream);
             var line = current ? Loc.T("Guild_YouAreHere") : people.Count > 0 ? Loc.Plural("People", people.Count) : Loc.T("Guild_Empty");
@@ -328,7 +558,108 @@ namespace Unicord.Universal.Pages
                 try { await DiscordNavigationService.GetForCurrentView().NavigateAsync(channel); }
                 catch (Exception ex) { VoiceDiagnostics.Log("Сервер: голосовой канал", ex); }
             };
+            row.Holding += (s, e) =>
+            {
+                if (e.HoldingState == Windows.UI.Input.HoldingState.Started)
+                {
+                    e.Handled = true;
+                    ShowVoiceMenu(row, channel);
+                }
+            };
+            row.RightTapped += (s, e) =>
+            {
+                e.Handled = true;
+                ShowVoiceMenu(row, channel);
+            };
             return row;
+        }
+
+        /// <summary>
+        /// The voice channel's text chat, as in the official clients: readable and writable without joining the
+        /// call. Accent-coloured when there is something unread, with the number of mentions.
+        /// </summary>
+        private FrameworkElement VoiceChatButton(DiscordChannel channel)
+        {
+            var muted = Try(() => channel.IsMuted());
+            var unread = !muted && Try(() => channel.IsUnread());
+            var mentions = channel.ReadState?.MentionCount ?? 0;
+
+            var content = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            if (mentions > 0)
+            {
+                content.Children.Add(new Border
+                {
+                    Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xE8, 0x11, 0x23)),
+                    Padding = new Thickness(5, 0, 5, 1),
+                    Margin = new Thickness(0, 0, 6, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Child = new TextBlock { Text = mentions.ToString(), FontSize = 13, Foreground = new SolidColorBrush(Windows.UI.Colors.White) },
+                });
+            }
+            content.Children.Add(new FontIcon
+            {
+                FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                Glyph = "\uE8BD",
+                FontSize = 20,
+                Foreground = unread ? new SolidColorBrush(MetroColors.Accent()) : MetroUi.Secondary(this),
+            });
+            var button = new Border
+            {
+                Child = content,
+                MinWidth = 44,
+                Height = 44,
+                Padding = new Thickness(8, 0, 4, 0),
+                Background = new SolidColorBrush(Windows.UI.Colors.Transparent),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            ToolTipService.SetToolTip(button, Loc.T("Guild_VoiceChat"));
+            button.Tapped += (s, e) =>
+            {
+                // the row itself joins the call: the chat button must not
+                e.Handled = true;
+                OpenVoiceChat(channel);
+            };
+            return button;
+        }
+
+        private async void OpenVoiceChat(DiscordChannel channel)
+        {
+            try
+            {
+                VoiceDiagnostics.Log("Сервер: открываю чат голосового канала");
+                await DiscordNavigationService.OpenChatAsync(Frame, channel);
+            }
+            catch (Exception ex)
+            {
+                VoiceDiagnostics.Log("Сервер: чат голосового канала", ex);
+            }
+        }
+
+        private void ShowVoiceMenu(FrameworkElement anchor, DiscordChannel channel)
+        {
+            var flyout = new MenuFlyout();
+            MenuFlyoutItem Item(string key, string glyph, Action action)
+            {
+                var item = new MenuFlyoutItem
+                {
+                    Text = Loc.T(key),
+                    Icon = new FontIcon { FontFamily = new FontFamily("Segoe MDL2 Assets"), Glyph = glyph },
+                };
+                item.Click += (s, e) => action();
+                return item;
+            }
+            flyout.Items.Add(Item("Guild_VoiceJoin", "\uE717", async () =>
+            {
+                try { await DiscordNavigationService.GetForCurrentView().NavigateAsync(channel); }
+                catch (Exception ex) { VoiceDiagnostics.Log("Сервер: голосовой канал", ex); }
+            }));
+            flyout.Items.Add(Item("Guild_VoiceChat", "\uE8BD", () => OpenVoiceChat(channel)));
+            flyout.Items.Add(Item("Notif_MenuItem", Try(() => channel.IsMuted()) ? "\uE74F" : "\uE91C", async () =>
+            {
+                if (await Dialogs.NotificationSettingsDialog.ShowForChannelAsync(channel))
+                    BuildVoice();
+            }));
+            flyout.ShowAt(anchor);
         }
 
         private FrameworkElement PersonLine(DiscordChannel channel, DiscordVoiceState state)

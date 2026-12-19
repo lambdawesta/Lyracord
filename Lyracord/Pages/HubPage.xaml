@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:user="using:Unicord.Universal.Models.User"
+    xmlns:converters="using:Unicord.Universal.Converters"
     xmlns:toolkit="using:Microsoft.Toolkit.Uwp.UI.Controls"
     NavigationCacheMode="Required"
     mc:Ignorable="d">
@@ -67,8 +68,18 @@
                 <Grid Margin="0,0,0,20">
                     <TextBlock x:Uid="/Metro/HubTitle" Text="старт" FontFamily="Segoe UI" FontWeight="Light" FontSize="56"
                                Foreground="{ThemeResource HubForeground}" VerticalAlignment="Bottom" Margin="-3,0,0,0"/>
-                    <TextBlock Text="LYRACORD" FontSize="14" FontWeight="SemiBold" CharacterSpacing="120"
-                               Foreground="#FFE51400" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,0,0"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,0,0">
+                        <TextBlock Text="LYRACORD" FontSize="14" FontWeight="SemiBold" CharacterSpacing="120"
+                                   Foreground="#FFE51400" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <Button x:Name="HubQuickSearchIconButton"
+                                Click="QuickSwitch_Click"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Padding="8,6"
+                                Foreground="{ThemeResource HubForeground}">
+                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE721;" FontSize="18"/>
+                        </Button>
+                    </StackPanel>
                 </Grid>
 
                 <!-- the signed-in profile, framed like the search box of the Lumia start page -->
@@ -125,6 +136,8 @@
                                 </Border>
                             </Grid>
                             <TextBlock x:Name="UsernameText" FontSize="14" Foreground="{ThemeResource HubSecondary}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="CustomStatusText" FontSize="13" Foreground="{ThemeResource HubForeground}" Opacity="0.85"
+                                       TextTrimming="CharacterEllipsis" Margin="0,2,0,0" Visibility="Collapsed"/>
                             <ItemsControl x:Name="BadgesList" Margin="-3,6,0,0">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
@@ -133,11 +146,8 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="user:ProfileBadge">
-                                        <Image Width="20" Height="20" Margin="3,0" ToolTipService.ToolTip="{x:Bind Description}">
-                                            <Image.Source>
-                                                <BitmapImage UriSource="{x:Bind Icon}" DecodePixelWidth="20" DecodePixelHeight="20" DecodePixelType="Logical"/>
-                                            </Image.Source>
-                                        </Image>
+                                        <Image Width="20" Height="20" Margin="3,0" ToolTipService.ToolTip="{x:Bind Description}"
+                                               Source="{x:Bind converters:Static.BadgeImage(Icon)}"/>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -231,6 +241,9 @@
 
                 <!-- plain buttons, like the Lumia start page -->
                 <toolkit:WrapPanel>
+                    <Button x:Name="QuickSwitchButton" x:Uid="/Metro/HubQuickSwitch" Content="быстрый переход" Style="{StaticResource HubButtonStyle}" Click="QuickSwitch_Click"/>
+                    <Button x:Name="HubStatusButton" x:Uid="/Metro/HubStatus" Content="статус" Style="{StaticResource HubButtonStyle}" Click="CustomStatus_Click"/>
+                    <Button x:Name="HubAccountsButton" x:Uid="/Metro/HubAccounts" Content="аккаунты" Style="{StaticResource HubButtonStyle}" Click="Accounts_Click"/>
                     <Button x:Uid="/Metro/HubEditProfile" Content="изменить профиль" Style="{StaticResource HubButtonStyle}" Click="EditProfile_Click"/>
                     <Button x:Name="TileColorButton" x:Uid="/Metro/HubTileColor" Content="цвет плиток" Style="{StaticResource HubButtonStyle}" Click="TileColor_Click"/>
                     <Button x:Uid="/Metro/HubSettings" Content="настройки" Style="{StaticResource HubButtonStyle}" Click="Settings_Click"/>

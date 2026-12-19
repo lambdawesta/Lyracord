@@ -111,6 +111,15 @@ namespace DSharpPlus.Entities
         /// <summary>
         /// How many users are interested in this event.
         /// </summary>
+        /// <summary>The cover picture's hash, if the event has one.</summary>
+        [JsonProperty("image")]
+        public string ImageHash { get; internal set; }
+
+        /// <summary>The cover picture (800 px wide is what the official clients ask for), or null.</summary>
+        public string GetCoverUrl(int size = 512)
+            => string.IsNullOrEmpty(this.ImageHash) ? null
+                : $"https://cdn.discordapp.com/guild-events/{this.Id}/{this.ImageHash}.png?size={size}";
+
         [JsonProperty("user_count")]
         public int? UserCount { get; internal set; }
 

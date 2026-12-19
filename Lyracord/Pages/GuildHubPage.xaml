@@ -33,10 +33,33 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <Border x:Name="IconHost" Width="48" Height="48" Margin="0,4,14,0" VerticalAlignment="Center"/>
             <TextBlock x:Name="TitleText" Grid.Column="1" FontFamily="Segoe UI" FontWeight="Light" FontSize="40"
                        Foreground="{ThemeResource HubForeground}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="InviteButton" Width="44" Height="44" Margin="8,0,0,0" Padding="0"
+                        Background="Transparent" BorderThickness="0" Foreground="{ThemeResource HubForeground}"
+                        VerticalAlignment="Center" Click="Invite_Click" Visibility="Collapsed">
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8FA;" FontSize="20"/>
+                </Button>
+                <Button x:Name="ManageButton" Width="44" Height="44" Margin="8,0,0,0" Padding="0"
+                        Background="Transparent" BorderThickness="0" Foreground="{ThemeResource HubForeground}"
+                        VerticalAlignment="Center" Click="Manage_Click" Visibility="Collapsed">
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE713;" FontSize="20"/>
+                </Button>
+                <Button x:Name="EventsButton" Width="44" Height="44" Margin="8,0,0,0" Padding="0"
+                        Background="Transparent" BorderThickness="0" Foreground="{ThemeResource HubForeground}"
+                        VerticalAlignment="Center" Click="Events_Click">
+                    <FontIcon x:Name="EventsIcon" FontFamily="Segoe MDL2 Assets" Glyph="&#xE787;" FontSize="20"/>
+                </Button>
+                <Button x:Name="NotificationsButton" Width="44" Height="44" Margin="8,0,0,0" Padding="0"
+                        Background="Transparent" BorderThickness="0" Foreground="{ThemeResource HubForeground}"
+                        VerticalAlignment="Center" Click="Notifications_Click">
+                    <FontIcon x:Name="NotificationsIcon" FontFamily="Segoe MDL2 Assets" Glyph="&#xE91C;" FontSize="20"/>
+                </Button>
+            </StackPanel>
         </Grid>
 
         <Pivot x:Name="GuildPivot" Grid.Row="1" Margin="12,0,12,0">

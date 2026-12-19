@@ -99,5 +99,34 @@ namespace DSharpPlus.Entities
 
         [JsonProperty("afk_timeout")]
         public int AfkTimeout { get; internal set; }
+
+        [JsonProperty("custom_status", NullValueHandling = NullValueHandling.Ignore)]
+        public DiscordUserCustomStatus CustomStatus { get; internal set; }
+    }
+
+    /// <summary>The current user's saved custom status in user_settings.</summary>
+    public sealed class DiscordUserCustomStatus
+    {
+        public DiscordUserCustomStatus() { }
+
+        public DiscordUserCustomStatus(string text, string emojiName, ulong? emojiId, DateTimeOffset? expiresAt = null)
+        {
+            this.Text = text;
+            this.EmojiName = emojiName;
+            this.EmojiId = emojiId;
+            this.ExpiresAt = expiresAt;
+        }
+
+        [JsonProperty("text", NullValueHandling = NullValueHandling.Ignore)]
+        public string Text { get; internal set; }
+
+        [JsonProperty("expires_at", NullValueHandling = NullValueHandling.Ignore)]
+        public DateTimeOffset? ExpiresAt { get; internal set; }
+
+        [JsonProperty("emoji_id", NullValueHandling = NullValueHandling.Ignore)]
+        public ulong? EmojiId { get; internal set; }
+
+        [JsonProperty("emoji_name", NullValueHandling = NullValueHandling.Ignore)]
+        public string EmojiName { get; internal set; }
     }
 }

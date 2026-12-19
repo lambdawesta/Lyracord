@@ -12,7 +12,7 @@
 
 	<Identity Name="Lyracord"
 			  Publisher="CN=Lyracord"
-			  Version="2.0.0.0" />
+			  Version="2.1.0.0" />
 
 	<mp:PhoneIdentity PhoneProductId="bb8c7697-7dca-4e1d-9a47-f8aa7b490abd"
 					  PhonePublisherId="00000000-0000-0000-0000-000000000000" />
@@ -43,7 +43,7 @@
 			  Description="Lyracord — unofficial client with voice for Windows 10 Mobile"
 			  BackgroundColor="#7A0E14">
 				<uap:DefaultTile Wide310x150Logo="Assets\Store\Wide310x150Logo.png"/>
-				<uap:SplashScreen Image="Assets\Store\SplashScreen.png" uap5:Optional="true" />
+				<uap:SplashScreen Image="Assets\Store\SplashScreen.png" BackgroundColor="#000000" uap5:Optional="true" />
 				<uap:LockScreen Notification="badge" BadgeLogo="Assets\Store\BadgeLogo.png"/>
 			</uap:VisualElements>
 			<Extensions>

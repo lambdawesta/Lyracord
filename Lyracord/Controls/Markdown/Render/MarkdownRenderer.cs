@@ -18,6 +18,8 @@ namespace Unicord.Universal.Controls.Markdown.Render
     /// </summary>
     public partial class MarkdownRenderer : MarkdownRendererBase
     {
+        private static readonly FontFamily SharedDefaultEmojiFont = new FontFamily("Segoe UI Emoji");
+
         /// <summary>
         /// Initializes a new instance of the <see cref="MarkdownRenderer"/> class.
         /// </summary>
@@ -31,7 +33,7 @@ namespace Unicord.Universal.Controls.Markdown.Render
             LinkRegister = linkRegister;
             ImageResolver = imageResolver;
             CodeBlockResolver = codeBlockResolver;
-            DefaultEmojiFont = new FontFamily("Segoe UI Emoji");
+            DefaultEmojiFont = SharedDefaultEmojiFont;
         }
 
         /// <summary>

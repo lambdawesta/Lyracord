@@ -9,6 +9,7 @@
     xmlns:controls="using:Unicord.Universal.Controls" 
     xmlns:messages="using:Unicord.Universal.Controls.Messages" 
     xmlns:channels="using:Unicord.Universal.Controls.Channels"
+    xmlns:emoji="using:Unicord.Universal.Controls.Emoji"
     xmlns:lib="using:Microsoft.UI.Xaml.Controls"
     xmlns:toolkit="using:Microsoft.Toolkit.Uwp.UI.Controls"
     xmlns:w1709="http://schemas.microsoft.com/winfx/2006/xaml/presentation?IsApiContractPresent(Windows.Foundation.UniversalApiContract, 5)" 
@@ -16,116 +17,170 @@
     mc:Ignorable="d"
     DataContext="{x:Bind ViewModel}">
 
+    <Page.Resources>
+        <!-- reaction tile of a post row: square, grey; yours is filled with the accent colour (checked) -->
+        <DataTemplate x:Key="ForumReactionTemplate">
+            <ToggleButton IsChecked="{Binding IsMe, Mode=OneWay}"
+                          Command="{Binding ReactCommand}"
+                          CommandParameter="{Binding Emoji}"
+                          BorderThickness="0"
+                          Background="#26808080"
+                          Height="28" MinHeight="0" MinWidth="28" Padding="7,0" VerticalAlignment="Center" Margin="0,0,8,0">
+                <StackPanel Orientation="Horizontal">
+                    <emoji:EmojiControl Emoji="{Binding Emoji}" Size="16" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Count}" FontSize="13" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+            </ToggleButton>
+        </DataTemplate>
+        <!-- the same emoji picker as in the chat, for reactions on a post's first message -->
+        <Flyout x:Key="ReactionFlyout" x:Name="ReactionFlyout">
+            <controls:EmotePicker x:Name="ReactionPicker"
+                                  Channel="{x:Bind ViewModel.Channel, Mode=OneWay}"
+                                  Width="300"
+                                  Height="300"
+                                  EmojiPicked="ReactionPicker_EmojiPicked"/>
+        </Flyout>
+    </Page.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <channels:ChannelPageHeaderControl x:Name="Header"
-                                           ViewModel="{x:Bind ViewModel}"/>
+        <StackPanel>
+            <channels:ChannelPageHeaderControl x:Name="Header"
+                                               ViewModel="{x:Bind ViewModel}"/>
+            <!-- sort + tag filter, filled in code -->
+            <ScrollViewer HorizontalScrollMode="Enabled"
+                          HorizontalScrollBarVisibility="Hidden"
+                          VerticalScrollMode="Disabled"
+                          VerticalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="FilterPanel" Orientation="Horizontal" Margin="12,2,12,6"/>
+            </ScrollViewer>
+        </StackPanel>
 
-        <GridView x:Name="ChannelsGrid"
+        <!-- Metro rows: no cards or rounded corners. Square picture on the left, tags as one line of accent text,
+             a large SemiLight title, "author text", square reaction tiles (yours in the accent colour), message count
+             and short last activity. Rows are told apart by space, like the lists of the Metro hub. -->
+        <ListView x:Name="ChannelsGrid"
                   Grid.Row="1"
-                  Padding="8"
+                  Padding="0,0,0,88"
                   ItemsSource="{x:Bind ViewModel.ForumThreads}"
-                  HorizontalContentAlignment="Stretch"
                   SelectionMode="None"
                   IsItemClickEnabled="True"
                   ItemClick="ChannelsGrid_ItemClick">
-            <GridView.ItemContainerStyle>
-                <Style BasedOn="{StaticResource DefaultGridViewItemStyle}" TargetType="GridViewItem">
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem">
                     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                    <Setter Property="HorizontalAlignment" Value="Stretch"/>
-                    <Setter Property="VerticalContentAlignment" Value="Stretch"/>
-                    <Setter Property="VerticalAlignment" Value="Stretch"/>
-                    <Setter Property="Margin" Value="0,0,8,8"/>
+                    <Setter Property="Padding" Value="0"/>
+                    <Setter Property="Margin" Value="0"/>
+                    <Setter Property="MinHeight" Value="0"/>
                 </Style>
-            </GridView.ItemContainerStyle>
-            <GridView.ItemTemplate>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
                 <DataTemplate x:DataType="channelsVM:ForumThreadViewModel">
-                    <Border BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                            HorizontalAlignment="Stretch"
-                            BorderThickness="1"
-                            CornerRadius="4"
-                            Height="400">
-                        <Grid Padding="16">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
+                    <Grid Padding="12,8,12,14" Background="Transparent">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
 
-                            <Grid Margin="0,0,0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
+                        <!-- first picture: a 64 px square (small media proxy copy, see PreviewImage) -->
+                        <Border Width="64"
+                                Height="64"
+                                Margin="0,2,12,0"
+                                VerticalAlignment="Top"
+                                Background="#FF262626"
+                                Visibility="{x:Bind ShowAttachment, Mode=OneWay}">
+                            <Border.Child>
+                                <Rectangle>
+                                    <Rectangle.Fill>
+                                        <ImageBrush ImageSource="{x:Bind PreviewImage, Mode=OneWay}" Stretch="UniformToFill"/>
+                                    </Rectangle.Fill>
+                                </Rectangle>
+                            </Border.Child>
+                        </Border>
 
-                                <Ellipse x:Name="ImageContainer"
-                                         x:Load="{x:Bind HasValidCreator}"
-                                         x:Phase="2"
-                                         Width="32"
-                                         Height="32"
-                                         Margin="0,4,8,0"
-                                         VerticalAlignment="Top">
-                                    <Ellipse.Fill>
-                                        <ImageBrush x:Name="ProfileImageBrush">
-                                            <ImageBrush.ImageSource>
-                                                <BitmapImage DecodePixelWidth="36"
-                                                         DecodePixelHeight="36"
-                                                         DecodePixelType="Logical" 
-                                                         UriSource="{Binding Creator.AvatarUrl}" />
-                                            </ImageBrush.ImageSource>
-                                        </ImageBrush>
-                                    </Ellipse.Fill>
-                                </Ellipse>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="{x:Bind TagsText}"
+                                       Visibility="{x:Bind HasTags}"
+                                       FontSize="12"
+                                       Foreground="{ThemeResource SystemControlForegroundAccentBrush}"
+                                       TextTrimming="CharacterEllipsis"
+                                       TextWrapping="NoWrap"/>
 
+                            <TextBlock Text="{x:Bind Name}"
+                                       FontFamily="Segoe UI"
+                                       FontSize="19"
+                                       FontWeight="SemiLight"
+                                       LineHeight="23"
+                                       TextWrapping="Wrap"
+                                       MaxLines="2"
+                                       TextTrimming="CharacterEllipsis"
+                                       Margin="0,0,0,2"/>
 
-                                <StackPanel Grid.Column="1">
-                                    <controls:UsernameControl x:Name="Username"
-                                                              x:Phase="2"
-                                                              x:Load="{x:Bind HasValidCreator}"
-                                                              User="{x:Bind Creator}" 
-                                                              FontSize="12"/>
-                                    <TextBlock FontSize="16"
-                                               FontWeight="Bold"
-                                               TextWrapping="Wrap"
-                                               MaxLines="2"
-                                               Text="{x:Bind Name}"/>
-                                </StackPanel>
-                            </Grid>
+                            <TextBlock FontSize="13"
+                                       TextWrapping="NoWrap"
+                                       TextTrimming="CharacterEllipsis"
+                                       Visibility="{x:Bind HasPreview, Mode=OneWay}"><Run Text="{x:Bind PreviewAuthor, Mode=OneWay}" FontWeight="SemiBold" Foreground="{x:Bind PreviewAuthorColor, Mode=OneWay, Converter={StaticResource ColourBrushConverter}}"/><Run Text="{x:Bind PreviewText, Mode=OneWay}" Foreground="{ThemeResource ApplicationSecondaryForegroundThemeBrush}"/></TextBlock>
 
-                            <Viewbox x:Name="AttachmentView"
-                                     Grid.Row="1"
-                                     MinHeight="300"
-                                     Stretch="UniformToFill"
-                                     HorizontalAlignment="Center" 
-                                     VerticalAlignment="Center">
-                                <messages:AttachmentControl x:Name="Attachment"
-                                                            x:Phase="3"
-                                                            Visibility="{x:Bind DisplayAttachment, Converter={StaticResource HideOnNullConverter}}"
-                                                            ViewModel="{x:Bind DisplayAttachment}" />
-                            </Viewbox>
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                <ContentControl Content="{x:Bind TopReaction, Mode=OneWay}"
+                                                ContentTemplate="{StaticResource ForumReactionTemplate}"
+                                                Visibility="{x:Bind HasTopReaction, Mode=OneWay}"
+                                                VerticalAlignment="Center"/>
 
-                            <ItemsControl x:Name="Reactions"
-                                          x:Phase="4"
-                                          Visibility="{x:Bind FirstMessage.Reactions, Converter={StaticResource BoolVisibilityConverter}}"
-                                          Grid.Row="2"
-                                          Margin="0,8,0,0"
-                                          ItemTemplate="{ThemeResource DefaultReactionTemplate}" 
-                                          ItemsSource="{Binding FirstMessage.Reactions}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <toolkit:WrapPanel Orientation="Horizontal" HorizontalSpacing="4" VerticalSpacing="4"  />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                            </ItemsControl>
-                        </Grid>
-                    </Border>
+                                <!-- the forum's default reaction, one tap (until the post has it) -->
+                                <Button Height="28" MinHeight="0" MinWidth="28" Padding="7,0" VerticalAlignment="Center" Margin="0,0,8,0"
+                                        Background="#26808080"
+                                        Visibility="{x:Bind ShowDefaultReaction, Mode=OneWay}"
+                                        Click="{x:Bind ReactWithDefault}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{x:Bind DefaultReactionText, Mode=OneWay}" FontSize="14" VerticalAlignment="Center"/>
+                                        <Image Source="{Binding DefaultReactionImage}" Width="16" Height="16" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+
+                                <!-- any other emoji: an empty square with a plus -->
+                                <Button Height="28" MinHeight="0" MinWidth="28" Padding="7,0" VerticalAlignment="Center" Margin="0,0,8,0"
+                                        Background="Transparent"
+                                        BorderThickness="1"
+                                        BorderBrush="{ThemeResource ApplicationSecondaryForegroundThemeBrush}"
+                                        Visibility="{x:Bind CanAddReaction, Mode=OneWay}"
+                                        Click="AddReaction_Click">
+                                    <FontIcon Glyph="&#xE710;" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Button>
+
+                                <FontIcon Glyph="&#xE8BD;" FontSize="13" Margin="4,0,4,0" VerticalAlignment="Center"
+                                          Foreground="{ThemeResource ApplicationSecondaryForegroundThemeBrush}"/>
+                                <TextBlock Text="{x:Bind MessageCountText}" FontSize="13" VerticalAlignment="Center"
+                                           Foreground="{ThemeResource ApplicationSecondaryForegroundThemeBrush}"/>
+                                <TextBlock Text="{x:Bind TimeAgo}"
+                                           FontSize="13"
+                                           Margin="12,0,0,0"
+                                           VerticalAlignment="Center"
+                                           Foreground="{ThemeResource ApplicationSecondaryForegroundThemeBrush}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
                 </DataTemplate>
-            </GridView.ItemTemplate>
-        </GridView>
+            </ListView.ItemTemplate>
+        </ListView>
+        <!-- new post (shown with Send Messages in the forum) -->
+        <Button x:Name="NewPostButton"
+                Grid.Row="1"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Bottom"
+                Margin="0,0,16,16"
+                Width="56"
+                Height="56"
+                Padding="0"
+                Background="{ThemeResource SystemControlBackgroundAccentBrush}"
+                Foreground="White"
+                Visibility="Collapsed"
+                Click="NewPost_Click">
+            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE710;" FontSize="20"/>
+        </Button>
     </Grid>
 </Page>

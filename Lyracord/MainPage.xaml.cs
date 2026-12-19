@@ -37,6 +37,16 @@ namespace Unicord.Universal
         public MainPage()
         {
             InitializeComponent();
+
+            try
+            {
+                var v = Windows.ApplicationModel.Package.Current.Id.Version;
+                SplashFooter.Text = $"v{v.Major}.{v.Minor}.{v.Build} · {System.DateTime.Now.Year} · by lambdawesta";
+            }
+            catch (System.Exception)
+            {
+                SplashFooter.Text = "by lambdawesta";
+            }
         }
 
         protected override async void OnNavigatedTo(NavigationEventArgs e)
@@ -136,6 +146,26 @@ namespace Unicord.Universal
             ExtendedSplashImage.SetValue(Canvas.TopProperty, imageRect.Y);
             ExtendedSplashImage.Height = imageRect.Height;
             ExtendedSplashImage.Width = imageRect.Width;
+
+            // The splash picture is 620x300 units with the blank tiles (96, gap 7), 16 of space and "Lyracord"
+            // (Segoe UI Light 54 in a 72 high line) centred in it; Windows scales it (on a phone to the screen width,
+            // about 0.58). The loader takes the same scale and place, so it starts exactly where the splash ends
+            // instead of growing from a smaller picture.
+            if (imageRect.Width <= 0 || imageRect.Height <= 0)
+                return;
+            var scale = imageRect.Width / 620.0;
+            var tile = 96 * scale;
+            var gap = 7 * scale;
+            var space = 16 * scale;
+            var line = 72 * scale;
+            ConnectingProgress.TileSize = tile;
+            ConnectingProgress.Gap = gap;
+            SplashTitle.FontSize = 54 * scale;
+            SplashTitle.LineHeight = line;
+            SplashTitle.Margin = new Thickness(0, space, 0, 0);
+            var total = tile * 2 + gap + space + line;
+            SplashContent.VerticalAlignment = VerticalAlignment.Top;
+            SplashContent.Margin = new Thickness(0, imageRect.Y + (imageRect.Height - total) / 2, 0, 0);
 
         }
 
@@ -316,12 +346,46 @@ namespace Unicord.Universal
         {
             Everything.Margin = new Thickness(0, 0, 0, args.OccludedRect.Height);
             args.EnsuredFocusedElementInView = true;
+            WatchKeyboard();
         }
 
         private void Pane_Hiding(InputPane sender, InputPaneVisibilityEventArgs args)
         {
             Everything.Margin = new Thickness(0);
             args.EnsuredFocusedElementInView = true;
+        }
+
+        private DispatcherTimer _keyboardWatch;
+
+        /// <summary>
+        /// On the phone, closing the keyboard with Back sometimes sends no Hiding: the page stayed raised by the
+        /// keyboard's height and half of the screen was empty. While the page is raised, the real keyboard rect is
+        /// checked twice a second and the margin follows it.
+        /// </summary>
+        private void WatchKeyboard()
+        {
+            if (_keyboardWatch == null)
+            {
+                _keyboardWatch = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+                _keyboardWatch.Tick += (s, e) =>
+                {
+                    try
+                    {
+                        var height = InputPane.GetForCurrentView().OccludedRect.Height;
+                        if (Math.Abs(Everything.Margin.Bottom - height) > 1)
+                            Everything.Margin = new Thickness(0, 0, 0, height);
+                        if (height <= 0)
+                            _keyboardWatch.Stop();
+                    }
+                    catch (Exception)
+                    {
+                        Everything.Margin = new Thickness(0);
+                        _keyboardWatch.Stop();
+                    }
+                };
+            }
+            if (!_keyboardWatch.IsEnabled)
+                _keyboardWatch.Start();
         }
 
         public void ShowCustomOverlay()

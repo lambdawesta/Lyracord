@@ -127,6 +127,109 @@ namespace DSharpPlus.Net
             return ret;
         }
 
+        private DiscordMessage FinalizeMessage(DiscordMessage ret)
+        {
+            if (ret == null)
+                return null;
+
+            ret.Discord = this._discord;
+            var deserializedAuthor = ret.Author;
+            this.PopulateDeserializedMessage(deserializedAuthor, ret);
+
+            if (ret.ReferencedMessage != null)
+            {
+                ret.ReferencedMessage.Discord = this._discord;
+                this.PopulateDeserializedMessage(ret.ReferencedMessage.Author, ret.ReferencedMessage);
+            }
+
+            if (this._discord is DiscordClient client && client.MessageCache != null)
+            {
+                if (client.MessageCache.TryGet(m => m.Id == ret.Id && m.ChannelId == ret.ChannelId, out var item))
+                {
+                    this.PopulateDeserializedMessage(deserializedAuthor, item);
+                    return item;
+                }
+                else
+                {
+                    client.MessageCache.Add(ret);
+                }
+            }
+
+            if (ret.Channel != null)
+                return ret;
+
+            var channel = !ret._guildId.HasValue
+                ? new DiscordDmChannel
+                {
+                    Id = ret.ChannelId,
+                    Discord = this._discord,
+                    Type = ChannelType.Private
+                }
+                : new DiscordChannel
+                {
+                    Id = ret.ChannelId,
+                    GuildId = ret._guildId,
+                    Discord = this._discord
+                };
+            ret.Channel = channel;
+
+            return ret;
+        }
+
+        private void PopulateDeserializedMessage(DiscordUser author, DiscordMessage ret)
+        {
+            var guild = ret.Channel?.Guild;
+
+            if (author != null)
+            {
+                // If this is a webhook, it shouldn't be in the user cache.
+                if (author.IsBot && author.DiscriminatorInt == 0)
+                {
+                    author.Discord = this._discord;
+                    ret.Author = author;
+                }
+                else
+                {
+                    if (!this._discord.UserCache.TryGetValue(author.Id, out var usr))
+                    {
+                        author.Discord = this._discord;
+                        this._discord.UserCache[author.Id] = usr = author;
+                    }
+                    else
+                    {
+                        if (author.PrimaryGuild != null && usr.PrimaryGuild == null)
+                            usr.PrimaryGuild = author.PrimaryGuild;
+                        // message authors carry the current cosmetics: they replace older ones
+                        if (author.AvatarDecoration != null)
+                            usr.AvatarDecoration = author.AvatarDecoration;
+                        if (author.DisplayNameStyles != null)
+                            usr.DisplayNameStyles = author.DisplayNameStyles;
+                    }
+
+                    if (guild != null)
+                    {
+                        if (!guild.Members.TryGetValue(author.Id, out var mbr))
+                            mbr = new DiscordMember(usr) { Discord = this._discord, _guild_id = guild.Id };
+                        ret.Author = mbr;
+                    }
+                    else
+                    {
+                        ret.Author = usr;
+                    }
+                }
+            }
+
+            ret.PopulateMentions();
+
+            if (ret._reactions == null)
+                ret._reactions = new List<DiscordReaction>();
+            foreach (var xr in ret._reactions)
+            {
+                if (xr?.Emoji != null)
+                    xr.Emoji.Discord = this._discord;
+            }
+        }
+
         private void PopulateMessage(TransportUser author, DiscordMessage ret)
         {
             var guild = ret.Channel?.Guild;
@@ -142,9 +245,15 @@ namespace DSharpPlus.Net
                 {
                     this._discord.UserCache[author.Id] = usr = new DiscordUser(author) { Discord = this._discord };
                 }
-                else if (author.PrimaryGuild != null && usr.PrimaryGuild == null)
+                else
                 {
-                    usr.PrimaryGuild = author.PrimaryGuild;
+                    if (author.PrimaryGuild != null && usr.PrimaryGuild == null)
+                        usr.PrimaryGuild = author.PrimaryGuild;
+                    // message authors carry the current cosmetics: they replace older ones
+                    if (author.AvatarDecoration != null)
+                        usr.AvatarDecoration = author.AvatarDecoration;
+                    if (author.DisplayNameStyles != null)
+                        usr.DisplayNameStyles = author.DisplayNameStyles;
                 }
 
                 if (guild != null)
@@ -997,6 +1106,155 @@ namespace DSharpPlus.Net
 
         #endregion
 
+        #region GIFs
+
+        private static bool IsVideoMediaUrl(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url))
+                return false;
+
+            var q = url.IndexOf('?');
+            var clean = q >= 0 ? url.Substring(0, q) : url;
+            return clean.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase)
+                || clean.EndsWith(".webm", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static IReadOnlyList<DiscordGifItem> ParseGifItems(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json))
+                return Array.Empty<DiscordGifItem>();
+
+            var token = JToken.Parse(json);
+            var arr = token as JArray ?? token["results"] as JArray ?? token["gifs"] as JArray;
+            if (arr == null || arr.Count == 0)
+                return Array.Empty<DiscordGifItem>();
+
+            var items = new List<DiscordGifItem>(arr.Count);
+            foreach (var entry in arr.OfType<JObject>())
+            {
+                var url = (string)entry["url"];
+                var gifSrc = (string)entry["gif_src"];
+                var src = (string)entry["src"];
+                var preview = (string)entry["preview"];
+                if (string.IsNullOrWhiteSpace(preview) || IsVideoMediaUrl(preview))
+                {
+                    if (!string.IsNullOrWhiteSpace(gifSrc) && !IsVideoMediaUrl(gifSrc))
+                        preview = gifSrc;
+                    else if (!string.IsNullOrWhiteSpace(src) && !IsVideoMediaUrl(src))
+                        preview = src;
+                    else if (!string.IsNullOrWhiteSpace(gifSrc))
+                        preview = gifSrc;
+                    else
+                        preview = "";
+                }
+
+                var item = new DiscordGifItem
+                {
+                    Id = (string)entry["id"] ?? "",
+                    Title = (string)entry["title"] ?? "",
+                    Url = url,
+                    PreviewUrl = preview,
+                    GifSrc = !string.IsNullOrWhiteSpace(gifSrc) ? gifSrc : src,
+                    Width = (int?)entry["width"] ?? 0,
+                    Height = (int?)entry["height"] ?? 0,
+                };
+
+                if (!string.IsNullOrWhiteSpace(item.SendUrl))
+                    items.Add(item);
+            }
+
+            return items;
+        }
+
+        internal async Task<IReadOnlyList<DiscordGifItem>> SearchGifsAsync(string query, string locale = "en-US", int limit = 24)
+        {
+            var loc = string.IsNullOrWhiteSpace(locale) ? "en-US" : locale;
+            var lim = Math.Max(20, Math.Min(limit, 50));
+            var route = "/gifs/search";
+            Exception lastError = null;
+
+            var attempts = new (string Format, string Provider, string Locale)[]
+            {
+                ("gif", "tenor", loc),
+                ("mp4", null, loc),
+                ("gif", null, "en-US"),
+            };
+
+            foreach (var attempt in attempts)
+            {
+                try
+                {
+                    var bucket = this._rest.GetBucket(RestRequestMethod.GET, route, new { }, out var path);
+                    var builder = Utilities.GetApiUriBuilderFor(path)
+                        .AddParameter("q", query ?? "")
+                        .AddParameter("media_format", attempt.Format)
+                        .AddParameter("locale", attempt.Locale)
+                        .AddParameter("limit", lim.ToString(CultureInfo.InvariantCulture));
+                    if (!string.IsNullOrEmpty(attempt.Provider))
+                        builder.AddParameter("provider", attempt.Provider);
+
+                    var res = await this.DoRequestAsync(this._discord, bucket, builder.Build(), RestRequestMethod.GET, route).ConfigureAwait(false);
+                    var items = ParseGifItems(res.Response);
+                    if (items.Count > 0)
+                        return items;
+                }
+                catch (Exception ex) when (ex is DSharpPlus.Exceptions.BadRequestException || ex is DSharpPlus.Exceptions.NotFoundException)
+                {
+                    lastError = ex;
+                }
+            }
+
+            if (lastError != null)
+                throw lastError;
+
+            return Array.Empty<DiscordGifItem>();
+        }
+
+        internal async Task<IReadOnlyList<DiscordGifItem>> GetTrendingGifsAsync(string locale = "en-US", int limit = 24)
+        {
+            var loc = string.IsNullOrWhiteSpace(locale) ? "en-US" : locale;
+            var lim = Math.Max(20, Math.Min(limit, 50));
+            Exception lastError = null;
+
+            var attempts = new (string Route, string Format, string Provider, string Locale, bool WithLimit)[]
+            {
+                ("/gifs/trending-gifs", "gif", "tenor", loc, true),
+                ("/gifs/trending-gifs", "mp4", null, loc, true),
+                ("/gifs/trending", "gif", null, "en-US", false),
+            };
+
+            foreach (var attempt in attempts)
+            {
+                try
+                {
+                    var bucket = this._rest.GetBucket(RestRequestMethod.GET, attempt.Route, new { }, out var path);
+                    var builder = Utilities.GetApiUriBuilderFor(path)
+                        .AddParameter("media_format", attempt.Format)
+                        .AddParameter("locale", attempt.Locale);
+                    if (!string.IsNullOrEmpty(attempt.Provider))
+                        builder.AddParameter("provider", attempt.Provider);
+                    if (attempt.WithLimit)
+                        builder.AddParameter("limit", lim.ToString(CultureInfo.InvariantCulture));
+
+                    var res = await this.DoRequestAsync(this._discord, bucket, builder.Build(), RestRequestMethod.GET, attempt.Route).ConfigureAwait(false);
+                    var items = ParseGifItems(res.Response);
+                    if (items.Count > 0)
+                        return items;
+                }
+                catch (Exception ex) when (ex is DSharpPlus.Exceptions.BadRequestException || ex is DSharpPlus.Exceptions.NotFoundException)
+                {
+                    lastError = ex;
+                }
+            }
+
+            if (lastError != null)
+                throw lastError;
+
+            return Array.Empty<DiscordGifItem>();
+        }
+
+        #endregion
+
         #region Channel
         internal async Task<DiscordChannel> CreateGuildChannelAsync
         (
@@ -1203,7 +1461,8 @@ namespace DSharpPlus.Net
             var route = $"{Endpoints.GUILDS}/:guild_id{Endpoints.EVENTS}";
             var bucket = this._rest.GetBucket(RestRequestMethod.GET, route, new { guild_id }, out var path);
 
-            var query = new Dictionary<string, string>() { { "with_user_count", with_user_counts.ToString() } };
+            // lower case: Discord does not read "True" as true
+            var query = new Dictionary<string, string>() { { "with_user_count", with_user_counts ? "true" : "false" } };
 
             var url = Utilities.GetApiUriFor(path, BuildQueryString(query));
 
@@ -1379,6 +1638,114 @@ namespace DSharpPlus.Net
             return ret;
         }
 
+        /// <summary>The channel object exactly as Discord returns it (for building a forum channel explicitly).</summary>
+        internal async Task<string> GetChannelJsonAsync(ulong channel_id)
+        {
+            var route = $"{Endpoints.CHANNELS}/:channel_id";
+            var bucket = this._rest.GetBucket(RestRequestMethod.GET, route, new { channel_id }, out var path);
+
+            var url = Utilities.GetApiUriFor(path);
+            var res = await this.DoRequestAsync(this._discord, bucket, url, RestRequestMethod.GET, route).ConfigureAwait(false);
+            return res.Response;
+        }
+
+        /// <summary>POST /channels/{channel}{suffix} with a ready JSON body; returns the response text.</summary>
+        internal async Task<string> PostChannelJsonAsync(ulong channel_id, string suffix, string json)
+        {
+            var route = $"{Endpoints.CHANNELS}/:channel_id{suffix}";
+            var bucket = this._rest.GetBucket(RestRequestMethod.POST, route, new { channel_id }, out var path);
+            var url = Utilities.GetApiUriFor(path);
+            var res = await this.DoRequestAsync(this._discord, bucket, url, RestRequestMethod.POST, route, payload: json).ConfigureAwait(false);
+            return res.Response;
+        }
+
+        internal DiscordMessage PrepareMessageFromJson(string json)
+            => this.FinalizeMessage(DiscordJson.DeserializeString<DiscordMessage>(json));
+
+        /// <summary>Any request to a route (with :placeholders filled from routeParams) with an optional JSON body.</summary>
+        internal async Task<string> RawRequestAsync(RestRequestMethod method, string route, object routeParams, string json = null)
+        {
+            var bucket = this._rest.GetBucket(method, route, routeParams, out var path);
+            var url = Utilities.GetApiUriFor(path);
+            var res = await this.DoRequestAsync(this._discord, bucket, url, method, route, payload: json).ConfigureAwait(false);
+            return res.Response;
+        }
+
+        /// <summary>
+        /// GET /guilds/{id}/audit-logs as text: the app reads only what it shows, the full model breaks on change
+        /// keys and actions newer than this library.
+        /// </summary>
+        internal async Task<string> GetAuditLogJsonAsync(ulong guild_id, ulong? before, int limit, int? action_type)
+        {
+            var query = new Dictionary<string, string> { ["limit"] = limit.ToString(CultureInfo.InvariantCulture) };
+            if (before != null)
+                query["before"] = before.Value.ToString(CultureInfo.InvariantCulture);
+            if (action_type != null)
+                query["action_type"] = action_type.Value.ToString(CultureInfo.InvariantCulture);
+            var route = $"{Endpoints.GUILDS}/:guild_id{Endpoints.AUDIT_LOGS}";
+            var bucket = this._rest.GetBucket(RestRequestMethod.GET, route, new { guild_id }, out var path);
+            var url = Utilities.GetApiUriFor(path, BuildQueryString(query));
+            var res = await this.DoRequestAsync(this._discord, bucket, url, RestRequestMethod.GET, route).ConfigureAwait(false);
+            return res.Response;
+        }
+
+        /// <summary>GET /users/@me/scheduled-events?guild_ids={id}: the events of a server the user marked "interested".</summary>
+        internal async Task<string> GetMyScheduledEventsJsonAsync(ulong guild_id)
+        {
+            var route = $"{Endpoints.USERS}{Endpoints.ME}{Endpoints.EVENTS}";
+            var bucket = this._rest.GetBucket(RestRequestMethod.GET, route, new { }, out var path);
+            var query = new Dictionary<string, string>() { { "guild_ids", guild_id.ToString(CultureInfo.InvariantCulture) } };
+            var url = Utilities.GetApiUriFor(path, BuildQueryString(query));
+            var res = await this.DoRequestAsync(this._discord, bucket, url, RestRequestMethod.GET, route).ConfigureAwait(false);
+            return res.Response;
+        }
+
+        /// <summary>A group direct message with these people, as a user account makes one (POST /users/@me/channels).</summary>
+        internal async Task<DiscordDmChannel> CreateUserGroupDmAsync(IEnumerable<ulong> recipient_ids)
+        {
+            var body = new Newtonsoft.Json.Linq.JObject
+            {
+                ["recipients"] = new Newtonsoft.Json.Linq.JArray(recipient_ids.Select(id => id.ToString(System.Globalization.CultureInfo.InvariantCulture))),
+            };
+            var route = $"{Endpoints.USERS}{Endpoints.ME}{Endpoints.CHANNELS}";
+            var json = await this.RawRequestAsync(RestRequestMethod.POST, route, new { }, body.ToString(Formatting.None)).ConfigureAwait(false);
+
+            var ret = JsonConvert.DeserializeObject<DiscordDmChannel>(json);
+            ret.Discord = this._discord;
+            this.PopulateDmRecipients(ret);
+            if (this._discord is DiscordClient dc)
+                dc._privateChannels[ret.Id] = ret;
+            return ret;
+        }
+
+        /// <summary>GET of a route (with :placeholders filled from routeParams); returns the response text.</summary>
+        internal async Task<string> GetRawJsonAsync(string route, object routeParams)
+        {
+            var bucket = this._rest.GetBucket(RestRequestMethod.GET, route, routeParams, out var path);
+            var url = Utilities.GetApiUriFor(path);
+            var res = await this.DoRequestAsync(this._discord, bucket, url, RestRequestMethod.GET, route).ConfigureAwait(false);
+            return res.Response;
+        }
+
+        /// <summary>POST /interactions with a ready payload (user-side component press, select or modal submit).</summary>
+        internal Task PostInteractionAsync(string json)
+        {
+            var route = Endpoints.INTERACTIONS;
+            var bucket = this._rest.GetBucket(RestRequestMethod.POST, route, new { }, out var path);
+            var url = Utilities.GetApiUriFor(path);
+            return this.DoRequestAsync(this._discord, bucket, url, RestRequestMethod.POST, route, payload: json);
+        }
+
+        /// <summary>PUT /channels/{channel}/polls/{message}/answers/@me: the current user's answers (empty: no vote).</summary>
+        internal Task VotePollAsync(ulong channel_id, ulong message_id, int[] answer_ids)
+        {
+            var route = $"{Endpoints.CHANNELS}/:channel_id/polls/:message_id/answers/@me";
+            var bucket = this._rest.GetBucket(RestRequestMethod.PUT, route, new { channel_id, message_id }, out var path);
+            var url = Utilities.GetApiUriFor(path);
+            var json = new Newtonsoft.Json.Linq.JObject { ["answer_ids"] = new Newtonsoft.Json.Linq.JArray(answer_ids) };
+            return this.DoRequestAsync(this._discord, bucket, url, RestRequestMethod.PUT, route, payload: json.ToString(Newtonsoft.Json.Formatting.None));
+        }
+
         internal Task DeleteChannelAsync(ulong channel_id, string reason)
         {
             var headers = Utilities.GetBaseHeaders();
@@ -1549,12 +1916,11 @@ namespace DSharpPlus.Net
             var url = Utilities.GetApiUriFor(path, urlparams.Any() ? BuildQueryString(urlparams) : "");
             var res = await this.DoRequestAsync(this._discord, bucket, url, RestRequestMethod.GET, route).ConfigureAwait(false);
 
-            var msgs_raw = JArray.Parse(res.Response);
-            var msgs = new List<DiscordMessage>();
-            foreach (var xj in msgs_raw)
-                msgs.Add(this.PrepareMessage(xj));
+            var msgs = DiscordJson.DeserializeString<List<DiscordMessage>>(res.Response) ?? new List<DiscordMessage>();
+            for (var i = 0; i < msgs.Count; i++)
+                msgs[i] = this.FinalizeMessage(msgs[i]);
 
-            return new ReadOnlyCollection<DiscordMessage>(new List<DiscordMessage>(msgs));
+            return new ReadOnlyCollection<DiscordMessage>(msgs);
         }
 
         internal async Task<DiscordMessage> GetChannelMessageAsync(ulong channel_id, ulong message_id)
@@ -1565,7 +1931,7 @@ namespace DSharpPlus.Net
             var url = Utilities.GetApiUriFor(path);
             var res = await this.DoRequestAsync(this._discord, bucket, url, RestRequestMethod.GET, route).ConfigureAwait(false);
 
-            var ret = this.PrepareMessage(JObject.Parse(res.Response));
+            var ret = this.FinalizeMessage(DiscordJson.DeserializeString<DiscordMessage>(res.Response));
 
             return ret;
         }
@@ -1733,12 +2099,11 @@ namespace DSharpPlus.Net
             var url = Utilities.GetApiUriFor(path);
             var res = await this.DoRequestAsync(this._discord, bucket, url, RestRequestMethod.GET, route).ConfigureAwait(false);
 
-            var msgs_raw = JArray.Parse(res.Response);
-            var msgs = new List<DiscordMessage>();
-            foreach (var xj in msgs_raw)
-                msgs.Add(this.PrepareMessage(xj));
+            var msgs = DiscordJson.DeserializeString<List<DiscordMessage>>(res.Response) ?? new List<DiscordMessage>();
+            for (var i = 0; i < msgs.Count; i++)
+                msgs[i] = this.FinalizeMessage(msgs[i]);
 
-            return new ReadOnlyCollection<DiscordMessage>(new List<DiscordMessage>(msgs));
+            return new ReadOnlyCollection<DiscordMessage>(msgs);
         }
 
         internal Task PinMessageAsync(ulong channel_id, ulong message_id)
@@ -2106,15 +2471,25 @@ namespace DSharpPlus.Net
             var result = JsonConvert.DeserializeObject<ThreadQueryResult>(response.Response);
             result.HasMore = false;
 
-            foreach (var thread in result.Threads)
-                thread.Discord = this._discord;
-            foreach (var member in result.Members)
+            if (result?.Threads != null)
             {
-                member.Discord = this._discord;
-                member._guild_id = guild_id;
-                var thread = result.Threads.SingleOrDefault(x => x.Id == member.ThreadId);
-                if (thread != null)
-                    thread.CurrentMember = member;
+                foreach (var thread in result.Threads)
+                {
+                    thread.Discord = this._discord;
+                    if (!thread.GuildId.HasValue)
+                        thread.GuildId = guild_id;
+                }
+            }
+            if (result?.Members != null && result?.Threads != null)
+            {
+                foreach (var member in result.Members)
+                {
+                    member.Discord = this._discord;
+                    member._guild_id = guild_id;
+                    var thread = result.Threads.SingleOrDefault(x => x.Id == member.ThreadId);
+                    if (thread != null)
+                        thread.CurrentMember = member;
+                }
             }
 
             return result;
@@ -2136,15 +2511,25 @@ namespace DSharpPlus.Net
 
             var result = JsonConvert.DeserializeObject<ThreadQueryResult>(response.Response);
 
-            foreach (var thread in result.Threads)
-                thread.Discord = this._discord;
-            foreach (var member in result.Members)
+            if (result?.Threads != null)
             {
-                member.Discord = this._discord;
-                member._guild_id = guild_id;
-                var thread = result.Threads.SingleOrDefault(x => x.Id == member.ThreadId);
-                if (thread != null)
-                    thread.CurrentMember = member;
+                foreach (var thread in result.Threads)
+                {
+                    thread.Discord = this._discord;
+                    if (!thread.GuildId.HasValue)
+                        thread.GuildId = guild_id;
+                }
+            }
+            if (result?.Members != null && result?.Threads != null)
+            {
+                foreach (var member in result.Members)
+                {
+                    member.Discord = this._discord;
+                    member._guild_id = guild_id;
+                    var thread = result.Threads.SingleOrDefault(x => x.Id == member.ThreadId);
+                    if (thread != null)
+                        thread.CurrentMember = member;
+                }
             }
 
             return result;
@@ -2166,15 +2551,25 @@ namespace DSharpPlus.Net
 
             var result = JsonConvert.DeserializeObject<ThreadQueryResult>(response.Response);
 
-            foreach (var thread in result.Threads)
-                thread.Discord = this._discord;
-            foreach (var member in result.Members)
+            if (result?.Threads != null)
             {
-                member.Discord = this._discord;
-                member._guild_id = guild_id;
-                var thread = result.Threads.SingleOrDefault(x => x.Id == member.ThreadId);
-                if (thread != null)
-                    thread.CurrentMember = member;
+                foreach (var thread in result.Threads)
+                {
+                    thread.Discord = this._discord;
+                    if (!thread.GuildId.HasValue)
+                        thread.GuildId = guild_id;
+                }
+            }
+            if (result?.Members != null && result?.Threads != null)
+            {
+                foreach (var member in result.Members)
+                {
+                    member.Discord = this._discord;
+                    member._guild_id = guild_id;
+                    var thread = result.Threads.SingleOrDefault(x => x.Id == member.ThreadId);
+                    if (thread != null)
+                        thread.CurrentMember = member;
+                }
             }
 
             return result;
@@ -2188,7 +2583,7 @@ namespace DSharpPlus.Net
             if (limit > 0)
                 queryParams["limit"] = limit.ToString(CultureInfo.InvariantCulture);
 
-            var route = $"{Endpoints.CHANNELS}/:channel_id{Endpoints.USERS}{Endpoints.ME}{Endpoints.THREADS}{Endpoints.ARCHIVED}{Endpoints.PUBLIC}";
+            var route = $"{Endpoints.CHANNELS}/:channel_id{Endpoints.USERS}{Endpoints.ME}{Endpoints.THREADS}{Endpoints.ARCHIVED}{Endpoints.PRIVATE}";
             var bucket = this._rest.GetBucket(RestRequestMethod.POST, route, new { channel_id}, out var path);
 
             var url = Utilities.GetApiUriFor(path, queryParams.Any() ? BuildQueryString(queryParams) : "");
@@ -2196,15 +2591,25 @@ namespace DSharpPlus.Net
 
             var result = JsonConvert.DeserializeObject<ThreadQueryResult>(response.Response);
 
-            foreach (var thread in result.Threads)
-                thread.Discord = this._discord;
-            foreach (var member in result.Members)
+            if (result?.Threads != null)
             {
-                member.Discord = this._discord;
-                member._guild_id = guild_id;
-                var thread = result.Threads.SingleOrDefault(x => x.Id == member.ThreadId);
-                if (thread != null)
-                    thread.CurrentMember = member;
+                foreach (var thread in result.Threads)
+                {
+                    thread.Discord = this._discord;
+                    if (!thread.GuildId.HasValue)
+                        thread.GuildId = guild_id;
+                }
+            }
+            if (result?.Members != null && result?.Threads != null)
+            {
+                foreach (var member in result.Members)
+                {
+                    member.Discord = this._discord;
+                    member._guild_id = guild_id;
+                    var thread = result.Threads.SingleOrDefault(x => x.Id == member.ThreadId);
+                    if (thread != null)
+                        thread.CurrentMember = member;
+                }
             }
 
             return result;
@@ -2388,6 +2793,30 @@ namespace DSharpPlus.Net
             var user_raw = JsonConvert.DeserializeObject<TransportUser>(res.Response);
 
             return user_raw;
+        }
+
+        /// <summary>PATCH /users/@me/settings with partial user settings JSON (e.g. custom_status).</summary>
+        internal Task PatchUserSettingsAsync(string json)
+        {
+            var route = $"{Endpoints.USERS}{Endpoints.ME}/settings";
+            var bucket = this._rest.GetBucket(RestRequestMethod.PATCH, route, new { }, out var path);
+            var url = Utilities.GetApiUriFor(path);
+            return this.DoRequestAsync(this._discord, bucket, url, RestRequestMethod.PATCH, route, payload: json);
+        }
+
+        /// <summary>PATCH /users/@me/guilds/{guild_id}/settings with guild or DM notification overrides.</summary>
+        internal async Task<DiscordUserGuildSettings> PatchUserGuildSettingsAsync(ulong? guildId, string json)
+        {
+            var guildTarget = guildId.HasValue && guildId.Value != 0
+                ? guildId.Value.ToString(CultureInfo.InvariantCulture)
+                : "@me";
+            var route = $"{Endpoints.USERS}{Endpoints.ME}{Endpoints.GUILDS}/:guild_id/settings";
+            var bucket = this._rest.GetBucket(RestRequestMethod.PATCH, route, new { guild_id = guildTarget }, out var path);
+            var url = Utilities.GetApiUriFor(path);
+            var res = await this.DoRequestAsync(this._discord, bucket, url, RestRequestMethod.PATCH, route, payload: json).ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(res.Response))
+                return null;
+            return DiscordJson.DeserializeString<DiscordUserGuildSettings>(res.Response);
         }
 
         internal async Task<IReadOnlyList<DiscordGuild>> GetCurrentUserGuildsAsync(int limit = 100, ulong? before = null, ulong? after = null)
@@ -3891,12 +4320,11 @@ namespace DSharpPlus.Net
             var url = Utilities.GetApiUriFor(path, urlparams.Any() ? BuildQueryString(urlparams) : "");
             var res = await this.DoRequestAsync(this._discord, bucket, url, RestRequestMethod.GET, route).ConfigureAwait(false);
 
-            var msgs_raw = JArray.Parse(res.Response);
-            var msgs = new List<DiscordMessage>();
-            foreach (var xj in msgs_raw)
-                msgs.Add(this.PrepareMessage(xj));
+            var msgs = DiscordJson.DeserializeString<List<DiscordMessage>>(res.Response) ?? new List<DiscordMessage>();
+            for (var i = 0; i < msgs.Count; i++)
+                msgs[i] = this.FinalizeMessage(msgs[i]);
 
-            return new ReadOnlyCollection<DiscordMessage>(new List<DiscordMessage>(msgs));
+            return new ReadOnlyCollection<DiscordMessage>(msgs);
         }
 
         internal async Task AcknowledgeMessageAsync(ulong msg_id, ulong channel_id)
@@ -4113,7 +4541,8 @@ namespace DSharpPlus.Net
             bool ascending,
             int limit,
             int offset,
-            ulong[] tagIds
+            ulong[] tagIds,
+            string sortBy = "last_message_time"
             )
         {
             var queryParams = new Dictionary<string, string>();
@@ -4122,7 +4551,7 @@ namespace DSharpPlus.Net
             queryParams["limit"] = limit.ToString(CultureInfo.InvariantCulture);
             queryParams["offset"] = offset.ToString(CultureInfo.InvariantCulture);
 
-            queryParams["sort_by"] = "last_message_time";
+            queryParams["sort_by"] = sortBy ?? "last_message_time"; // or "creation_time"
             queryParams["tag_setting"] = "match_some";
 
             if (tagIds.Length != 0)
@@ -4140,15 +4569,25 @@ namespace DSharpPlus.Net
 
             var result = jObject.ToDiscordObject<ThreadQueryResult>();
 
-            foreach (var thread in result.Threads)
-                thread.Discord = this._discord;
-            foreach (var member in result.Members)
+            if (result?.Threads != null)
             {
-                member.Discord = this._discord;
-                member._guild_id = guild_id;
-                var thread = result.Threads.SingleOrDefault(x => x.Id == member.ThreadId);
-                if (thread != null)
-                    thread.CurrentMember = member;
+                foreach (var thread in result.Threads)
+                {
+                    thread.Discord = this._discord;
+                    if (!thread.GuildId.HasValue)
+                        thread.GuildId = guild_id;
+                }
+            }
+            if (result?.Members != null && result?.Threads != null)
+            {
+                foreach (var member in result.Members)
+                {
+                    member.Discord = this._discord;
+                    member._guild_id = guild_id;
+                    var thread = result.Threads.SingleOrDefault(x => x.Id == member.ThreadId);
+                    if (thread != null)
+                        thread.CurrentMember = member;
+                }
             }
 
             if (firstMessages is JArray array)

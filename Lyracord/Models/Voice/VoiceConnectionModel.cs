@@ -63,6 +63,14 @@ namespace Unicord.Universal.Models.Voice
         // restart the native client whenever they change.
         private readonly System.Threading.SemaphoreSlim _inAppLock = new System.Threading.SemaphoreSlim(1, 1);
         private string _inAppSessionId;
+
+        // Our own voice state pointing away from this channel (moved by someone / to the AFK channel: a channel;
+        // disconnected or kicked: null). Discord then closes the voice socket with 4014.
+        private volatile bool _ownStateLeftChannel;
+        private DiscordChannel _ownStateNewChannel;
+
+        // The unconstrained background session was revoked by the system: requested again when the app is back.
+        private volatile bool _foregroundRevoked;
         private string _inAppEndpoint;
         private string _inAppToken;
         private int _inAppRejoins;
@@ -793,6 +801,29 @@ namespace Unicord.Universal.Models.Voice
                     if (code == 4017)
                         VoiceDiagnostics.Log("Канал требует DAVE, а модуль его не согласовал");
 
+                    if (code == 4014)
+                    {
+                        // 4014 = Discord took us off this channel. Its VOICE_STATE_UPDATE says why; wait for it a bit.
+                        for (var i = 0; i < 20 && !_ownStateLeftChannel; i++)
+                            await Task.Delay(100);
+                        var target = _ownStateNewChannel;
+                        if (_ownStateLeftChannel && target != null && target.Id != Channel.Id)
+                        {
+                            VoiceDiagnostics.Log("Код 4014: Discord переместил в другой канал — подключаюсь туда, как официальный клиент");
+                            await Windows.ApplicationModel.Core.CoreApplication.MainView.Dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Normal, async () =>
+                            {
+                                try { await DiscordNavigationService.GetForCurrentView().NavigateAsync(target); }
+                                catch (Exception ex) { VoiceDiagnostics.Log("Переход в новый голосовой канал", ex); }
+                            });
+                            return;
+                        }
+
+                        VoiceDiagnostics.Log(_ownStateLeftChannel
+                            ? "Код 4014: Discord отключил от канала (выгнали, канал удалён или вход в голос с другого устройства)"
+                            : "Код 4014 без обновления состояния голоса: отключение со стороны Discord");
+                        ShowDisconnectedToast();
+                    }
+
                     await DisconnectAsync();
                 }
                 catch (Exception ex)
@@ -801,6 +832,22 @@ namespace Unicord.Universal.Models.Voice
                     Logger.LogError(ex);
                 }
             });
+        }
+
+        /// <summary>A quiet notification that the call ended from Discord's side (the phone may be locked).</summary>
+        private void ShowDisconnectedToast()
+        {
+            try
+            {
+                var title = System.Security.SecurityElement.Escape(Loc.F("Voice_DisconnectedByDiscord", ChannelDisplayName));
+                var xml = new Windows.Data.Xml.Dom.XmlDocument();
+                xml.LoadXml($"<toast><visual><binding template=\"ToastGeneric\"><text>{title}</text><text>{System.Security.SecurityElement.Escape(Loc.T("Voice_DisconnectedByDiscordHint"))}</text></binding></visual></toast>");
+                Windows.UI.Notifications.ToastNotificationManager.CreateToastNotifier().Show(new Windows.UI.Notifications.ToastNotification(xml) { Tag = "voice-dc", Group = "voice" });
+            }
+            catch (Exception ex)
+            {
+                VoiceDiagnostics.Log("Уведомление об отключении", ex);
+            }
         }
 
         private void StartInAppCall()
@@ -1031,6 +1078,27 @@ namespace Unicord.Universal.Models.Voice
             }
         }
 
+        /// <summary>
+        /// After the system revoked the unconstrained background session (SystemPolicy), the next screen lock in the same
+        /// call suspended the app and everyone went silent. Called when the app is back on screen: asks for it again.
+        /// </summary>
+        internal static async Task RenewBackgroundExecutionAsync()
+        {
+            var conn = _activeInAppConnection;
+            if (conn == null || !conn._inApp || conn._inAppClosing || !conn._foregroundRevoked)
+                return;
+            conn._foregroundRevoked = false;
+            VoiceDiagnostics.Log("Работа в фоне была отозвана — запрашиваю заново");
+            try
+            {
+                await conn.RequestBackgroundExecutionAsync();
+            }
+            catch (Exception ex)
+            {
+                VoiceDiagnostics.Log("Повторный запрос работы в фоне", ex);
+            }
+        }
+
         private async Task RequestBackgroundExecutionAsync()
         {
             // Prefer ExtendedExecutionForegroundSession(Unconstrained): on Windows 10 Mobile 15254
@@ -1049,6 +1117,13 @@ namespace Unicord.Universal.Models.Voice
                     {
                         VoiceDiagnostics.Log($"Неограниченная работа в фоне ОТОЗВАНА системой: {a.Reason}");
                         VoiceDiagnostics.Flush();
+                        _foregroundRevoked = true;
+                        lock (_keepAliveLock)
+                        {
+                            if (ReferenceEquals(_foregroundSession, s))
+                                _foregroundSession = null;
+                        }
+                        try { ((IDisposable)s).Dispose(); } catch (Exception) { }
                     };
                     var fgResult = await fg.RequestExtensionAsync();
                     VoiceDiagnostics.Log($"Неограниченная работа в фоне (экран блокировки): {fgResult}");
@@ -2149,6 +2224,20 @@ namespace Unicord.Universal.Models.Voice
 
         private Task OnVoiceStateUpdated(DiscordClient client, VoiceStateUpdateEventArgs e)
         {
+            var me = DiscordManager.Discord.CurrentUser?.Id;
+            if (_inApp && !_inAppClosing && e.User?.Id == me && e.Channel?.Id != Channel.Id)
+            {
+                var session = DiscordManager.Discord.GatewaySessionId;
+                if (string.IsNullOrEmpty(session) || e.SessionId == session)
+                {
+                    _ownStateNewChannel = e.Channel;
+                    _ownStateLeftChannel = true;
+                    VoiceDiagnostics.Log(e.Channel == null
+                        ? "Discord: вас отключили от голосового канала"
+                        : $"Discord: вас переместили в другой канал ({(e.Channel.Id == e.Guild?.AfkChannel?.Id ? "AFK" : "голосовой")})");
+                }
+            }
+
             if ((e.Channel == Channel || e.Channel?.Id == Channel.Id) && e.User?.Id == DiscordManager.Discord.CurrentUser?.Id)
             {
                 // The same account may be in voice on another device: its voice state updates arrive
@@ -2219,7 +2308,7 @@ namespace Unicord.Universal.Models.Voice
                 }
 
                 var first = _inAppToken == null && _inAppEndpoint == null;
-                VoiceDiagnostics.Log($"Discord выдал голосовой сервер: {e.Endpoint.Split(':')[0]}{(first ? "" : " (повторно)")}");
+                VoiceDiagnostics.Log($"Discord выдал голосовой сервер: {e.Endpoint.Split(':', '/')[0]}{(e.Endpoint.IndexOf('/') > 0 ? " · с маршрутом" : "")}{(first ? "" : " (повторно)")}");
                 var hadClient = _inAppClient != null || _inAppEndpoint != null;
                 _inAppEndpoint = e.Endpoint;
                 _inAppToken = e.VoiceToken;

@@ -97,14 +97,30 @@ namespace DSharpPlus.Entities
         /// </summary>
         /// <exception cref="ServerErrorException">Thrown when Discord is unable to process the request.</exception>
         public async Task JoinThreadAsync()
-            => await this.Discord.ApiClient.JoinThreadAsync(this.Id);
+        {
+            await this.Discord.ApiClient.JoinThreadAsync(this.Id);
+            if (this.CurrentMember == null)
+            {
+                this.CurrentMember = new DiscordThreadChannelMember
+                {
+                    ThreadId = this.Id,
+                    Id = this.Discord.CurrentUser?.Id ?? 0,
+                    _guild_id = this.GuildId ?? 0,
+                    JoinTimeStamp = DateTimeOffset.UtcNow,
+                    Discord = this.Discord
+                };
+            }
+        }
 
         /// <summary>
         /// Makes the current user leave the thread.
         /// </summary>
         /// <exception cref="ServerErrorException">Thrown when Discord is unable to process the request.</exception>
         public async Task LeaveThreadAsync()
-            => await this.Discord.ApiClient.LeaveThreadAsync(this.Id);
+        {
+            await this.Discord.ApiClient.LeaveThreadAsync(this.Id);
+            this.CurrentMember = null;
+        }
 
         /// <summary>
         /// Returns a full list of the thread members in this thread.

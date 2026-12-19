@@ -16,7 +16,47 @@
     xmlns:w1809="http://schemas.microsoft.com/winfx/2006/xaml/presentation?IsApiContractPresent(Windows.Foundation.UniversalApiContract, 7)" xmlns:components="using:Unicord.Universal.Models.Messages.Components"
     x:DefaultBindMode="OneWay">
 
+    <!-- voice message: play/pause, waveform bars that fill while playing, length (time left while playing) -->
+    <DataTemplate x:Key="VoiceMessageTemplate" x:DataType="messages:VoiceMessageViewModel">
+        <Border Background="#1A808080" Padding="6" HorizontalAlignment="Left">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Button Command="{x:Bind PlayCommand}"
+                        Width="40"
+                        Height="40"
+                        Padding="0"
+                        BorderThickness="0"
+                        Foreground="White"
+                        Background="{x:Bind PlayButtonBackground}">
+                    <FontIcon Glyph="{x:Bind Glyph, Mode=OneWay}" FontSize="16"/>
+                </Button>
+                <ItemsControl Grid.Column="1" ItemsSource="{x:Bind Bars}" Height="28" Margin="10,0" VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="messages:VoiceBar">
+                            <Rectangle Width="3" Margin="1,0" VerticalAlignment="Center" Height="{x:Bind Height}" Fill="{x:Bind Fill, Mode=OneWay}"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Grid.Column="2" Text="{x:Bind TimeText, Mode=OneWay}" FontSize="13" MinWidth="30" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            </Grid>
+        </Border>
+    </DataTemplate>
+
+    <DataTemplate x:Key="VoiceMessageAttachmentTemplate" x:DataType="messages:AttachmentViewModel">
+        <ContentControl Content="{x:Bind Voice}" ContentTemplate="{StaticResource VoiceMessageTemplate}"/>
+    </DataTemplate>
+
     <converters:AttachmentTemplateSelector x:Key="AttachmentTemplateSelector"
+                                           VoiceTemplate="{StaticResource VoiceMessageAttachmentTemplate}"
                                            ImageTemplate="{StaticResource DefaultAttachmentImageTemplate}"
                                            VideoTemplate="{StaticResource AttachmentMediaContentTemplate}"
                                            AudioTemplate="{StaticResource AttachmentMediaContentTemplate}"
@@ -606,7 +646,79 @@
         <local:StickerControl Sticker="{Binding}" />
     </DataTemplate>
 
+    <!-- a bot's select menu: picking a choice sends it to the bot -->
+    <DataTemplate x:Key="SelectComponentTemplate" x:DataType="components:SelectComponentViewModel">
+        <ComboBox MinWidth="220"
+                  MaxWidth="360"
+                  Margin="0,4,0,0"
+                  PlaceholderText="{x:Bind Placeholder}"
+                  ItemsSource="{x:Bind Options}"
+                  IsEnabled="{x:Bind CanUse, Mode=OneWay}"
+                  SelectionChanged="{x:Bind OnSelectionChanged}">
+            <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="components:SelectOptionViewModel">
+                    <StackPanel Orientation="Horizontal">
+                        <emoji:EmojiControl Emoji="{x:Bind Emoji}" Size="18" Margin="0,0,8,0" Visibility="{x:Bind HasEmoji}" VerticalAlignment="Center"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{x:Bind Label}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{x:Bind Description}" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Visibility="{x:Bind HasDescription}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </DataTemplate>
+            </ComboBox.ItemTemplate>
+        </ComboBox>
+    </DataTemplate>
+
+    <!-- poll: question, answers as bars with their share (after you vote or when it is over), total and time left -->
+    <DataTemplate x:Key="PollTemplate" x:DataType="messages:PollViewModel">
+        <Border Background="#1A808080" Padding="12,10" Margin="0,6,0,2" MaxWidth="440" HorizontalAlignment="Stretch">
+            <StackPanel>
+                <TextBlock Text="{x:Bind Question}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock Text="{x:Bind Hint}" FontSize="12" Margin="0,2,0,8" Foreground="{ThemeResource ApplicationSecondaryForegroundThemeBrush}"/>
+                <ItemsControl ItemsSource="{x:Bind Answers}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="messages:PollAnswerViewModel">
+                            <Button Command="{x:Bind VoteCommand}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Stretch"
+                                    VerticalContentAlignment="Stretch"
+                                    Padding="0"
+                                    Margin="0,0,0,6"
+                                    MinHeight="40"
+                                    Background="#14808080"
+                                    BorderBrush="{ThemeResource SystemControlForegroundAccentBrush}"
+                                    BorderThickness="{x:Bind Border, Mode=OneWay}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="{x:Bind BarWidth, Mode=OneWay}"/>
+                                        <ColumnDefinition Width="{x:Bind RestWidth, Mode=OneWay}"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Rectangle Fill="{ThemeResource SystemControlBackgroundAccentBrush}" Opacity="0.4"/>
+                                    <Grid Grid.ColumnSpan="2" Padding="10,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Image x:Name="PollAnswerEmoji" x:Load="{x:Bind HasEmojiImage}" Source="{x:Bind EmojiUrl}" Width="20" Height="20" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="{x:Bind Label}" TextWrapping="Wrap" VerticalAlignment="Center" Opacity="{x:Bind LabelOpacity, Mode=OneWay}"/>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
+                                            <FontIcon Glyph="&#xE73E;" FontSize="12" Margin="0,0,6,0" Visibility="{x:Bind CheckVisibility, Mode=OneWay}"/>
+                                            <TextBlock Text="{x:Bind PercentText, Mode=OneWay}" FontWeight="SemiBold"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{x:Bind Footer, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource ApplicationSecondaryForegroundThemeBrush}"/>
+            </StackPanel>
+        </Border>
+    </DataTemplate>
+
     <converters:ComponentTemplateSelector x:Key="ComponentTemplateSelector"
+                                          SelectTemplate="{StaticResource SelectComponentTemplate}"
                                           ActionRowTemplate="{StaticResource ActionRowComponentTemplate}"
                                           PrimaryButtonTemplate="{StaticResource PrimaryButtonComponentTemplate}"
                                           SecondaryButtonTemplate="{StaticResource SecondaryButtonComponentTemplate}"
@@ -711,8 +823,9 @@
                 ContentTemplate="{StaticResource ButtonComponentContentTemplate}"/>
     </DataTemplate>
 
+    <!-- components the app does not handle yet (user, role, channel selects): nothing instead of an error line -->
     <DataTemplate x:Key="FallbackComponentTemplate">
-        <TextBlock Foreground="{ThemeResource ErrorTextForegroundBrush}" Text="This component is broken! Yell at me!" />
+        <Border Visibility="Collapsed"/>
     </DataTemplate>
 
     <Style TargetType="local:StickerControl">
@@ -792,11 +905,33 @@
     <DataTemplate x:Key="MessageContentTemplate" x:DataType="messages:MessageViewModel">
         <UserControl HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                      VerticalAlignment="Stretch" VerticalContentAlignment="Stretch">
-            <Grid x:Name="MainBorder"
-                     ContextFlyout="{StaticResource MessageContextFlyout}"
-                     Background="Transparent"
-                     BorderBrush="Transparent"
-                     BorderThickness="4,0,0,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Grid x:Name="UnreadDivider"
+                      Visibility="{x:Bind FirstUnreadVisibility, Mode=OneWay}"
+                      Margin="12,8,12,4"
+                      HorizontalAlignment="Stretch">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Rectangle Height="1" Fill="#FFE51400" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{x:Bind UnreadDividerText}" FontSize="11" FontWeight="SemiBold"
+                               CharacterSpacing="80" Foreground="#FFE51400" Margin="8,0" VerticalAlignment="Center"/>
+                    <Rectangle Grid.Column="2" Height="1" Fill="#FFE51400" VerticalAlignment="Center"/>
+                </Grid>
+
+                <Grid x:Name="MainBorder"
+                      Grid.Row="1"
+                      ContextFlyout="{StaticResource MessageMenuFlyout}"
+                      Background="Transparent"
+                      BorderBrush="Transparent"
+                      BorderThickness="4,0,0,0">
                 <VisualStateManager.VisualStateGroups>
                     <VisualStateGroup x:Name="Mentions">
                         <VisualState x:Name="NoMention">
@@ -934,6 +1069,17 @@
                             </Rectangle.Fill>
                         </Rectangle>
 
+                        <!-- avatar decoration: static first frame, a little larger than the avatar, only for users who have one -->
+                        <Image x:Name="AvatarDecoration"
+                               x:Load="{x:Bind converters:Static.ShowDecoration(Author.HasAvatarDecoration, State), Mode=OneWay}"
+                               Width="44"
+                               Height="44"
+                               Margin="0,-4,0,0"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Top"
+                               IsHitTestVisible="False"
+                               Source="{x:Bind converters:Static.DecorationImageFromUrl(Author.AvatarDecorationUrl)}"/>
+
                         <Grid x:Name="MessageContent" Grid.Column="1" Margin="8,0,0,0">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
@@ -976,32 +1122,38 @@
                                 <ItemsControl x:Name="EmbedsContainer"
                                               x:Phase="3"
                                               ItemTemplateSelector="{ThemeResource EmbedTemplateSelector}" 
-                                              ItemsSource="{x:Bind Embeds}"
+                                              ItemsSource="{x:Bind Embeds, Mode=OneWay}"
                                               HorizontalAlignment="Left"/>
 
                                 <ItemsControl x:Name="AttachmentsContainer"
                                               x:Phase="3"
                                               ItemTemplate="{ThemeResource DefaultAttachmentTemplate}" 
-                                              ItemsSource="{x:Bind Attachments}"
+                                              ItemsSource="{x:Bind Attachments, Mode=OneWay}"
                                               HorizontalAlignment="Left"/>
 
                                 <ItemsControl x:Name="StickersContainer"
                                               x:Phase="4"
                                               ItemTemplate="{ThemeResource DefaultStickerTemplate}" 
-                                              ItemsSource="{x:Bind Stickers}"
+                                              ItemsSource="{x:Bind Stickers, Mode=OneWay}"
                                               HorizontalAlignment="Left"/>
+
+                                <ContentControl x:Name="PollContainer"
+                                                x:Load="{x:Bind HasPoll}"
+                                                HorizontalContentAlignment="Stretch"
+                                                Content="{x:Bind Poll}"
+                                                ContentTemplate="{StaticResource PollTemplate}"/>
 
                                 <ItemsControl x:Name="ComponentsContainer"
                                               x:Phase="4"
                                               ItemTemplateSelector="{StaticResource ComponentTemplateSelector}" 
-                                              ItemsSource="{x:Bind Components}"
+                                              ItemsSource="{x:Bind Components, Mode=OneWay}"
                                               HorizontalAlignment="Left"/>
 
                                 <ItemsControl x:Name="ReactionsContainer"
                                               x:Phase="3"
                                               Margin="0,4,0,0"
                                               ItemTemplate="{ThemeResource DefaultReactionTemplate}" 
-                                              ItemsSource="{x:Bind Reactions}">
+                                              ItemsSource="{x:Bind Reactions, Mode=OneWay}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
                                             <toolkit:WrapPanel Orientation="Horizontal" HorizontalSpacing="4" VerticalSpacing="4"/>
@@ -1014,6 +1166,7 @@
 
                 </Grid>
             </Grid>
+            </Grid>
         </UserControl>
     </DataTemplate>
 
@@ -1023,7 +1176,27 @@
          role-coloured name, square Metro server tag and bot badge (tapping opens their profile card). -->
     <DataTemplate x:Key="MetroDirectMessageTemplate" x:DataType="messages:MessageViewModel">
         <Grid Padding="12,4,12,4" HorizontalAlignment="Stretch" Background="Transparent">
-            <StackPanel HorizontalAlignment="{x:Bind converters:Static.BubbleAlignment(Author.IsCurrent), Mode=OneWay}"
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Grid Visibility="{x:Bind FirstUnreadVisibility, Mode=OneWay}"
+                  Margin="0,4,0,8"
+                  HorizontalAlignment="Stretch">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Rectangle Height="1" Fill="#FFE51400" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="{x:Bind UnreadDividerText}" FontSize="11" FontWeight="SemiBold"
+                           CharacterSpacing="80" Foreground="#FFE51400" Margin="8,0" VerticalAlignment="Center"/>
+                <Rectangle Grid.Column="2" Height="1" Fill="#FFE51400" VerticalAlignment="Center"/>
+            </Grid>
+
+            <StackPanel Grid.Row="1"
+                        HorizontalAlignment="{x:Bind converters:Static.BubbleAlignment(Author.IsCurrent), Mode=OneWay}"
                         Margin="{x:Bind converters:Static.BubbleMargin(Author.IsCurrent), Mode=OneWay}">
                 <Button x:Name="BubbleAuthor"
                         Visibility="{x:Bind converters:Static.BubbleAuthorVisibility(Channel.Channel, Author.IsCurrent), Mode=OneWay}"
@@ -1034,15 +1207,24 @@
                         Margin="0,2,0,4"
                         HorizontalAlignment="Left">
                     <StackPanel Orientation="Horizontal">
-                        <Grid Width="22" Height="22" Margin="0,0,7,0" Background="#FF262626" VerticalAlignment="Center">
-                            <Image Source="{x:Bind converters:Static.SmallImageFromUrl(Author.AvatarUrl), Mode=OneWay}" Stretch="UniformToFill"/>
+                        <!-- 28 px cell: the 22 px avatar and, over it, the avatar decoration (static), which is drawn larger -->
+                        <Grid Width="28" Height="28" Margin="-3,-3,4,-3" VerticalAlignment="Center">
+                            <Grid Width="22" Height="22" Background="#FF262626" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Image Source="{x:Bind converters:Static.SmallImageFromUrl(Author.AvatarUrl), Mode=OneWay}" Stretch="UniformToFill"/>
+                            </Grid>
+                            <Image x:Name="BubbleAvatarDecoration"
+                                   x:Load="{x:Bind Author.HasAvatarDecoration, Mode=OneWay}"
+                                   Width="28"
+                                   Height="28"
+                                   IsHitTestVisible="False"
+                                   Source="{x:Bind converters:Static.DecorationImageFromUrl(Author.AvatarDecorationUrl)}"/>
                         </Grid>
                         <TextBlock Text="{x:Bind Author.DisplayName, Mode=OneWay}"
                                    FontFamily="Segoe UI"
                                    FontWeight="SemiBold"
                                    FontSize="13"
                                    VerticalAlignment="Center"
-                                   Foreground="{x:Bind converters:Static.BubbleAuthorForeground(Author.Color), Mode=OneWay}"/>
+                                   Foreground="{x:Bind converters:Static.BubbleAuthorBrush(Author.NameColor), Mode=OneWay}"/>
                         <Border Visibility="{x:Bind Author.GuildTagVisibility, Mode=OneWay}"
                                 Background="{ThemeResource GuildTagBackgroundBrush}"
                                 BorderBrush="{ThemeResource GuildTagBorderBrush}"
@@ -1078,7 +1260,7 @@
                 </Button>
                 <Grid x:Name="Bubble"
                       Background="{x:Bind converters:Static.BubbleBackground(Author.IsCurrent), Mode=OneWay}"
-                      ContextFlyout="{StaticResource MessageContextFlyout}"
+                      ContextFlyout="{StaticResource MessageMenuFlyout}"
                       Padding="10,6,10,8">
                     <StackPanel>
                         <TextBlock x:Name="BubbleReply"
@@ -1116,6 +1298,11 @@
                                       ItemTemplate="{ThemeResource DefaultStickerTemplate}"
                                       ItemsSource="{x:Bind Stickers, Mode=OneWay}"
                                       HorizontalAlignment="Left"/>
+                        <ContentControl x:Name="BubblePoll"
+                                        x:Load="{x:Bind HasPoll}"
+                                        HorizontalContentAlignment="Stretch"
+                                        Content="{x:Bind Poll}"
+                                        ContentTemplate="{StaticResource PollTemplate}"/>
                         <ItemsControl x:Name="BubbleComponents"
                                       Visibility="{x:Bind converters:Static.VisibleIf(HasComponents), Mode=OneWay}"
                                       ItemTemplateSelector="{StaticResource ComponentTemplateSelector}"

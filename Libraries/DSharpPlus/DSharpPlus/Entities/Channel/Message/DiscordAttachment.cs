@@ -78,6 +78,14 @@ namespace DSharpPlus.Entities
         [JsonProperty("ephemeral", NullValueHandling = NullValueHandling.Ignore)]
         public bool? Ephemeral { get; internal set; }
 
+        /// <summary>Length of a voice message in seconds.</summary>
+        [JsonProperty("duration_secs", NullValueHandling = NullValueHandling.Ignore)]
+        public double? DurationSeconds { get; internal set; }
+
+        /// <summary>Waveform of a voice message: base64 of up to 256 amplitude bytes.</summary>
+        [JsonProperty("waveform", NullValueHandling = NullValueHandling.Ignore)]
+        public string Waveform { get; internal set; }
+
         internal DiscordAttachment() { }
     }
 }

@@ -21,7 +21,7 @@ namespace Unicord.Universal.Commands.Messages
             if (parameter is not EmojiViewModel emoji || emoji.DiscordEmoji == null)
                 return;
 
-            if (viewModel.Reactions.Any(r => r.IsMe && r.Emoji == emoji))
+            if (viewModel.Reactions != null && viewModel.Reactions.Any(r => r.IsMe && r.Emoji == emoji))
             {
                 await viewModel.Message.DeleteOwnReactionAsync(emoji.DiscordEmoji);
             }

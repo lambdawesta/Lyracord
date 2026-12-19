@@ -232,6 +232,8 @@ namespace DSharpPlus
             to.Locale ??= from.Locale;
             to.Flags ??= from.Flags;
             to.PrimaryGuild ??= from.PrimaryGuild;
+            to.AvatarDecoration ??= from.AvatarDecoration;
+            to.DisplayNameStyles ??= from.DisplayNameStyles;
         }
 
         public virtual async Task InitializeAsync()
@@ -344,6 +346,12 @@ namespace DSharpPlus
             {
                 if (newUser.PrimaryGuild == null && existing.PrimaryGuild != null && string.IsNullOrEmpty(newUser.Username))
                     newUser.PrimaryGuild = existing.PrimaryGuild;
+                // partial user objects (no username) carry no cosmetics: keep the ones already known
+                if (string.IsNullOrEmpty(newUser.Username))
+                {
+                    newUser.AvatarDecoration ??= existing.AvatarDecoration;
+                    newUser.DisplayNameStyles ??= existing.DisplayNameStyles;
+                }
                 return newUser;
             });
 

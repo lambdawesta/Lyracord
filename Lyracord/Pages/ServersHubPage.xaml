@@ -59,6 +59,16 @@
                         Margin="0,0,2,0">
                     <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8FA;" FontSize="20"/>
                 </Button>
+                <Button x:Name="NewGroupButton"
+                        Click="NewGroup_Click"
+                        Visibility="Collapsed"
+                        Background="Transparent"
+                        Foreground="{ThemeResource HubForeground}"
+                        BorderThickness="0"
+                        Width="44" Height="44"
+                        Padding="0">
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE902;" FontSize="20"/>
+                </Button>
                 <Button x:Name="JoinServerButton"
                         Click="JoinServer_Click"
                         Background="Transparent"
@@ -121,6 +131,41 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel x:Name="FriendsList" Margin="0,0,0,24"/>
                 </ScrollViewer>
+            </PivotItem>
+            <PivotItem x:Uid="/Metro/ServersTabMentions" Header="упоминания" Margin="12,8,12,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <CheckBox x:Name="MentionsEveryoneCheck" IsChecked="True" MinWidth="0" Margin="0,0,14,0"/>
+                            <CheckBox x:Name="MentionsRolesCheck" IsChecked="True" MinWidth="0"/>
+                        </StackPanel>
+                        <Button x:Name="MentionsRefreshButton"
+                                Grid.Column="1"
+                                Click="MentionsRefresh_Click"
+                                Background="Transparent"
+                                Foreground="{ThemeResource HubForeground}"
+                                BorderThickness="0"
+                                Width="38" Height="38"
+                                Padding="0">
+                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE72C;" FontSize="16"/>
+                        </Button>
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="0,0,0,24">
+                            <ProgressRing x:Name="MentionsLoading" Width="28" Height="28" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,8,0,8"/>
+                            <TextBlock x:Name="MentionsEmptyText" Visibility="Collapsed" FontSize="16" Foreground="{ThemeResource HubForeground}" Opacity="0.6" Margin="0,8,0,0"/>
+                            <StackPanel x:Name="MentionsList"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
             </PivotItem>
         </Pivot>
     </Grid>

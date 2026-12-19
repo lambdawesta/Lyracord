@@ -33,13 +33,7 @@ namespace Unicord.Universal.Resources.Controls
             if (args.NewValue is not MessageViewModel message || message.Author == null || message.Author.AvatarUrl == null)
                 return;
 
-            imageBrush.ImageSource = new BitmapImage
-            {
-                UriSource = new Uri(message.Author.AvatarUrl),
-                DecodePixelHeight = 36,
-                DecodePixelWidth = 36,
-                DecodePixelType = DecodePixelType.Logical
-            };
+            imageBrush.ImageSource = Services.ImageDiskCache.GetOrCreateBitmap(message.Author.AvatarUrl, 36);
         }
     }
 }

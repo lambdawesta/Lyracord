@@ -287,6 +287,7 @@ namespace Unicord.Universal.Parsers.Markdown.Inlines
 
         // A list of characters that can be escaped.
         private static readonly char[] _escapeCharacters = new char[] { '\\', '`', '*', '_', '{', '}', '[', ']', '(', ')', '#', '+', '-', '.', '!', '|', '~', '^', '&', ':', '<', '>', '/' };
+        private static readonly char[] _escapeOrEntityChars = new char[] { '\\', '&' };
 
         /// <summary>
         /// Parses unformatted text.
@@ -306,7 +307,7 @@ namespace Unicord.Universal.Parsers.Markdown.Inlines
             while (searchPos < end)
             {
                 // Look for the next backslash.
-                int sequenceStartIndex = markdown.IndexOfAny(new char[] { '\\', '&' }, searchPos, end - searchPos);
+                int sequenceStartIndex = markdown.IndexOfAny(_escapeOrEntityChars, searchPos, end - searchPos);
                 if (sequenceStartIndex == -1)
                 {
                     break;
