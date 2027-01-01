@@ -302,7 +302,8 @@ namespace DSharpPlus
                     case "message_ack":
                         cid = (ulong)dat["channel_id"];
                         var mid = (ulong)dat["message_id"];
-                        await this.OnMessageAckEventAsync(this.InternalGetCachedChannel(cid), mid).ConfigureAwait(false);
+                        await this.OnMessageAckEventAsync(this.InternalGetCachedChannel(cid) ?? this.InternalGetCachedThread(cid), mid,
+                            (int?)dat["mention_count"], (bool?)dat["manual"] == true).ConfigureAwait(false);
                         break;
 
                     case "message_create":
@@ -352,7 +353,7 @@ namespace DSharpPlus
                             }
                         }
 
-                        await this.OnMessageUpdateEventAsync(dat.ToDiscordObject<DiscordMessage>(), dat["author"]?.ToDiscordObject<TransportUser>(), mbr, refUsr, refMbr).ConfigureAwait(false);
+                        await this.OnMessageUpdateEventAsync(dat, dat["author"]?.ToDiscordObject<TransportUser>(), mbr, refUsr, refMbr).ConfigureAwait(false);
                         break;
 
                     // delete event does *not* include message object
@@ -1696,47 +1697,45 @@ namespace DSharpPlus
 
         #region Message
 
-        internal async Task OnMessageAckEventAsync(DiscordChannel chn, ulong messageId)
+        private DiscordReadState GetMessageReadState(ulong channelId)
+            => this._readStates.TryGetValue(channelId, out var state)
+                ? state
+                : this._readStates.GetOrAdd(channelId, new DiscordReadState { Id = channelId, Discord = this });
+
+        internal async Task OnMessageAckEventAsync(DiscordChannel chn, ulong messageId, int? mentionCount = null, bool manual = false)
         {
             if (chn == null) return;
 
+            var state = this.GetMessageReadState(chn.Id);
+            // A delayed ACK must not undo newer reads. Manual "mark unread" can move backwards.
+            if (!manual && messageId < state.LastMessageId)
+                return;
+
             if (this.MessageCache == null || !this.MessageCache.TryGet(xm => xm.Id == messageId && xm.ChannelId == chn.Id, out var msg))
-            {
-                msg = new DiscordMessage
-                {
-                    Id = messageId,
-                    ChannelId = chn.Id,
-                    Discord = this,
-                };
-            }
+                msg = new DiscordMessage { Id = messageId, ChannelId = chn.Id, Discord = this };
 
-            if (this.ReadStates.TryGetValue(chn.Id, out var state))
-            {
-                state.LastMessageId = messageId;
+            state.LastMessageId = messageId;
+            if (messageId > chn.LastMessageId.GetValueOrDefault())
+                chn.LastMessageId = messageId;
+            if (mentionCount.HasValue)
+                state.MentionCount = mentionCount.Value;
+            else if (messageId == chn.LastMessageId)
                 state.MentionCount = 0;
-            }
-            else
-            {
-                state = new DiscordReadState
-                {
-                    Id = chn.Id,
-                    LastMessageId = messageId,
-                    MentionCount = 0
-                };
-            }
 
-            this._readStates[chn.Id] = state;
-
-            await this._readStateUpdated.InvokeAsync(this, new ReadStateUpdateEventArgs() { ReadState = state }).ConfigureAwait(false);
-
-
+            await this._readStateUpdated.InvokeAsync(this, new ReadStateUpdateEventArgs { ReadState = state }).ConfigureAwait(false);
             await this._messageAcknowledged.InvokeAsync(this, new MessageAcknowledgeEventArgs { Message = msg }).ConfigureAwait(false);
         }
 
         internal async Task OnMessageCreateEventAsync(DiscordMessage message, TransportUser author, TransportMember member, TransportUser referenceAuthor, TransportMember referenceMember)
         {
             message.Discord = this;
-            this.PopulateMessageReactionsAndCache(message, author, member);
+            // Replayed events may already be in the REST / gateway cache. Reuse that
+            // object so future updates cannot leave a second, stale copy in the buffer.
+            if (this.MessageCache != null && message.Channel?.LastMessageId >= message.Id
+                && this.MessageCache.TryGet(m => m.Id == message.Id && m.ChannelId == message.ChannelId, out var existing))
+                message = existing;
+            else
+                this.PopulateMessageReactionsAndCache(message, author, member);
             message.PopulateMentions();
 
             if (message.Channel == null && message.ChannelId == default)
@@ -1768,41 +1767,53 @@ namespace DSharpPlus
 
         private async Task UpdateMessageReadStatesAsync(DiscordMessage message)
         {
-            if (this.ReadStates.TryGetValue(message.ChannelId, out var readState))
-            {
-                if (message.Author.Id != this.CurrentUser.Id)
-                {
-                    if (message.MentionEveryone || message.MentionedUsers.Any(u => u?.Id == this.CurrentUser.Id) || message.Channel is DiscordDmChannel)
-                    {
-                        readState.MentionCount += 1;
-                    }
-                }
-                else
-                {
-                    readState.MentionCount = 0;
-                    readState.LastMessageId = message.Id;
-                }
+            var channel = message.Channel;
+            if (channel == null || channel.Id == 0 || message.Id == 0)
+                return;
 
-                await _readStateUpdated.InvokeAsync(this, new ReadStateUpdateEventArgs() { ReadState = readState })
-                    .ConfigureAwait(false);
+            // Channel activity and the user's read cursor are independent. CHANNEL_CREATE can
+            // already contain the first DM's ID before we have a read state for that channel.
+            var latest = channel.LastMessageId.GetValueOrDefault();
+            if (message.Id < latest || (message.Id == latest && this._readStates.ContainsKey(channel.Id)))
+                return;
+
+            channel.LastMessageId = message.Id;
+            var state = this.GetMessageReadState(channel.Id);
+            if (message.Id > state.LastMessageId)
+            {
+                if (message.Author?.Id == this.CurrentUser.Id)
+                {
+                    state.MentionCount = 0;
+                    state.LastMessageId = message.Id;
+                }
+                else if (channel is DiscordDmChannel || channel.Type is ChannelType.Private or ChannelType.Group
+                    || message.MentionEveryone || message.MentionedUsers.Any(u => u?.Id == this.CurrentUser.Id))
+                {
+                    state.MentionCount++;
+                }
             }
+
+            await this._readStateUpdated.InvokeAsync(this, new ReadStateUpdateEventArgs { ReadState = state }).ConfigureAwait(false);
         }
 
-        internal async Task OnMessageUpdateEventAsync(DiscordMessage message, TransportUser author, TransportMember member, TransportUser referenceAuthor, TransportMember referenceMember)
+        private async Task OnMessageUpdateEventAsync(JObject data, TransportUser author, TransportMember member, TransportUser referenceAuthor, TransportMember referenceMember)
         {
-            DiscordGuild guild;
-
+            var message = data.ToDiscordObject<DiscordMessage>();
             message.Discord = this;
-            var event_message = message;
+            var ea = new MessageUpdateEventArgs(data) { Message = message };
 
-            DiscordMessage oldmsg = null;
-            if (this.Configuration.MessageCacheSize == 0
-                || this.MessageCache == null
-                || !this.MessageCache.TryGet(xm => xm.Id == event_message.Id && xm.ChannelId == event_message.ChannelId, out message)) // previous message was not in cache
+            if (this.MessageCache != null && this.MessageCache.TryGet(xm => xm.Id == message.Id && xm.ChannelId == message.ChannelId, out var cached))
             {
-                message = event_message;
-                this.PopulateMessageReactionsAndCache(message, author, member);
-                guild = message.Channel?.Guild;
+                ea.MessageBefore = new DiscordMessage(cached) { MentionEveryone = cached.MentionEveryone, Components = cached.Components };
+                ea.ApplyTo(cached);
+                message = cached;
+            }
+            else
+            {
+                // A partial event must not replace a complete message on a later REST fetch.
+                this.UpdateMessage(message, author, message.Channel?.Guild ?? this.InternalGetCachedGuild(message._guildId), member);
+                foreach (var reaction in message._reactions)
+                    reaction.Emoji.Discord = this;
 
                 if (message.ReferencedMessage != null)
                 {
@@ -1810,47 +1821,13 @@ namespace DSharpPlus
                     this.PopulateMessageReactionsAndCache(message.ReferencedMessage, referenceAuthor, referenceMember);
                     message.ReferencedMessage.PopulateMentions();
                 }
-            }
-            else // previous message was fetched in cache
-            {
-                oldmsg = new DiscordMessage(message);
-
-                // cached message is updated with information from the event message
-                guild = message.Channel?.Guild;
-                message.EditedTimestamp = event_message.EditedTimestamp;
-                if (event_message.Content != null)
-                    message.Content = event_message.Content;
-                message._embeds.Clear();
-                message._embeds.AddRange(event_message._embeds);
-                message._attachments.Clear();
-                message._attachments.AddRange(event_message._attachments);
-                message.Pinned = event_message.Pinned;
-                message.IsTTS = event_message.IsTTS;
-                if (event_message.Components != null)
-                    message.Components = event_message.Components;
-                if (event_message.Poll != null)
-                    message.Poll = event_message.Poll;
-
-                // Mentions
-                message._mentionedUsers.Clear();
-                message._mentionedUsers.AddRange(event_message._mentionedUsers ?? new());
-                message._mentionedRoles.Clear();
-                message._mentionedRoles.AddRange(event_message._mentionedRoles ?? new());
-                message._mentionedChannels.Clear();
-                message._mentionedChannels.AddRange(event_message._mentionedChannels ?? new());
-                message.MentionEveryone = event_message.MentionEveryone;
+                message.PopulateMentions();
             }
 
-            message.PopulateMentions();
-
-            var ea = new MessageUpdateEventArgs
-            {
-                Message = message,
-                MessageBefore = oldmsg,
-                MentionedUsers = new ReadOnlyCollection<DiscordUser>(message._mentionedUsers),
-                MentionedRoles = message._mentionedRoles != null ? new ReadOnlyCollection<DiscordRole>(message._mentionedRoles) : null,
-                MentionedChannels = message._mentionedChannels != null ? new ReadOnlyCollection<DiscordChannel>(message._mentionedChannels) : null
-            };
+            ea.Message = message;
+            ea.MentionedUsers = message._mentionedUsers.AsReadOnly();
+            ea.MentionedRoles = message._mentionedRoles?.AsReadOnly();
+            ea.MentionedChannels = message._mentionedChannels?.AsReadOnly();
             await this._messageUpdated.InvokeAsync(this, ea).ConfigureAwait(false);
         }
 

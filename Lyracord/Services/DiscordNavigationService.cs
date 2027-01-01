@@ -35,6 +35,12 @@ namespace Unicord.Universal.Services
         private SystemNavigationManager _navigation;
         private Stack<NavigationEvent> _navigationStack;
 
+        protected override void OnReset()
+        {
+            if (_navigation != null)
+                _navigation.BackRequested -= OnBackRequested;
+        }
+
         protected override void Initialise()
         {
             base.Initialise();
@@ -69,7 +75,6 @@ namespace Unicord.Universal.Services
         }
 
         // TODO: this is kinda bad and should really be more in DiscordPageModel
-        // TODO: messageID currently unused, here for forward compatbility
         /// <summary>
         /// Forum and media channels open the forum page. The page needs a <see cref="DiscordForumChannel"/>; a cached
         /// forum that is a plain channel object (seen on the phone) opened the text chat page, which refused it.
@@ -101,10 +106,11 @@ namespace Unicord.Universal.Services
         /// the same check of age-restricted channels as <see cref="NavigateAsync"/>: Windows Hello, then the age
         /// gate until the user has agreed. False when the check was not passed.
         /// </summary>
-        internal static async Task<bool> OpenChatAsync(Windows.UI.Xaml.Controls.Frame frame, DiscordChannel channel)
+        internal static async Task<bool> OpenChatAsync(Windows.UI.Xaml.Controls.Frame frame, DiscordChannel channel, ulong messageId = 0)
         {
             if (frame == null || channel == null)
                 return false;
+            object destination = messageId == 0 ? (object)channel : new ChannelPage.MessageTarget(channel, messageId);
             if (channel.IsNSFW)
             {
                 var loader = ResourceLoader.GetForViewIndependentUse();
@@ -112,17 +118,37 @@ namespace Unicord.Universal.Services
                     return false;
                 if (App.RoamingSettings.Read($"NSFW_{channel.Id}", false) == false || !App.RoamingSettings.Read($"NSFW_All", false))
                 {
-                    frame.Navigate(typeof(AgeGatePage), channel);
+                    frame.Navigate(typeof(AgeGatePage), destination);
                     return true;
                 }
             }
-            frame.Navigate(PageFor(channel), channel);
+            frame.Navigate(PageFor(channel), destination);
             return true;
         }
 
         internal async Task NavigateAsync(DiscordChannel channel, bool skipPreviousDm = false, ulong messageID = 0)
         {
             channel = await PrepareForumAsync(channel);
+            object destination = channel;
+            if (messageID != 0 && channel != null)
+            {
+                if (!channel.IsText() && !channel.IsVoice())
+                    return;
+                var frame = _discordPage?.MainFrame ?? _mainPage.RootFrame;
+                SplitPaneService.GetForCurrentView().CloseAllPanes();
+                if (frame.Content is ChannelPage current && current.ViewModel?.Id == channel.Id)
+                {
+                    await current.JumpToMessageAsync(messageID);
+                    return;
+                }
+                // A message link in a voice channel opens its text chat, never a call.
+                if (channel.IsVoice())
+                {
+                    await OpenChatAsync(frame, channel, messageID);
+                    return;
+                }
+                destination = new ChannelPage.MessageTarget(channel, messageID);
+            }
 
             // TODO: handle this navigation in the main window
             var window = WindowingService.Current.GetHandle(_mainPage);
@@ -147,9 +173,9 @@ namespace Unicord.Universal.Services
                     if (await WindowsHelloManager.VerifyAsync(Constants.VERIFY_NSFW, loader.GetString("VerifyNSFWDisplayReason")))
                     {
                         if (App.RoamingSettings.Read($"NSFW_{channel.Id}", false) == false || !App.RoamingSettings.Read($"NSFW_All", false))
-                            _mainPage.RootFrame.Navigate(typeof(AgeGatePage), channel);
+                            _mainPage.RootFrame.Navigate(typeof(AgeGatePage), destination);
                         else
-                            _mainPage.RootFrame.Navigate(PageFor(channel), channel);
+                            _mainPage.RootFrame.Navigate(PageFor(channel), destination);
                     }
                 }
                 else
@@ -157,7 +183,7 @@ namespace Unicord.Universal.Services
                     if (channel is DiscordForumChannel forum)
                         _mainPage.RootFrame.Navigate(typeof(ForumChannelPage), forum);
                     else
-                        _mainPage.RootFrame.Navigate(typeof(ChannelPage), channel);
+                        _mainPage.RootFrame.Navigate(typeof(ChannelPage), destination);
                 }
 
                 _mainPage.HideCustomOverlay();
@@ -195,7 +221,7 @@ namespace Unicord.Universal.Services
                 return;
             }
 
-            if ((_discordPageModel.CurrentChannel != channel || !(_discordPage.MainFrame.Content is ChannelPage)) && !channel.IsVoice())
+            if ((messageID != 0 || _discordPageModel.CurrentChannel != channel || !(_discordPage.MainFrame.Content is ChannelPage)) && !channel.IsVoice())
             {
 
                 _discordPageModel.Navigating = true;
@@ -238,11 +264,11 @@ namespace Unicord.Universal.Services
                     {
                         if (App.RoamingSettings.Read($"NSFW_{channel.Id}", false) == false || !App.RoamingSettings.Read($"NSFW_All", false))
                         {
-                            _discordPage.MainFrame.Navigate(typeof(AgeGatePage), channel);
+                            _discordPage.MainFrame.Navigate(typeof(AgeGatePage), destination);
                         }
                         else
                         {
-                            _discordPage.MainFrame.Navigate(PageFor(channel), channel);
+                            _discordPage.MainFrame.Navigate(PageFor(channel), destination);
                         }
                     }
                 }
@@ -254,7 +280,7 @@ namespace Unicord.Universal.Services
                     }
                     else
                     {
-                        _discordPage.MainFrame.Navigate(typeof(ChannelPage), channel);
+                        _discordPage.MainFrame.Navigate(typeof(ChannelPage), destination);
                     }
                 }
 

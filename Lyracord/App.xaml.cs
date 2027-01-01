@@ -63,16 +63,9 @@ namespace Unicord.Universal
             Services.ImageDiskCache.Warmup();
             MigratePreV2Settings();
 
-            var theme = (ElementTheme)LocalSettings.Read(REQUESTED_COLOUR_SCHEME, (int)ElementTheme.Default);
-            switch (theme)
-            {
-                case ElementTheme.Light:
-                    RequestedTheme = ApplicationTheme.Light;
-                    break;
-                case ElementTheme.Dark:
-                    RequestedTheme = ApplicationTheme.Dark;
-                    break;
-            }
+            // Lyracord 2.1.2: Metro is always dark (AMOLED black), whatever the phone's own scheme; the light scheme
+            // was left untested and the Appearance settings are gone
+            RequestedTheme = ApplicationTheme.Dark;
 
             Suspending += OnSuspending;
             Resuming += OnResuming;
@@ -91,19 +84,37 @@ namespace Unicord.Universal
                 var v = Windows.ApplicationModel.Package.Current.Id.Version;
                 Services.VoiceDiagnostics.Log($"==== запуск Lyracord {v.Major}.{v.Minor}.{v.Build}.{v.Revision}, память: {Services.VoiceDiagnostics.MemoryText()}");
                 Services.VoiceDiagnostics.StartMemoryWatch();
-                // the system closes an app over its memory limit without any exception: say in the log when it gets close
-                Windows.System.MemoryManager.AppMemoryUsageIncreased += (s, a) =>
-                {
-                    var level = Windows.System.MemoryManager.AppMemoryUsageLevel;
-                    if (level == Windows.System.AppMemoryUsageLevel.High || level == Windows.System.AppMemoryUsageLevel.OverLimit)
-                        Services.VoiceDiagnostics.Log($"Память: уровень {level}, {Services.VoiceDiagnostics.MemoryText()}");
-                };
+                Windows.System.MemoryManager.AppMemoryUsageIncreased += (s, a) => UpdateMemoryPressure();
+                Windows.System.MemoryManager.AppMemoryUsageDecreased += (s, a) => UpdateMemoryPressure();
                 Windows.System.MemoryManager.AppMemoryUsageLimitChanging += (s, a) =>
+                {
                     Services.VoiceDiagnostics.Log($"Память: лимит меняется {a.OldLimit / 1048576} → {a.NewLimit / 1048576} МБ, {Services.VoiceDiagnostics.MemoryText()}");
+                    if (a.NewLimit < a.OldLimit)
+                        UpdateMemoryPressure(a.NewLimit);
+                };
+                UpdateMemoryPressure();
             }
             catch (Exception) { }
 
             Debug.WriteLine("Welcome to Lyracord!");
+        }
+
+        private static void UpdateMemoryPressure(ulong nextLimit = 0)
+        {
+            try
+            {
+                var level = Windows.System.MemoryManager.AppMemoryUsageLevel;
+                var high = level == Windows.System.AppMemoryUsageLevel.High || level == Windows.System.AppMemoryUsageLevel.OverLimit;
+                if (nextLimit > 0 && Windows.System.MemoryManager.AppMemoryUsage >= nextLimit * 3 / 4)
+                    high = true;
+                LiteModeService.SetMemoryPressure(high);
+                if (high)
+                {
+                    LiteModeService.TrimCaches();
+                    VoiceDiagnostics.Log($"Память: уровень {level}, временный лёгкий режим, {VoiceDiagnostics.MemoryText()}");
+                }
+            }
+            catch (Exception ex) { VoiceDiagnostics.Log("Память: ограничение кэша", ex); }
         }
 
         private static void MigratePreV2Settings()
@@ -406,6 +417,7 @@ namespace Unicord.Universal
         /// <param name="e">Details about the suspend request.</param>
         private void OnEnteredBackground(object sender, EnteredBackgroundEventArgs e)
         {
+            Services.VoiceDiagnostics.PauseMemoryWatch(true);
             if (Models.Voice.VoiceConnectionModel.HasActiveInAppCall)
             {
                 Services.VoiceDiagnostics.Log("Приложение перешло в фон во время звонка (экран заблокирован или свёрнуто)");
@@ -415,6 +427,8 @@ namespace Unicord.Universal
 
         private void OnLeavingBackground(object sender, LeavingBackgroundEventArgs e)
         {
+            Services.VoiceDiagnostics.PauseMemoryWatch(false);
+            UpdateMemoryPressure();
             if (Models.Voice.VoiceConnectionModel.HasActiveInAppCall)
             {
                 Services.VoiceDiagnostics.Log("Приложение вернулось на экран во время звонка");
@@ -427,20 +441,29 @@ namespace Unicord.Universal
         {
             var deferral = e.SuspendingOperation.GetDeferral();
 
-            var inVoiceCall = Models.Voice.VoiceConnectionModel.HasActiveInAppCall;
-            if (inVoiceCall)
+            try
             {
-                Services.VoiceDiagnostics.Log("Suspending во время активного звонка — шлюз Discord не разрываю");
-                Services.VoiceDiagnostics.Flush();
-            }
-            else if (DiscordManager.Discord != null)
-            {
-                temporaryCache = DiscordManager.Discord;
-                await DiscordManager.Discord.DisconnectAsync(4002);
-            }
+                if (Models.Voice.VoiceConnectionModel.HasActiveInAppCall)
+                {
+                    Services.VoiceDiagnostics.Log("Suspending во время активного звонка — шлюз Discord не разрываю");
+                    Services.VoiceDiagnostics.Flush();
+                }
+                else if (DiscordManager.Discord is DiscordClient client)
+                {
+                    temporaryCache = client;
+                    await client.DisconnectAsync(4002);
+                }
 
-            await Logger.OnSuspendingAsync();
-            deferral.Complete();
+                await Logger.OnSuspendingAsync();
+            }
+            catch (Exception ex)
+            {
+                Services.VoiceDiagnostics.Log("Приостановка приложения", ex);
+            }
+            finally
+            {
+                deferral.Complete();
+            }
         }
 
         private async void OnResuming(object sender, object e)
@@ -454,9 +477,16 @@ namespace Unicord.Universal
 
             var cached = temporaryCache;
             temporaryCache = null;
-            if (cached != null)
+            if (cached == null || !ReferenceEquals(cached, DiscordManager.Discord))
+                return;
+
+            try
             {
                 await cached.ConnectAsync();
+            }
+            catch (Exception ex)
+            {
+                Services.VoiceDiagnostics.Log("Подключение после возврата из фона", ex);
             }
         }
 
@@ -502,7 +532,10 @@ namespace Unicord.Universal
                 AccountManager.ActiveAccountId = 0;
             }
 
+            Services.VoiceMessages.ClearCache(stopPlayback: true);
+            Services.ImageDiskCache.TrimMemoryCache();
             DiscordNavigationService.Reset();
+            SplitPaneService.Reset();
             FullscreenService.Reset();
             OverlayService.Reset();
             SettingsService.Reset();
@@ -540,7 +573,10 @@ namespace Unicord.Universal
             // the background process's copy (encrypted, and Unicord's old plain-text one)
             TokenStore.Clear();
 
+            Services.VoiceMessages.ClearCache(stopPlayback: true);
+            Services.ImageDiskCache.TrimMemoryCache();
             DiscordNavigationService.Reset();
+            SplitPaneService.Reset();
             FullscreenService.Reset();
             OverlayService.Reset();
             SettingsService.Reset();

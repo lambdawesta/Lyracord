@@ -2056,21 +2056,22 @@ namespace Unicord.Universal.Models.Voice
             if (frame == null || frame.UserId == 0 || !ReferenceEquals(sender, _inAppClient))
                 return;
 
-            var isNew = false;
-            var feed = _remoteVideos.GetOrAdd(frame.UserId, uid =>
+            if (!_remoteVideos.TryGetValue(frame.UserId, out var feed))
             {
-                isNew = true;
-                return new RemoteVideoFeed(uid);
-            });
-
-            if (isNew)
-            {
-                if (Channel?.Guild == null && frame.UserId != discord.CurrentUser?.Id)
-                    _ = discord.EnsurePrivateVoiceParticipantAsync(Channel.Id, frame.UserId);
-                RemoteVideoChanged?.Invoke(this, frame.UserId);
+                feed = new RemoteVideoFeed(frame.UserId);
+                if (_remoteVideos.TryAdd(frame.UserId, feed))
+                {
+                    if (Channel?.Guild == null && frame.UserId != discord.CurrentUser?.Id)
+                        _ = discord.EnsurePrivateVoiceParticipantAsync(Channel.Id, frame.UserId);
+                    RemoteVideoChanged?.Invoke(this, frame.UserId);
+                }
+                else if (!_remoteVideos.TryGetValue(frame.UserId, out feed))
+                    return;
             }
 
-            feed.Enqueue(frame, RequestRemoteVideoKeyFrame);
+            // Hidden cameras only need roster state. Avoid even a delegate allocation per frame.
+            if (feed.IsAttached)
+                feed.Enqueue(frame, RequestRemoteVideoKeyFrame);
         }
 
         private void OnNativeRemoteVideoStateChanged(object sender, string value)

@@ -475,7 +475,7 @@
     <value>Оформление</value>
   </data>
   <data name="Settings_Appearance_Desc" xml:space="preserve">
-    <value>Тема и цвета приложения</value>
+    <value>Светлая или тёмная схема</value>
   </data>
   <data name="Settings_Media" xml:space="preserve">
     <value>Медиа</value>
@@ -937,7 +937,16 @@
     <value>Удалить</value>
   </data>
   <data name="About_Changes" xml:space="preserve">
-    <value># 2.1.0
+    <value># 2.2.0
+В «Активности» собраны непрочитанные чаты, избранное и черновики. На главном экране можно закрепить до четырёх чатов.
+Смахните сообщение вправо для ответа или дважды коснитесь его, чтобы выбрать одну из шести реакций.
+Коснитесь цитаты, чтобы перейти к оригиналу. Кнопка «Назад» возвращает по цепочке ответов. Место чтения сохраняется после перезапуска.
+Сохраняйте сообщения в закладки на устройстве, ищите их по тексту и распределяйте по папкам.
+Голосовые можно прослушать до отправки, перематывать по волне и воспроизводить со скоростью 1×, 1,5× или 2×.
+В настройках «Звуки» доступны темы «Тёплый», «Капли» и «Волна», общая громкость и отдельные переключатели для четырёх сигналов.
+Улучшены загрузка картинок и стикеров, повторное подключение после выхода из фона и сохранение прав при редактировании ролей.
+Клиент использует тёмную тему Metro, ограничивает кэш и временно включает лёгкий режим при нехватке памяти.
+# 2.1.0
 Боты и slash-команды: введите «/» — команды ботов с параметрами (текст, числа, варианты, участники, каналы, роли, файлы) и подсказками бота при вводе; кнопки, меню и формы ботов; команды приложений для сообщения и его автора в меню сообщения
 Опросы (создание, голосование, результаты вживую), голосовые сообщения (запись и проигрыватель с волной) и пересылка сообщений
 Серверы: события, редактор ролей (название, цвет, права, порядок, удаление) и роли участников, журнал аудита с фильтром, приглашения со сроком и лимитом, изменение сервера и выход из него, уведомления сервера и каналов
@@ -1540,6 +1549,99 @@ Rich Presence: статус «Lyracord · Windows 10 Mobile» в Discord (вкл
   <data name="Forward_Failed" xml:space="preserve">
     <value>Не удалось переслать сообщение туда.</value>
   </data>
+  <data name="Common_Error" xml:space="preserve">
+    <value>Ошибка</value>
+  </data>
+  <data name="Reaction_Failed" xml:space="preserve">
+    <value>Не удалось изменить реакцию. Попробуйте ещё раз.</value>
+  </data>
+  <data name="ServersTabBookmarks.Header" xml:space="preserve">
+    <value>закладки</value>
+  </data>
+  <data name="MsgMenu_Bookmark" xml:space="preserve">
+    <value>В закладки</value>
+  </data>
+  <data name="MsgMenu_Unbookmark" xml:space="preserve">
+    <value>Убрать из закладок</value>
+  </data>
+  <data name="Bookmarks_All" xml:space="preserve">
+    <value>Все закладки</value>
+  </data>
+  <data name="Bookmarks_Unfiled" xml:space="preserve">
+    <value>Без папки</value>
+  </data>
+  <data name="Bookmarks_Empty" xml:space="preserve">
+    <value>Здесь появятся закладки из меню сообщений. Они хранятся на этом устройстве.</value>
+  </data>
+  <data name="Bookmarks_FolderEmpty" xml:space="preserve">
+    <value>В этой папке пока нет закладок.</value>
+  </data>
+  <data name="Bookmarks_NewFolder" xml:space="preserve">
+    <value>Создать папку</value>
+  </data>
+  <data name="Bookmarks_FolderName" xml:space="preserve">
+    <value>Название папки</value>
+  </data>
+  <data name="Bookmarks_RenameFolder" xml:space="preserve">
+    <value>Переименовать папку</value>
+  </data>
+  <data name="Bookmarks_DeleteFolder" xml:space="preserve">
+    <value>Удалить папку</value>
+  </data>
+  <data name="Bookmarks_DeleteFolderConfirm" xml:space="preserve">
+    <value>Удалить папку «{0}»? Закладки останутся в общем списке.</value>
+  </data>
+  <data name="Bookmarks_Move" xml:space="preserve">
+    <value>Переместить в папку</value>
+  </data>
+  <data name="Bookmarks_Unfile" xml:space="preserve">
+    <value>Убрать из папки</value>
+  </data>
+  <data name="Bookmarks_Open" xml:space="preserve">
+    <value>Открыть оригинал</value>
+  </data>
+  <data name="Bookmarks_More" xml:space="preserve">
+    <value>Действия</value>
+  </data>
+  <data name="Bookmarks_Duplicate" xml:space="preserve">
+    <value>Папка с таким названием уже есть.</value>
+  </data>
+  <data name="Bookmarks_Error" xml:space="preserve">
+    <value>Не удалось прочитать или сохранить закладки.</value>
+  </data>
+  <data name="Bookmarks_Unavailable" xml:space="preserve">
+    <value>Не удалось открыть исходное сообщение. Проверьте подключение и доступ к чату.</value>
+  </data>
+  <data name="Voice_Stop" xml:space="preserve">
+    <value>Стоп</value>
+  </data>
+  <data name="Voice_Listen" xml:space="preserve">
+    <value>Прослушать</value>
+  </data>
+  <data name="Voice_Pause" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="Voice_Delete" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="Voice_Send" xml:space="preserve">
+    <value>Отправить</value>
+  </data>
+  <data name="Voice_Sending" xml:space="preserve">
+    <value>Отправка…</value>
+  </data>
+  <data name="Voice_Encoding" xml:space="preserve">
+    <value>Обработка…</value>
+  </data>
+  <data name="Voice_PreviewFailed" xml:space="preserve">
+    <value>Не удалось воспроизвести запись. Попробуйте ещё раз.</value>
+  </data>
+  <data name="Voice_PlaybackSpeed" xml:space="preserve">
+    <value>Скорость воспроизведения</value>
+  </data>
+  <data name="Voice_Seek" xml:space="preserve">
+    <value>Коснитесь волны, чтобы перемотать</value>
+  </data>
   <data name="Voice_RecordFailedTitle" xml:space="preserve">
     <value>Запись не началась</value>
   </data>
@@ -1800,6 +1902,21 @@ Rich Presence: статус «Lyracord · Windows 10 Mobile» в Discord (вкл
   </data>
   <data name="Picker_StickersEmpty" xml:space="preserve">
     <value>Нет доступных стикеров.</value>
+  </data>
+  <data name="Chat_FileUnavailable" xml:space="preserve">
+    <value>Не удалось прикрепить файл</value>
+  </data>
+  <data name="Chat_FileRetry" xml:space="preserve">
+    <value>Проверьте, доступен ли файл, и выберите его ещё раз.</value>
+  </data>
+  <data name="Chat_SendUnconfirmedTitle" xml:space="preserve">
+    <value>Отправка не подтверждена</value>
+  </data>
+  <data name="Chat_SendUnconfirmed" xml:space="preserve">
+    <value>Проверьте историю чата перед повторной отправкой. Сообщение сохранено в этом чате.</value>
+  </data>
+  <data name="Chat_SwitchDraft.Content" xml:space="preserve">
+    <value>Сменить черновик</value>
   </data>
   <data name="Picker_SendFailedTitle" xml:space="preserve">
     <value>Не удалось отправить</value>
@@ -3084,5 +3201,140 @@ Rich Presence: статус «Lyracord · Windows 10 Mobile» в Discord (вкл
   </data>
   <data name="Guild_VoiceJoin" xml:space="preserve">
     <value>Присоединиться</value>
+  </data>
+  <data name="ActivityTitle.Text" xml:space="preserve">
+    <value>активность</value>
+  </data>
+  <data name="ActivityHint.Text" xml:space="preserve">
+    <value>непрочитанные чаты</value>
+  </data>
+  <data name="ActivityUnread.Header" xml:space="preserve">
+    <value>непрочитанные</value>
+  </data>
+  <data name="ActivityFavorites.Header" xml:space="preserve">
+    <value>избранное</value>
+  </data>
+  <data name="ActivityDrafts.Header" xml:space="preserve">
+    <value>черновики</value>
+  </data>
+  <data name="ActivityUnreadEmpty.Text" xml:space="preserve">
+    <value>Все сообщения прочитаны.</value>
+  </data>
+  <data name="ActivityFavoritesEmpty.Text" xml:space="preserve">
+    <value>Удерживайте чат или канал и выберите «Добавить в избранное».</value>
+  </data>
+  <data name="ActivityDraftsEmpty.Text" xml:space="preserve">
+    <value>Здесь появятся незаконченные сообщения.</value>
+  </data>
+  <data name="ActivityUndo.Content" xml:space="preserve">
+    <value>Отменить</value>
+  </data>
+  <data name="Activity_Actions" xml:space="preserve">
+    <value>Действия с чатом</value>
+  </data>
+  <data name="Activity_Unknown" xml:space="preserve">
+    <value>Чат недоступен</value>
+  </data>
+  <data name="Activity_Unavailable" xml:space="preserve">
+    <value>Не удалось открыть чат. Проверьте подключение и доступ к каналу.</value>
+  </data>
+  <data name="Activity_Add" xml:space="preserve">
+    <value>Добавить в избранное</value>
+  </data>
+  <data name="Activity_Remove" xml:space="preserve">
+    <value>Убрать из избранного</value>
+  </data>
+  <data name="Activity_Pin" xml:space="preserve">
+    <value>Закрепить в Lyracord</value>
+  </data>
+  <data name="Activity_Unpin" xml:space="preserve">
+    <value>Открепить в Lyracord</value>
+  </data>
+  <data name="Activity_Delete" xml:space="preserve">
+    <value>Удалить черновик</value>
+  </data>
+  <data name="Activity_Removed" xml:space="preserve">
+    <value>Черновик удалён · {0}</value>
+  </data>
+  <data name="Activity_DraftChanged" xml:space="preserve">
+    <value>Не удалось изменить черновик. Обновите список и проверьте текст в чате.</value>
+  </data>
+  <data name="Activity_Limit" xml:space="preserve">
+    <value>На главном экране можно закрепить четыре чата. Сначала открепите один из них.</value>
+  </data>
+  <data name="Activity_Failed" xml:space="preserve">
+    <value>Не удалось обновить список. Повторите попытку.</value>
+  </data>
+  <data name="ReadingReturn.Content" xml:space="preserve">
+    <value>Вернуться</value>
+  </data>
+  <data name="ReadingNew.Content" xml:space="preserve">
+    <value>К новым сообщениям</value>
+  </data>
+  <data name="Reading_Original" xml:space="preserve">
+    <value>↩ Исходное сообщение</value>
+  </data>
+  <data name="Reading_Unavailable" xml:space="preserve">
+    <value>Сообщение удалено или недоступно. Проверьте подключение и доступ к истории чата.</value>
+  </data>
+  <data name="SoundsTitle.Text" xml:space="preserve">
+    <value>звуки</value>
+  </data>
+  <data name="SoundsTheme.Header" xml:space="preserve">
+    <value>Звуковая тема</value>
+  </data>
+  <data name="SoundsVolume.Text" xml:space="preserve">
+    <value>Громкость сигналов</value>
+  </data>
+  <data name="SoundsHelp.Text" xml:space="preserve">
+    <value>Сигналы собеседников звучат тише. Кнопки воспроизведения позволяют послушать даже отключённые сигналы.</value>
+  </data>
+  <data name="Sounds_Settings" xml:space="preserve">
+    <value>Звуки</value>
+  </data>
+  <data name="Sounds_Description" xml:space="preserve">
+    <value>Тема и громкость звуков входа и выхода</value>
+  </data>
+  <data name="Sounds_Warm" xml:space="preserve">
+    <value>Тёплый</value>
+  </data>
+  <data name="Sounds_Drops" xml:space="preserve">
+    <value>Капли</value>
+  </data>
+  <data name="Sounds_Wave" xml:space="preserve">
+    <value>Волна</value>
+  </data>
+  <data name="Sounds_SelfJoined" xml:space="preserve">
+    <value>Моё подключение</value>
+  </data>
+  <data name="Sounds_SelfLeft" xml:space="preserve">
+    <value>Моё отключение</value>
+  </data>
+  <data name="Sounds_UserJoined" xml:space="preserve">
+    <value>Вход собеседника</value>
+  </data>
+  <data name="Sounds_UserLeft" xml:space="preserve">
+    <value>Выход собеседника</value>
+  </data>
+  <data name="Sounds_PlayAll" xml:space="preserve">
+    <value>Прослушать все четыре</value>
+  </data>
+  <data name="Sounds_Preview" xml:space="preserve">
+    <value>Прослушать «{0}»</value>
+  </data>
+  <data name="Sounds_Stop" xml:space="preserve">
+    <value>Остановить</value>
+  </data>
+  <data name="Sounds_Silent" xml:space="preserve">
+    <value>Увеличьте громкость сигналов, чтобы послушать их.</value>
+  </data>
+  <data name="Sounds_Error" xml:space="preserve">
+    <value>Не удалось воспроизвести звук.</value>
+  </data>
+  <data name="Media_Sticker" xml:space="preserve">
+    <value>Стикер</value>
+  </data>
+  <data name="Media_RetryImage" xml:space="preserve">
+    <value>Повторить</value>
   </data>
 </root>

@@ -133,23 +133,53 @@ namespace DSharpPlus.Net.WebSocket
             }
         }
 
+        // Last resort when the peer never acknowledges close, or a send holds _senderLock.
+        internal void Abort()
+        {
+            try { this._ws?.Abort(); } catch (ObjectDisposedException) { }
+        }
+
         /// <inheritdoc />
         public async Task DisconnectAsync(int code = 1000, string message = "")
         {
-            // Ensure that messages cannot be sent
+            ClientWebSocket socket;
+            Task receiver;
             await this._senderLock.WaitAsync().ConfigureAwait(false);
-
             try
             {
+                socket = this._ws;
+                receiver = this._receiverTask;
                 this._isClientClose = true;
-                if (this._ws != null && (this._ws.State == WebSocketState.Open || this._ws.State == WebSocketState.CloseReceived))
-                    await this._ws.CloseOutputAsync((WebSocketCloseStatus)code, message, CancellationToken.None).ConfigureAwait(false);
+                try
+                {
+                    if (socket != null && (socket.State == WebSocketState.Open || socket.State == WebSocketState.CloseReceived))
+                        await socket.CloseOutputAsync((WebSocketCloseStatus)code, message, CancellationToken.None).ConfigureAwait(false);
+                }
+                catch
+                {
+                    this.Abort();
+                }
+            }
+            finally
+            {
+                this._senderLock.Release();
+            }
 
-                if (this._receiverTask != null)
-                    await this._receiverTask.ConfigureAwait(false); // Ensure that receiving completed
+            // A receive callback may itself be waiting to send. It must see _isClientClose
+            // and finish before we dispose the resources for this particular connection.
+            if (receiver != null)
+            {
+                try { await receiver.ConfigureAwait(false); }
+                catch (Exception) { }
+            }
 
-                if (this._isConnected)
-                    this._isConnected = false;
+            await this._senderLock.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (!ReferenceEquals(socket, this._ws))
+                    return;
+
+                this._isConnected = false;
 
                 if (!this._isDisposed)
                 {
@@ -175,16 +205,17 @@ namespace DSharpPlus.Net.WebSocket
         /// <inheritdoc />
         public async Task SendMessageAsync(string message)
         {
-            if (this._ws == null)
-                return;
-
-            if (this._ws.State != WebSocketState.Open && this._ws.State != WebSocketState.CloseReceived)
+            var socket = this._ws;
+            if (socket == null || this._isClientClose)
                 return;
 
             var bytes = Utilities.UTF8.GetBytes(message);
             await this._senderLock.WaitAsync().ConfigureAwait(false);
             try
             {
+                if (this._isClientClose || !ReferenceEquals(socket, this._ws) || socket.State != WebSocketState.Open)
+                    return;
+
                 var len = bytes.Length;
                 var segCount = len / OutgoingChunkSize;
                 if (len % OutgoingChunkSize != 0)
@@ -195,7 +226,7 @@ namespace DSharpPlus.Net.WebSocket
                     var segStart = OutgoingChunkSize * i;
                     var segLen = Math.Min(OutgoingChunkSize, len - segStart);
 
-                    await this._ws.SendAsync(new ArraySegment<byte>(bytes, segStart, segLen), WebSocketMessageType.Text, i == segCount - 1, CancellationToken.None).ConfigureAwait(false);
+                    await socket.SendAsync(new ArraySegment<byte>(bytes, segStart, segLen), WebSocketMessageType.Text, i == segCount - 1, CancellationToken.None).ConfigureAwait(false);
                 }
             }
             finally

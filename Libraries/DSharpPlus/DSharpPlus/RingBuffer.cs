@@ -136,7 +136,7 @@ namespace DSharpPlus
         {
             lock (this._syncRoot)
             {
-                for (var i = this.CurrentIndex; i < this.InternalBuffer.Length; i++)
+                for (var i = this.CurrentIndex; this._reached_end && i < this.InternalBuffer.Length; i++)
                 {
                     if (this.InternalBuffer[i] != null && predicate(this.InternalBuffer[i]))
                     {
@@ -185,6 +185,29 @@ namespace DSharpPlus
                     if (item != null && predicate(item))
                         destination.Add(item);
                 }
+            }
+        }
+
+        // Keep the newest slots in insertion order, including when the ring has wrapped.
+        internal void Resize(int capacity)
+        {
+            if (capacity <= 0)
+                throw new ArgumentOutOfRangeException(nameof(capacity));
+            lock (this._syncRoot)
+            {
+                if (capacity == this.Capacity)
+                    return;
+
+                int keep = Math.Min(this.Count, capacity);
+                int start = (this.CurrentIndex + this.Capacity - keep) % this.Capacity;
+                int first = Math.Min(keep, this.Capacity - start);
+                var buffer = new T[capacity];
+                Array.Copy(this.InternalBuffer, start, buffer, 0, first);
+                Array.Copy(this.InternalBuffer, 0, buffer, first, keep - first);
+                this.InternalBuffer = buffer;
+                this.Capacity = capacity;
+                this._reached_end = keep == capacity;
+                this.CurrentIndex = this._reached_end ? 0 : keep;
             }
         }
 

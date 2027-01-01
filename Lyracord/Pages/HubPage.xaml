@@ -168,6 +168,8 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="110"/>
                         <RowDefinition Height="12"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="110"/>
                     </Grid.RowDefinitions>
 
@@ -213,14 +215,42 @@
                         </Grid>
                     </Grid>
 
-                    <Grid x:Name="AboutTile" Grid.Row="3" Background="#FF008A00" Tapped="About_Tapped" Padding="16,12">
+                    <Grid x:Name="ActivityTile" Grid.Row="3" Grid.ColumnSpan="3" MinHeight="86" Background="#FF6A35A5"
+                          Tapped="Activity_Tapped" Padding="16,10" Margin="0,0,0,12">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Uid="/Metro/ActivityHint" Style="{StaticResource TileSmallStyle}"/>
+                        <TextBlock x:Uid="/Metro/ActivityTitle" Grid.Row="1" Style="{StaticResource TileBigStyle}"
+                                   VerticalAlignment="Bottom" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="ActivityCount" Grid.Column="1" Grid.RowSpan="2" FontSize="36" FontWeight="Light" Foreground="White"
+                                   Margin="6,0,0,0" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid x:Name="FavoriteTiles" Grid.Row="4" Grid.ColumnSpan="3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                    </Grid>
+
+                    <Grid x:Name="AboutTile" Grid.Row="5" Background="#FF008A00" Tapped="About_Tapped" Padding="16,12">
                         <TextBlock x:Name="VersionLabel" x:Uid="/Metro/HubVersionSmall" Text="версия" Style="{StaticResource TileSmallStyle}"/>
                         <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Bottom">
                             <TextBlock x:Uid="/Metro/HubAboutBig" Text="о версии" Style="{StaticResource TileBigStyle}"/>
                         </Viewbox>
                     </Grid>
 
-                    <Grid x:Name="SupportTile" Grid.Row="3" Grid.Column="2" Background="#FFD80073" Tapped="Support_Tapped" Padding="16,12">
+                    <Grid x:Name="SupportTile" Grid.Row="5" Grid.Column="2" Background="#FFD80073" Tapped="Support_Tapped" Padding="16,12">
                         <TextBlock x:Uid="/Metro/HubSoonSmall" Text="присоединиться к сообществу в telegram" Style="{StaticResource TileSmallStyle}" TextWrapping="Wrap" MaxLines="2"/>
                         <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Bottom">
                             <TextBlock x:Uid="/Metro/HubSupportBig" Text="поддержать" Style="{StaticResource TileBigStyle}"/>

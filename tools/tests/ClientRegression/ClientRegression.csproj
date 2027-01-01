@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\..\Lyracord.Shared\MutedExtensions.cs" Link="MutedExtensions.cs" />
+    <Compile Include="..\..\..\Lyracord\Services\VoiceMessageDraft.cs" Link="VoiceMessageDraft.cs" />
+    <Compile Include="..\..\..\Lyracord\Services\MessageBookmarks.cs" Link="MessageBookmarks.cs" />
+    <ProjectReference Include="..\..\..\Libraries\DSharpPlus\DSharpPlus\DSharpPlus.csproj" />
+  </ItemGroup>
+</Project>

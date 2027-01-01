@@ -475,7 +475,7 @@
     <value>Appearance</value>
   </data>
   <data name="Settings_Appearance_Desc" xml:space="preserve">
-    <value>App theme and colors</value>
+    <value>Light or dark color scheme</value>
   </data>
   <data name="Settings_Media" xml:space="preserve">
     <value>Media</value>
@@ -937,7 +937,16 @@
     <value>Remove</value>
   </data>
   <data name="About_Changes" xml:space="preserve">
-    <value># 2.1.0
+    <value># 2.2.0
+Activity brings unread chats, favorites and drafts together. Pin up to four chats to the home screen.
+Swipe right to reply or double-tap a message to choose one of six reactions.
+Tap a quote to see the original. Back retraces your replies. The app remembers where you were reading after a restart.
+Bookmark messages on this device, search by text and organize them in folders.
+Preview voice messages before sending, seek along the waveform and play at 1×, 1.5× or 2× speed.
+Choose Warm, Drops or Wave in Sounds. Adjust the volume and toggle each of the four join and leave sounds.
+Improved image and sticker loading, reconnection after returning to the app and permission handling when editing roles.
+Lyracord uses dark Metro throughout, limits cache size and temporarily switches to Lite mode when memory runs low.
+# 2.1.0
 Bots and slash commands: type “/” for bots' commands with parameters (text, numbers, choices, users, channels, roles, files) and the bot's suggestions while typing; bot buttons, selects and forms; apps' commands for a message and its author in the message menu
 Polls (create, vote, live results), voice messages (recording and a player with a waveform) and forwarding messages
 Servers: events, a role editor (name, colour, permissions, order, deletion) and members' roles, the audit log with a filter, invites with expiry and use limits, editing and leaving a server, server and channel notifications
@@ -1540,6 +1549,99 @@ Path: {1}</value>
   <data name="Forward_Failed" xml:space="preserve">
     <value>The message could not be forwarded there.</value>
   </data>
+  <data name="Common_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Reaction_Failed" xml:space="preserve">
+    <value>Couldn’t update the reaction. Please try again.</value>
+  </data>
+  <data name="ServersTabBookmarks.Header" xml:space="preserve">
+    <value>bookmarks</value>
+  </data>
+  <data name="MsgMenu_Bookmark" xml:space="preserve">
+    <value>Add bookmark</value>
+  </data>
+  <data name="MsgMenu_Unbookmark" xml:space="preserve">
+    <value>Remove bookmark</value>
+  </data>
+  <data name="Bookmarks_All" xml:space="preserve">
+    <value>All bookmarks</value>
+  </data>
+  <data name="Bookmarks_Unfiled" xml:space="preserve">
+    <value>Unfiled</value>
+  </data>
+  <data name="Bookmarks_Empty" xml:space="preserve">
+    <value>Use the message menu to add bookmarks. They’re saved on this device.</value>
+  </data>
+  <data name="Bookmarks_FolderEmpty" xml:space="preserve">
+    <value>This folder is empty.</value>
+  </data>
+  <data name="Bookmarks_NewFolder" xml:space="preserve">
+    <value>New folder</value>
+  </data>
+  <data name="Bookmarks_FolderName" xml:space="preserve">
+    <value>Folder name</value>
+  </data>
+  <data name="Bookmarks_RenameFolder" xml:space="preserve">
+    <value>Rename folder</value>
+  </data>
+  <data name="Bookmarks_DeleteFolder" xml:space="preserve">
+    <value>Delete folder</value>
+  </data>
+  <data name="Bookmarks_DeleteFolderConfirm" xml:space="preserve">
+    <value>Delete “{0}”? The bookmarks will stay in All bookmarks.</value>
+  </data>
+  <data name="Bookmarks_Move" xml:space="preserve">
+    <value>Move to folder</value>
+  </data>
+  <data name="Bookmarks_Unfile" xml:space="preserve">
+    <value>Remove from folder</value>
+  </data>
+  <data name="Bookmarks_Open" xml:space="preserve">
+    <value>Open original message</value>
+  </data>
+  <data name="Bookmarks_More" xml:space="preserve">
+    <value>More options</value>
+  </data>
+  <data name="Bookmarks_Duplicate" xml:space="preserve">
+    <value>A folder with that name already exists.</value>
+  </data>
+  <data name="Bookmarks_Error" xml:space="preserve">
+    <value>Couldn’t read or save your bookmarks.</value>
+  </data>
+  <data name="Bookmarks_Unavailable" xml:space="preserve">
+    <value>Couldn’t open the original message. Check your connection and access to this chat.</value>
+  </data>
+  <data name="Voice_Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Voice_Listen" xml:space="preserve">
+    <value>Listen</value>
+  </data>
+  <data name="Voice_Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Voice_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Voice_Send" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="Voice_Sending" xml:space="preserve">
+    <value>Sending…</value>
+  </data>
+  <data name="Voice_Encoding" xml:space="preserve">
+    <value>Preparing…</value>
+  </data>
+  <data name="Voice_PreviewFailed" xml:space="preserve">
+    <value>Couldn’t play the recording. Please try again.</value>
+  </data>
+  <data name="Voice_PlaybackSpeed" xml:space="preserve">
+    <value>Playback speed</value>
+  </data>
+  <data name="Voice_Seek" xml:space="preserve">
+    <value>Tap the waveform to seek</value>
+  </data>
   <data name="Voice_RecordFailedTitle" xml:space="preserve">
     <value>No recording</value>
   </data>
@@ -1800,6 +1902,21 @@ Path: {1}</value>
   </data>
   <data name="Picker_StickersEmpty" xml:space="preserve">
     <value>No stickers available.</value>
+  </data>
+  <data name="Chat_FileUnavailable" xml:space="preserve">
+    <value>Couldn’t attach file</value>
+  </data>
+  <data name="Chat_FileRetry" xml:space="preserve">
+    <value>Check that the file is available and select it again.</value>
+  </data>
+  <data name="Chat_SendUnconfirmedTitle" xml:space="preserve">
+    <value>Delivery unconfirmed</value>
+  </data>
+  <data name="Chat_SendUnconfirmed" xml:space="preserve">
+    <value>Check the chat history before retrying. Your message is saved in this chat.</value>
+  </data>
+  <data name="Chat_SwitchDraft.Content" xml:space="preserve">
+    <value>Switch draft</value>
   </data>
   <data name="Picker_SendFailedTitle" xml:space="preserve">
     <value>Could not send</value>
@@ -3084,5 +3201,140 @@ Path: {1}</value>
   </data>
   <data name="Guild_VoiceJoin" xml:space="preserve">
     <value>Join</value>
+  </data>
+  <data name="ActivityTitle.Text" xml:space="preserve">
+    <value>activity</value>
+  </data>
+  <data name="ActivityHint.Text" xml:space="preserve">
+    <value>unread chats</value>
+  </data>
+  <data name="ActivityUnread.Header" xml:space="preserve">
+    <value>unread</value>
+  </data>
+  <data name="ActivityFavorites.Header" xml:space="preserve">
+    <value>favorites</value>
+  </data>
+  <data name="ActivityDrafts.Header" xml:space="preserve">
+    <value>drafts</value>
+  </data>
+  <data name="ActivityUnreadEmpty.Text" xml:space="preserve">
+    <value>You’re all caught up.</value>
+  </data>
+  <data name="ActivityFavoritesEmpty.Text" xml:space="preserve">
+    <value>Press and hold a chat or channel and choose “Add to favorites”.</value>
+  </data>
+  <data name="ActivityDraftsEmpty.Text" xml:space="preserve">
+    <value>Your unfinished messages will appear here.</value>
+  </data>
+  <data name="ActivityUndo.Content" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="Activity_Actions" xml:space="preserve">
+    <value>Chat actions</value>
+  </data>
+  <data name="Activity_Unknown" xml:space="preserve">
+    <value>Chat unavailable</value>
+  </data>
+  <data name="Activity_Unavailable" xml:space="preserve">
+    <value>Couldn’t open this chat. Check your connection and channel access.</value>
+  </data>
+  <data name="Activity_Add" xml:space="preserve">
+    <value>Add to favorites</value>
+  </data>
+  <data name="Activity_Remove" xml:space="preserve">
+    <value>Remove from favorites</value>
+  </data>
+  <data name="Activity_Pin" xml:space="preserve">
+    <value>Pin to Lyracord home</value>
+  </data>
+  <data name="Activity_Unpin" xml:space="preserve">
+    <value>Unpin from Lyracord home</value>
+  </data>
+  <data name="Activity_Delete" xml:space="preserve">
+    <value>Delete draft</value>
+  </data>
+  <data name="Activity_Removed" xml:space="preserve">
+    <value>Draft deleted · {0}</value>
+  </data>
+  <data name="Activity_DraftChanged" xml:space="preserve">
+    <value>Couldn’t change the draft. Refresh the list and check the text in the chat.</value>
+  </data>
+  <data name="Activity_Limit" xml:space="preserve">
+    <value>You can pin up to four chats. Unpin one first.</value>
+  </data>
+  <data name="Activity_Failed" xml:space="preserve">
+    <value>Couldn’t update the list. Try again.</value>
+  </data>
+  <data name="ReadingReturn.Content" xml:space="preserve">
+    <value>Return</value>
+  </data>
+  <data name="ReadingNew.Content" xml:space="preserve">
+    <value>Go to new messages</value>
+  </data>
+  <data name="Reading_Original" xml:space="preserve">
+    <value>↩ Original message</value>
+  </data>
+  <data name="Reading_Unavailable" xml:space="preserve">
+    <value>This message was deleted or is unavailable. Check your connection and access to chat history.</value>
+  </data>
+  <data name="SoundsTitle.Text" xml:space="preserve">
+    <value>sounds</value>
+  </data>
+  <data name="SoundsTheme.Header" xml:space="preserve">
+    <value>Sound theme</value>
+  </data>
+  <data name="SoundsVolume.Text" xml:space="preserve">
+    <value>Sound volume</value>
+  </data>
+  <data name="SoundsHelp.Text" xml:space="preserve">
+    <value>Other people’s sounds are quieter. You can preview any sound, even when its switch is off.</value>
+  </data>
+  <data name="Sounds_Settings" xml:space="preserve">
+    <value>Sounds</value>
+  </data>
+  <data name="Sounds_Description" xml:space="preserve">
+    <value>Theme and volume for joining and leaving calls</value>
+  </data>
+  <data name="Sounds_Warm" xml:space="preserve">
+    <value>Warm</value>
+  </data>
+  <data name="Sounds_Drops" xml:space="preserve">
+    <value>Drops</value>
+  </data>
+  <data name="Sounds_Wave" xml:space="preserve">
+    <value>Wave</value>
+  </data>
+  <data name="Sounds_SelfJoined" xml:space="preserve">
+    <value>When I join</value>
+  </data>
+  <data name="Sounds_SelfLeft" xml:space="preserve">
+    <value>When I leave</value>
+  </data>
+  <data name="Sounds_UserJoined" xml:space="preserve">
+    <value>When someone joins</value>
+  </data>
+  <data name="Sounds_UserLeft" xml:space="preserve">
+    <value>When someone leaves</value>
+  </data>
+  <data name="Sounds_PlayAll" xml:space="preserve">
+    <value>Preview all four</value>
+  </data>
+  <data name="Sounds_Preview" xml:space="preserve">
+    <value>Preview “{0}”</value>
+  </data>
+  <data name="Sounds_Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Sounds_Silent" xml:space="preserve">
+    <value>Turn up the sound volume to preview these sounds.</value>
+  </data>
+  <data name="Sounds_Error" xml:space="preserve">
+    <value>Couldn’t play the sound.</value>
+  </data>
+  <data name="Media_Sticker" xml:space="preserve">
+    <value>Sticker</value>
+  </data>
+  <data name="Media_RetryImage" xml:space="preserve">
+    <value>Retry</value>
   </data>
 </root>

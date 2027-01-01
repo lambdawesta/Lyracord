@@ -235,7 +235,8 @@ namespace Unicord.Universal.Services
                         Token = token,
                         TokenType = TokenType.User,
                         LoggerFactory = Logger.LoggerFactory,
-                        ReconnectIndefinitely = true
+                        MessageCacheSize = LiteModeService.MessageBudget,
+                    ReconnectIndefinitely = true
                     });
 
                     Discord.Ready += ReadyHandler;

@@ -18,7 +18,14 @@ namespace Unicord.Universal.Commands.Guild
             if (!viewModel.Unread)
                 return;
 
-            await viewModel.Guild.AcknowledgeAsync();
+            try
+            {
+                await viewModel.Guild.AcknowledgeAsync();
+            }
+            catch (System.Exception ex)
+            {
+                Services.VoiceDiagnostics.Log("Прочитано: сервер", ex);
+            }
         }
     }
 }

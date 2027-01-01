@@ -36,22 +36,30 @@ namespace Unicord.Universal.Pages
         private string _avatarUrl;
         private string _guildTagBadgeUrl;
         private DispatcherTimer _countsTimer;
+        private bool _recentDirty;
         private DispatcherTimer _flipTimer;
         private bool _showingBack;
         private bool _flipping;
-        private int _onlineAvatars;
+        private readonly string[] _mosaicUrls = new string[6];
         private readonly Dictionary<Grid, Color> _defaultColors = new Dictionary<Grid, Color>();
 
         public HubPage()
         {
             InitializeComponent();
 
-            foreach (var tile in new[] { CallTile, StartTile, FriendsTile, AboutTile, SupportTile })
+            foreach (var tile in new[] { CallTile, StartTile, FriendsTile, ActivityTile, AboutTile, SupportTile })
             {
                 AddTilt(tile);
                 _defaultColors[tile] = ((SolidColorBrush)tile.Background).Color;
             }
             AddTilt(ProfileBox);
+            Loaded += (s, e) => StartUpdates();
+            Unloaded += (s, e) => StopUpdates();
+            ChatActivity.Watch(this, (client, channels) =>
+            {
+                _recentDirty = true;
+                RefreshActivity();
+            });
 
             UpdateVersionTile();
         }
@@ -88,32 +96,10 @@ namespace Unicord.Universal.Pages
                 PerfTimings.Mark("хаб: начало построения");
             // every part on its own: one failure must not break the navigation back to the hub
             Safe("цвета", ApplyTileColors);
+            RefreshActivity();
             Safe("профиль", LoadProfile);
             Safe("счётчики", Refresh);
             Safe("недавние", BuildRecent);
-
-            // live-tile feel: counters and the call tile refresh while the hub is on screen
-            _countsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
-            _countsTimer.Tick += (s, a) => Refresh();
-            _countsTimer.Start();
-
-            _flipTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
-            _flipTimer.Tick += (s, a) => FlipFriendsTile();
-            _flipTimer.Start();
-
-            GitHubUpdateService.StateChanged -= OnUpdateStateChanged;
-            GitHubUpdateService.StateChanged += OnUpdateStateChanged;
-
-            // the hub is usually drawn before Discord's data arrives: fill it in as soon as READY comes
-            try
-            {
-                if (_readyClient == null && DiscordManager.Discord != null)
-                {
-                    _readyClient = DiscordManager.Discord;
-                    _readyClient.Ready += OnDiscordReady;
-                }
-            }
-            catch (Exception) { }
 
             // on screen = the first frame rendered after this (layout of the hub is done by then)
             var first = !_shownOnce;
@@ -139,10 +125,11 @@ namespace Unicord.Universal.Pages
             GitHubUpdateService.EnsureBackgroundCheckStarted();
             _ = Dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Normal, () =>
             {
-                if (Frame?.Content != this)
+                if (Frame?.Content != this || !Window.Current.Visible)
                     return; // not on screen; OnNavigatedTo rebuilds it on return
                 Safe("профиль", LoadProfile);
                 Safe("счётчики", Refresh);
+                RefreshActivity();
                 Safe("недавние", BuildRecent);
             });
             return System.Threading.Tasks.Task.CompletedTask;
@@ -151,6 +138,72 @@ namespace Unicord.Universal.Pages
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
             base.OnNavigatedFrom(e);
+            _activityRevision++;
+            StopUpdates();
+        }
+
+        private void StartUpdates()
+        {
+            if (_countsTimer != null)
+                return;
+            _countsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+            _countsTimer.Tick += (s, a) => UpdateTiles();
+            _flipTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
+            _flipTimer.Tick += (s, a) => FlipFriendsTile();
+            Window.Current.VisibilityChanged += HubVisibilityChanged;
+            GitHubUpdateService.StateChanged += OnUpdateStateChanged;
+            _readyClient = DiscordManager.Discord;
+            if (_readyClient != null)
+                _readyClient.Ready += OnDiscordReady;
+            if (Window.Current.Visible)
+            {
+                _countsTimer.Start();
+                UpdateFlipTimer();
+            }
+        }
+
+        private void HubVisibilityChanged(object sender, Windows.UI.Core.VisibilityChangedEventArgs e)
+        {
+            if (_countsTimer == null)
+                return;
+            if (!e.Visible)
+            {
+                _countsTimer.Stop();
+                _flipTimer.Stop();
+                return;
+            }
+            Safe("профиль", LoadProfile);
+            _recentDirty = true;
+            RefreshActivity();
+            UpdateTiles();
+            _countsTimer.Start();
+        }
+
+        private void UpdateTiles()
+        {
+            if (_countsTimer == null || !Window.Current.Visible)
+                return;
+            Refresh();
+            if (_recentDirty)
+                Safe("недавние", BuildRecent);
+            UpdateFlipTimer();
+        }
+
+        private void UpdateFlipTimer()
+        {
+            if (_flipTimer == null)
+                return;
+            if (Services.LiteModeService.IsEnabled || FriendsBack.Children.Count == 0)
+                _flipTimer.Stop();
+            else if (!_flipTimer.IsEnabled)
+                _flipTimer.Start();
+        }
+
+        private void StopUpdates()
+        {
+            if (_countsTimer == null)
+                return;
+            Window.Current.VisibilityChanged -= HubVisibilityChanged;
             GitHubUpdateService.StateChanged -= OnUpdateStateChanged;
             try
             {
@@ -352,22 +405,29 @@ namespace Unicord.Universal.Pages
 
         private void UpdateFriendsMosaic(List<DiscordUser> online)
         {
-            var count = Math.Min(6, online.Count);
-            if (count == _onlineAvatars && FriendsBack.Children.Count == count)
-                return;
-            _onlineAvatars = count;
+            var count = Services.LiteModeService.IsEnabled ? 0 : Math.Min(_mosaicUrls.Length, online.Count);
+            while (FriendsBack.Children.Count > count)
+            {
+                int last = FriendsBack.Children.Count - 1;
+                FriendsBack.Children.RemoveAt(last);
+                _mosaicUrls[last] = null;
+            }
 
-            FriendsBack.Children.Clear();
             for (var i = 0; i < count; i++)
             {
-                var image = new Image
+                var url = online[i].GetAvatarUrl(ImageFormat.Png, 64);
+                if (i == FriendsBack.Children.Count)
                 {
-                    Stretch = Stretch.UniformToFill,
-                    Source = ImageDiskCache.Create(online[i].GetAvatarUrl(ImageFormat.Png, 64), 64)
-                };
-                Grid.SetColumn(image, i % 3);
-                Grid.SetRow(image, i / 3);
-                FriendsBack.Children.Add(image);
+                    var image = new Image { Stretch = Stretch.UniformToFill };
+                    Grid.SetColumn(image, i % 3);
+                    Grid.SetRow(image, i / 3);
+                    FriendsBack.Children.Add(image);
+                }
+                if (_mosaicUrls[i] != url)
+                {
+                    ((Image)FriendsBack.Children[i]).Source = ImageDiskCache.GetOrCreateBitmap(url, 64);
+                    _mosaicUrls[i] = url;
+                }
             }
 
             if (count == 0 && _showingBack)
@@ -390,7 +450,7 @@ namespace Unicord.Universal.Pages
             first.Children.Add(turnAway);
             first.Completed += (s, a) =>
             {
-                ShowFriendsSide(!_showingBack);
+                ShowFriendsSide(!_showingBack && FriendsBack.Children.Count > 0 && !Services.LiteModeService.IsEnabled);
                 var second = new Storyboard();
                 var turnBack = new DoubleAnimation { From = -90, To = 0, Duration = half, EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } };
                 Storyboard.SetTarget(turnBack, FriendsFlip);
@@ -415,6 +475,7 @@ namespace Unicord.Universal.Pages
         private void BuildRecent()
         {
             var discord = DiscordManager.Discord;
+            _recentDirty = false;
             RecentList.Children.Clear();
             if (discord == null)
                 return;
@@ -516,6 +577,7 @@ namespace Unicord.Universal.Pages
             item.Children.Add(photo);
             item.Children.Add(label);
             AddTilt(item);
+            ChatActions.Attach(item, channel.Id, RefreshActivity);
             item.Tapped += async (s, e) =>
             {
                 try
@@ -532,11 +594,96 @@ namespace Unicord.Universal.Pages
 
         // ------------------------------------------------------------------ tile colours
 
+        private int _activityRevision;
+        private ulong _activityOwner;
+        private bool _openingTile;
+
+        private void Activity_Tapped(object sender, TappedRoutedEventArgs e) => OpenFromHub(typeof(ActivityPage));
+
+        private async void RefreshActivity()
+        {
+            var revision = ++_activityRevision;
+            var client = DiscordManager.Discord;
+            var owner = ChatLibrary.Account;
+            if (_activityOwner != owner)
+            {
+                _activityOwner = owner;
+                ActivityCount.Text = "";
+                FavoriteTiles.Children.Clear();
+            }
+            if (owner == 0 || client == null || !Window.Current.Visible)
+                return;
+            try
+            {
+                var index = await System.Threading.Tasks.Task.Run(() => ActivityIndex.Build(client, owner, true));
+                if (revision != _activityRevision || !ReferenceEquals(client, DiscordManager.Discord) ||
+                    !ChatLibrary.IsCurrent(owner) || Frame?.Content != this || !Window.Current.Visible)
+                    return;
+                ActivityCount.Text = index.UnreadCount.ToString();
+                if (index.Tiles.Count == FavoriteTiles.Children.Count &&
+                    index.Tiles.Select((item, i) => FavoriteTiles.Children[i] is Grid tile && tile.Tag is ActivityChat old &&
+                        old.ChannelId == item.ChannelId && old.Context == item.Context && old.Name == item.Name &&
+                        old.Mentions == item.Mentions && old.MarkerVisibility == item.MarkerVisibility).All(same => same))
+                    return;
+
+                FavoriteTiles.Children.Clear();
+                for (int i = 0; i < index.Tiles.Count; i++)
+                {
+                    var item = index.Tiles[i];
+                    var tile = new Grid
+                    {
+                        Tag = item,
+                        Height = 88,
+                        Padding = new Thickness(12, 9, 12, 10),
+                        Margin = new Thickness(0, 0, 0, 12),
+                        Background = FavoriteColor(item.ChannelId)
+                    };
+                    Grid.SetRow(tile, i / 2);
+                    Grid.SetColumn(tile, i % 2 * 2);
+                    tile.Children.Add(new TextBlock
+                    {
+                        Text = item.Context, FontSize = 13, Opacity = 0.88, Foreground = MetroUi.Solid(0xFFFFFF),
+                        VerticalAlignment = VerticalAlignment.Top, TextTrimming = TextTrimming.CharacterEllipsis,
+                        Margin = new Thickness(0, 0, item.MarkerVisibility == Visibility.Visible ? 36 : 0, 0)
+                    });
+                    tile.Children.Add(new TextBlock
+                    {
+                        Text = item.Name, FontSize = 19, FontWeight = FontWeights.SemiLight, Foreground = MetroUi.Solid(0xFFFFFF),
+                        VerticalAlignment = VerticalAlignment.Bottom, TextTrimming = TextTrimming.CharacterEllipsis
+                    });
+                    if (item.MarkerVisibility == Visibility.Visible)
+                        tile.Children.Add(new TextBlock
+                        {
+                            Text = item.Mentions > 0 ? item.Count : "●", FontSize = 14, FontWeight = FontWeights.SemiBold,
+                            HorizontalAlignment = HorizontalAlignment.Right, Foreground = MetroUi.Solid(0xFFFFFF)
+                        });
+                    AddTilt(tile);
+                    ChatActions.Attach(tile, item.ChannelId, RefreshActivity);
+                    tile.Tapped += async (s, a) =>
+                    {
+                        if (_openingTile)
+                            return;
+                        _openingTile = true;
+                        try { await ChatActions.OpenAsync(this, item); }
+                        finally { _openingTile = false; }
+                    };
+                    FavoriteTiles.Children.Add(tile);
+                }
+            }
+            catch (Exception ex) { VoiceDiagnostics.Log("Хаб: активность", ex); }
+        }
+
+        private static Brush FavoriteColor(ulong id)
+            => new SolidColorBrush(MetroColors.TileOverride() ?? MetroUi.ColorFor(id));
+
         private void ApplyTileColors()
         {
             var color = MetroColors.TileOverride();
             foreach (var pair in _defaultColors)
                 pair.Key.Background = new SolidColorBrush(color ?? pair.Value);
+            foreach (var tile in FavoriteTiles.Children.OfType<Grid>())
+                if (tile.Tag is ActivityChat item)
+                    tile.Background = FavoriteColor(item.ChannelId);
         }
 
         private void TileColor_Click(object sender, RoutedEventArgs e)

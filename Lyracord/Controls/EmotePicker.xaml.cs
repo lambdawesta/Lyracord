@@ -182,6 +182,8 @@ namespace Unicord.Universal.Controls
         public EmotePicker()
         {
             InitializeComponent();
+            StickerViewport.ViewChanged += (_, e) => { if (!e.IsIntermediate) RefreshStickerPreviews(); };
+            StickerViewport.SizeChanged += (_, __) => RefreshStickerPreviews();
             UpdateTabBarVisibility();
             UpdateLocalizedLabels();
         }
@@ -293,7 +295,7 @@ namespace Unicord.Universal.Controls
             _gifSearchTimer?.Stop();
             _stickerSearchTimer?.Stop();
             GifGridHost?.Children.Clear();
-            StickerSectionsHost?.Children.Clear();
+            ClearStickerSections();
         }
 
         private void EmojiView_ItemClick(object sender, ItemClickEventArgs e)
@@ -644,7 +646,7 @@ namespace Unicord.Universal.Controls
             if (_cachedStandardPacks == null && client.CurrentUser?.HasNitro() == true)
             {
                 _stickersLoading = true;
-                StickerSectionsHost.Children.Clear();
+                ClearStickerSections();
                 StickerStatusText.Visibility = Visibility.Collapsed;
                 StickerProgress.IsActive = true;
                 StickerProgress.Visibility = Visibility.Visible;
@@ -749,7 +751,7 @@ namespace Unicord.Universal.Controls
                 }
             }
 
-            StickerSectionsHost.Children.Clear();
+            ClearStickerSections();
             StickerStatusText.Visibility = Visibility.Collapsed;
 
             if (sections.Count == 0)
@@ -792,60 +794,73 @@ namespace Unicord.Universal.Controls
 
                 StickerSectionsHost.Children.Add(grid);
             }
+
+            // Wait for this result set to be arranged, even when the new search has the same row count.
+            StickerSectionsHost.LayoutUpdated += OnStickersArranged;
+        }
+
+        private HashSet<Border> _shownStickers = new HashSet<Border>();
+
+        private void ClearStickerSections()
+        {
+            StickerSectionsHost.LayoutUpdated -= OnStickersArranged;
+            _shownStickers.Clear();
+            StickerSectionsHost.Children.Clear();
+        }
+
+        private void OnStickersArranged(object sender, object args)
+        {
+            StickerSectionsHost.LayoutUpdated -= OnStickersArranged;
+            RefreshStickerPreviews();
+        }
+
+        private void RefreshStickerPreviews()
+        {
+            if (_activeTab != 2 || StickerViewport.ViewportHeight <= 0)
+                return;
+
+            // StackPanel does not virtualize. Materialize only visible rows, and free old bitmaps.
+            var shown = new HashSet<Border>();
+            double top = StickerViewport.VerticalOffset;
+            double bottom = top + StickerViewport.ViewportHeight;
+            foreach (var section in StickerSectionsHost.Children)
+            {
+                if (section is not Grid grid || grid.RowDefinitions.Count == 0)
+                    continue;
+                var slot = Windows.UI.Xaml.Controls.Primitives.LayoutInformation.GetLayoutSlot(grid);
+                if (slot.Y >= bottom)
+                    break;
+                if (slot.Height <= 0 || slot.Bottom <= top)
+                    continue;
+                double row = slot.Height / grid.RowDefinitions.Count;
+                int first = Math.Max(0, (int)Math.Floor((top - slot.Y) / row)) * 3;
+                int end = Math.Min(grid.Children.Count, (int)Math.Ceiling((bottom - slot.Y) / row) * 3);
+                for (int i = first; i < end; i++)
+                {
+                    if (grid.Children[i] is Border tile && tile.Tag is DiscordMessageSticker sticker)
+                    {
+                        tile.Child ??= Messages.StickerControl.Preview(sticker.Id, sticker.Name, sticker.FormatType, true);
+                        shown.Add(tile);
+                    }
+                }
+            }
+
+            foreach (var old in _shownStickers)
+                if (!shown.Contains(old))
+                    old.Child = null;
+            _shownStickers = shown;
         }
 
         private FrameworkElement BuildStickerTile(DiscordMessageSticker sticker)
         {
-            var tile = new Grid
+            var tile = new Border
             {
                 Height = 88,
                 Margin = new Thickness(2),
                 Background = new SolidColorBrush(Color.FromArgb(255, 0x20, 0x20, 0x20)),
+                Tag = sticker,
             };
             ToolTipService.SetToolTip(tile, sticker.Name ?? "");
-
-            if (sticker.FormatType != StickerFormat.LOTTIE && !string.IsNullOrWhiteSpace(sticker.PreviewUrl))
-            {
-                tile.Children.Add(new Image
-                {
-                    Width = 76,
-                    Height = 76,
-                    Stretch = Stretch.Uniform,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Source = ImageDiskCache.GetOrCreateBitmap(sticker.PreviewUrl, 88),
-                });
-            }
-            else
-            {
-                var stack = new StackPanel
-                {
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(4),
-                };
-                stack.Children.Add(new TextBlock
-                {
-                    Text = sticker.Name ?? "",
-                    FontSize = 12,
-                    Foreground = new SolidColorBrush(Colors.White),
-                    TextAlignment = TextAlignment.Center,
-                    TextWrapping = TextWrapping.Wrap,
-                    MaxLines = 2,
-                    TextTrimming = TextTrimming.CharacterEllipsis,
-                });
-                stack.Children.Add(new TextBlock
-                {
-                    Text = "LOTTIE",
-                    FontSize = 9,
-                    Opacity = 0.55,
-                    Foreground = new SolidColorBrush(Colors.White),
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    Margin = new Thickness(0, 2, 0, 0),
-                });
-                tile.Children.Add(stack);
-            }
-
             tile.Tapped += (s, e) => StickerPicked?.Invoke(this, sticker);
             return tile;
         }

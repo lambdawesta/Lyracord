@@ -48,7 +48,6 @@ namespace Unicord.Universal.Pages
             Model = DataContext as DiscordPageViewModel;
 
             IsWindowVisible = Window.Current.Visible;
-            Window.Current.VisibilityChanged += Current_VisibilityChanged;
 
             WeakReferenceMessenger.Default.Register<DiscordPage, ReadyEventArgs>(this, (r, e) => r.OnReady(e.Event));
             WeakReferenceMessenger.Default.Register<DiscordPage, MessageCreateEventArgs>(this, (r, e) => r.Notification_MessageCreated(e.Event));
@@ -86,18 +85,34 @@ namespace Unicord.Universal.Pages
             await Dispatcher.RunAsync(CoreDispatcherPriority.Normal, async () => await LoadAsync());
         }
 
+        private bool _pageActive;
+        private bool _backReady;
+
+        private void RegisterBackHandler()
+        {
+            if (!_pageActive || !_backReady)
+                return;
+            var navigation = SystemNavigationManager.GetForCurrentView();
+            navigation.BackRequested -= BackToHub;
+            navigation.BackRequested += BackToHub;
+        }
+
         private async void Page_Loaded(object sender, RoutedEventArgs e)
         {
             if (DiscordManager.Discord == null)
                 return; // im not 100% sure why this gets called on logout but it does so
 
-            if (_loaded) return;
-            _loaded = true;
-
             try
             {
+                _pageActive = true;
+                IsWindowVisible = Window.Current.Visible;
+                Window.Current.VisibilityChanged -= Current_VisibilityChanged;
+                Window.Current.VisibilityChanged += Current_VisibilityChanged;
+                RegisterBackHandler();
                 Window.Current.CoreWindow.Dispatcher.AcceleratorKeyActivated -= OnAcceleratorKeyActivated;
                 Window.Current.CoreWindow.Dispatcher.AcceleratorKeyActivated += OnAcceleratorKeyActivated;
+                if (_loaded) return;
+                _loaded = true;
                 UpdateTitleBar();
 
                 // Metro pages animate themselves (turnstile, MetroTransitions); the frame's own entrance animation
@@ -154,7 +169,8 @@ namespace Unicord.Universal.Pages
                 FriendsTileService.Push();
 
                 // subscribed last, so the navigation service's own history and the call/stream pages go first
-                SystemNavigationManager.GetForCurrentView().BackRequested += BackToHub;
+                _backReady = true;
+                RegisterBackHandler();
 
                 _ = Task.Run(ContactListManager.UpdateContactsListAsync);
             }
@@ -167,7 +183,14 @@ namespace Unicord.Universal.Pages
 
         private void Page_Unloaded(object sender, RoutedEventArgs e)
         {
-            try { Window.Current.CoreWindow.Dispatcher.AcceleratorKeyActivated -= OnAcceleratorKeyActivated; }
+            _pageActive = false;
+            IsWindowVisible = false;
+            try
+            {
+                Window.Current.VisibilityChanged -= Current_VisibilityChanged;
+                Window.Current.CoreWindow.Dispatcher.AcceleratorKeyActivated -= OnAcceleratorKeyActivated;
+                SystemNavigationManager.GetForCurrentView().BackRequested -= BackToHub;
+            }
             catch { }
         }
 
@@ -210,12 +233,24 @@ namespace Unicord.Universal.Pages
                 }
 
                 var panes = SplitPaneService.GetForCurrentView();
+                if (panes.ViewMode == ViewMode.SinglePaneRight)
+                {
+                    e.Handled = true;
+                    panes.CloseAllPanes();
+                    return;
+                }
                 if (panes.ViewMode == ViewMode.SinglePaneLeft)
                 {
                     e.Handled = true;
                     panes.CloseAllPanes();
                     if (!(MainFrame.Content is HubPage) && !MainFrame.CanGoBack)
                         MainFrame.Navigate(typeof(HubPage));
+                    return;
+                }
+
+                if (MainFrame.Content is ChannelPage chat && chat.TryReturnFromQuote())
+                {
+                    e.Handled = true;
                     return;
                 }
 

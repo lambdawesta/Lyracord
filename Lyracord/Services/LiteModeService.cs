@@ -16,7 +16,26 @@ namespace Unicord.Universal.Services
 
         public static event EventHandler Changed;
 
-        public static bool IsEnabled
+        // System pressure is temporary. Keep the saved switch independent of the effective mode.
+        private static volatile bool _underPressure;
+        public static bool IsEnabled => _underPressure || UserEnabled;
+        internal static int MessageBudget => _underPressure ? 128 : UserEnabled ? 512 : SystemPlatform.Mobile ? 1024 : 4096;
+
+        internal static void SetMemoryPressure(bool high)
+        {
+            if (high == _underPressure)
+                return;
+            _underPressure = high;
+            DiscordManager.Discord?.ResizeMessageCache(MessageBudget);
+        }
+
+        internal static void TrimCaches()
+        {
+            ImageDiskCache.TrimMemoryCache();
+            VoiceMessages.ClearCache();
+        }
+
+        public static bool UserEnabled
         {
             get
             {
@@ -42,8 +61,9 @@ namespace Unicord.Universal.Services
                 try { App.LocalSettings.Save(SettingKey, value); }
                 catch (Exception) { }
 
+                DiscordManager.Discord?.ResizeMessageCache(MessageBudget);
                 if (value)
-                    ImageDiskCache.TrimMemoryCache();
+                    TrimCaches();
 
                 Changed?.Invoke(null, EventArgs.Empty);
             }

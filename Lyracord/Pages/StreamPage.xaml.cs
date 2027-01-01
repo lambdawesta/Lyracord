@@ -46,6 +46,8 @@ namespace Unicord.Universal.Pages
         private StreamWatchModel _model;
         private MediaStreamSource _source;
         private MediaPlayer _player;
+        private MediaSource _media;
+        private bool _watchStarted;
         private CancellationTokenSource _cts;
         private VideoStreamDescriptor _videoDescriptor;
         private AudioStreamDescriptor _audioDescriptor;
@@ -86,16 +88,23 @@ namespace Unicord.Universal.Pages
             AttachVoice();
 
             // Every step goes to stream-events.log: on the phone the page used to stop before its first log line.
+            var attempt = _cts = new CancellationTokenSource();
             var step = "начало";
             try
             {
                 StreamWatchModel.StreamLog($"page: открываю трансляцию user={args.UserId.ToString().Substring(0, Math.Min(6, args.UserId.ToString().Length))}…");
                 step = "модель";
                 await StartAsync(args, s => { step = s; StreamWatchModel.StreamLog("page: " + s); });
+                if (!ReferenceEquals(attempt, _cts))
+                    return;
+                _watchStarted = true;
                 StreamWatchModel.StreamLog("page: запуск завершён");
             }
             catch (Exception ex)
             {
+                if (!ReferenceEquals(attempt, _cts))
+                    return;
+                Stop();
                 Logger.LogError(ex);
                 VoiceDiagnostics.Log($"Трансляция (шаг «{step}»)", ex);
                 StreamWatchModel.StreamLog($"page: ОШИБКА на шаге «{step}» 0x{ex.HResult:X8} {ex.GetType().FullName}: {ex.Message}\n{ex.StackTrace}");
@@ -106,26 +115,9 @@ namespace Unicord.Universal.Pages
 
         private async System.Threading.Tasks.Task StartAsync(StreamPageArgs args, Action<string> step)
         {
-            _cts = new CancellationTokenSource();
             _model = new StreamWatchModel(args.Channel, args.UserId);
-            _model.StatusChanged += (s, text) => _ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
-            {
-                if (text != null && text.StartsWith("unsupported_codec:", StringComparison.Ordinal))
-                {
-                    var codec = text.Substring("unsupported_codec:".Length);
-                    StatusText.Text = Loc.F("Stream_UnsupportedCodec", codec);
-                    Loading.IsActive = false;
-                }
-                else
-                {
-                    StatusText.Text = text;
-                }
-            });
-            _model.Ended += (s, code) => _ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
-            {
-                StatusText.Text = code == 0 ? Loc.T("Stream_Ended") : Loc.F("Stream_Closed", code);
-                Loading.IsActive = false;
-            });
+            _model.StatusChanged += OnStreamStatus;
+            _model.Ended += OnStreamEnded;
 
             // H.264 Annex B access units (Media Foundation reads the size from the SPS) + PCM from the native Opus decoder.
             step("описания потоков H264 + PCM");
@@ -150,15 +142,12 @@ namespace Unicord.Universal.Pages
                 TrySet("AudioCategory", () => _player.AudioCategory = MediaPlayerAudioCategory.Communications);
                 StreamWatchModel.StreamLog($"page: звук трансляции в категории {_player.AudioCategory} (идёт VoIP-звонок)");
             }
-            _player.MediaFailed += (s, a) => _ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
-            {
-                StatusText.Text = Loc.F("Stream_DecoderError", $"{a.Error} 0x{a.ExtendedErrorCode?.HResult:X8}");
-                VoiceDiagnostics.Log($"Трансляция: ошибка декодера {a.Error} 0x{a.ExtendedErrorCode?.HResult:X8} {a.ErrorMessage}");
-                StreamWatchModel.StreamLog($"player: MediaFailed {a.Error} 0x{a.ExtendedErrorCode?.HResult:X8} {a.ErrorMessage}");
-            });
-            _player.PlaybackSession.PlaybackStateChanged += (session, o) => StreamWatchModel.StreamLog($"player: state {SafeState()}");
+            _player.MediaFailed += OnPlayerFailed;
+            _player.MediaEnded += OnPlayerEnded;
+            _player.PlaybackSession.PlaybackStateChanged += OnPlayerStateChanged;
             step("источник проигрывателя");
-            _player.Source = MediaSource.CreateFromMediaStreamSource(_source);
+            _media = MediaSource.CreateFromMediaStreamSource(_source);
+            _player.Source = _media;
             step("привязка к экрану");
             Player.SetMediaPlayer(_player);
 
@@ -170,6 +159,61 @@ namespace Unicord.Universal.Pages
 
             step("подключение к трансляции");
             await _model.StartAsync();
+        }
+
+        private void OnStreamStatus(object sender, string text)
+        {
+            _ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
+            {
+                if (!ReferenceEquals(sender, _model))
+                    return;
+                if (text != null && text.StartsWith("unsupported_codec:", StringComparison.Ordinal))
+                    Finish(Loc.F("Stream_UnsupportedCodec", text.Substring("unsupported_codec:".Length)));
+                else
+                    StatusText.Text = text;
+            });
+        }
+
+        private void OnStreamEnded(object sender, uint code)
+        {
+            _ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
+            {
+                // STREAM_DELETE can also acknowledge a rejected attempt while StartAsync retries.
+                if (ReferenceEquals(sender, _model) && _watchStarted)
+                    Finish(code == 0 ? Loc.T("Stream_Ended") : Loc.F("Stream_Closed", code));
+            });
+        }
+
+        private void OnPlayerFailed(MediaPlayer sender, MediaPlayerFailedEventArgs args)
+        {
+            _ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
+            {
+                if (!ReferenceEquals(sender, _player))
+                    return;
+                var error = $"{args.Error} 0x{args.ExtendedErrorCode?.HResult:X8}";
+                VoiceDiagnostics.Log($"Трансляция: ошибка декодера {error} {args.ErrorMessage}");
+                StreamWatchModel.StreamLog($"player: MediaFailed {error} {args.ErrorMessage}");
+                Finish(Loc.F("Stream_DecoderError", error));
+            });
+        }
+
+        private void OnPlayerEnded(MediaPlayer sender, object args)
+        {
+            _ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
+            {
+                if (ReferenceEquals(sender, _player))
+                    Finish(Loc.T("Stream_Ended"));
+            });
+        }
+
+        private void OnPlayerStateChanged(MediaPlaybackSession session, object args)
+            => StreamWatchModel.StreamLog($"player: state {SafeState()}");
+
+        private void Finish(string status)
+        {
+            Stop();
+            StatusText.Text = status;
+            Loading.IsActive = false;
         }
 
         private static void TrySet(string name, Action set)
@@ -188,7 +232,7 @@ namespace Unicord.Universal.Pages
                 var isAudio = request.StreamDescriptor is AudioStreamDescriptor;
                 var model = _model;
                 var cts = _cts;
-                if (model == null || cts == null || cts.IsCancellationRequested)
+                if (!ReferenceEquals(sender, _source) || model == null || cts == null || cts.IsCancellationRequested)
                     return;
 
                 var item = isAudio ? await model.NextAudioAsync(cts.Token) : await model.NextFrameAsync(cts.Token);
@@ -550,42 +594,51 @@ namespace Unicord.Universal.Pages
         private void Stop()
         {
             var cts = _cts;
+            if (cts == null)
+                return;
             _cts = null;
-            try { cts?.Cancel(); } catch (Exception) { }
+            _watchStarted = false;
+            var model = _model;
+            _model = null;
+            if (model != null)
+            {
+                model.StatusChanged -= OnStreamStatus;
+                model.Ended -= OnStreamEnded;
+            }
 
             var source = _source;
             _source = null;
-            if (source != null)
-                source.SampleRequested -= OnSampleRequested;
-
             var player = _player;
             _player = null;
-            try
+            var media = _media;
+            _media = null;
+            try { cts.Cancel(); } catch (Exception) { }
+            if (source != null)
             {
-                Player.SetMediaPlayer(null);
-                if (player != null)
+                try { source.SampleRequested -= OnSampleRequested; } catch (Exception) { }
+            }
+            try { Player.SetMediaPlayer(null); } catch (Exception) { }
+            if (player != null)
+            {
+                try
                 {
-                    player.Pause();
-                    player.Source = null;
-                    player.Dispose();
+                    player.MediaFailed -= OnPlayerFailed;
+                    player.MediaEnded -= OnPlayerEnded;
+                    player.PlaybackSession.PlaybackStateChanged -= OnPlayerStateChanged;
                 }
+                catch (Exception) { }
+                try { player.Pause(); } catch (Exception) { }
+                try { player.Source = null; } catch (Exception) { }
+                try { player.Dispose(); } catch (Exception ex) { Logger.LogError(ex); }
             }
-            catch (Exception ex)
-            {
-                Logger.LogError(ex);
-            }
+            try { media?.Dispose(); } catch (Exception) { }
 
             // Dispose the native StreamViewer off the UI thread so closing sockets/opus never stalls navigation.
-            var model = _model;
-            _model = null;
-            if (model != null || cts != null)
+            _ = System.Threading.Tasks.Task.Run(() =>
             {
-                _ = System.Threading.Tasks.Task.Run(() =>
-                {
-                    try { model?.Dispose(); } catch (Exception ex) { Logger.LogError(ex); }
-                    try { cts?.Dispose(); } catch (Exception) { }
-                });
-            }
+                try { model?.Dispose(); } catch (Exception ex) { Logger.LogError(ex); }
+                try { cts.Dispose(); } catch (Exception) { }
+            });
         }
     }
 }

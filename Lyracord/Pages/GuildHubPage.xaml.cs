@@ -29,6 +29,14 @@ namespace Unicord.Universal.Pages
         {
             InitializeComponent();
             Loaded += (s, e) => Build(); // build once the page is on screen
+            ChatActivity.Watch(this, (client, changed) =>
+            {
+                for (int i = 0; i < ChannelsList.Children.Count; i++)
+                {
+                    if (ChannelsList.Children[i] is Grid row && row.Tag is DiscordChannel channel && changed.Contains(channel.Id))
+                        ChannelsList.Children[i] = channel is DiscordThreadChannel thread ? ThreadRow(thread) : ChannelRow(channel);
+                }
+            });
             GuildPivot.SelectionChanged += (s, e) =>
             {
                 if (GuildPivot.SelectedIndex == 2 && !_membersBuilt && _guild != null)
@@ -221,7 +229,7 @@ namespace Unicord.Universal.Pages
             var unread = !muted && Try(() => channel.IsUnread());
             var mentions = channel.ReadState?.MentionCount ?? 0;
 
-            var row = new Grid { Margin = new Thickness(0, 0, 0, 8), Background = new SolidColorBrush(Windows.UI.Colors.Transparent) };
+            var row = new Grid { Tag = channel, Margin = new Thickness(0, 0, 0, 8), Background = new SolidColorBrush(Windows.UI.Colors.Transparent) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
@@ -288,7 +296,7 @@ namespace Unicord.Universal.Pages
             var unread = !muted && Try(() => thread.IsUnread());
             var mentions = thread.ReadState?.MentionCount ?? 0;
 
-            var row = new Grid { Margin = new Thickness(20, -4, 0, 6), Background = new SolidColorBrush(Windows.UI.Colors.Transparent) };
+            var row = new Grid { Tag = thread, Margin = new Thickness(20, -4, 0, 6), Background = new SolidColorBrush(Windows.UI.Colors.Transparent) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
@@ -311,6 +319,7 @@ namespace Unicord.Universal.Pages
             }
 
             MetroUi.Tilt(row, 0.98);
+            ChatActions.Attach(row, thread.Id);
             row.Tapped += async (s, e) =>
             {
                 try { await DiscordNavigationService.GetForCurrentView().NavigateAsync(thread); }
@@ -439,6 +448,7 @@ namespace Unicord.Universal.Pages
                     BuildChannels();
             };
             flyout.Items.Add(item);
+            ChatActions.Add(flyout.Items, channel.Id);
 
             if (channel.Type == ChannelType.Text || channel.Type == ChannelType.Announcement)
             {
@@ -654,6 +664,7 @@ namespace Unicord.Universal.Pages
                 catch (Exception ex) { VoiceDiagnostics.Log("Сервер: голосовой канал", ex); }
             }));
             flyout.Items.Add(Item("Guild_VoiceChat", "\uE8BD", () => OpenVoiceChat(channel)));
+            ChatActions.Add(flyout.Items, channel.Id);
             flyout.Items.Add(Item("Notif_MenuItem", Try(() => channel.IsMuted()) ? "\uE74F" : "\uE91C", async () =>
             {
                 if (await Dialogs.NotificationSettingsDialog.ShowForChannelAsync(channel))

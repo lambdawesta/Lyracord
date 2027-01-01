@@ -582,6 +582,11 @@ namespace DSharpPlus.Entities
                 var fetchSize = remaining > 100 ? 100 : remaining;
                 var fetch = await this.Discord.ApiClient.GetChannelMessagesAsync(this.Id, fetchSize, !isAfter ? last ?? before : null, isAfter ? last ?? after : null, around).ConfigureAwait(false);
 
+                // An around request is a single window, even if a boundary or
+                // deleted messages yield fewer rows. Never add a before cursor to it.
+                if (around.HasValue)
+                    return fetch;
+
                 lastCount = fetch.Count;
                 remaining -= lastCount;
 

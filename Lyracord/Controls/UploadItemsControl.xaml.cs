@@ -28,11 +28,14 @@ namespace Unicord.Universal.Controls
 
         public async Task AddStorageFileAsync(IStorageFile file, bool temporary = false)
         {
+            var model = DataContext as ChannelPageViewModel;
+            if (model == null)
+                return;
+            await _transcodeWait.WaitAsync();
             try
             {
-                await _transcodeWait.WaitAsync();
-
-                var model = DataContext as ChannelPageViewModel;
+                if (model.IsDisposed || !ReferenceEquals(model, DataContext))
+                    return;
                 var type = file.ContentType;
                 var progress = new Progress<double?>(UpdateProgressBar);
                 var setting = (MediaTranscodeOptions)App.RoamingSettings.Read(Constants.AUTO_TRANSCODE_MEDIA, (int)MediaTranscodeOptions.WhenNeeded);
@@ -64,7 +67,7 @@ namespace Unicord.Universal.Controls
                         transcodeProgress.IsIndeterminate = true;
                         transcodeOverlay.Visibility = Visibility.Visible;
 
-                        var newFile = await TryTranscodeMediaAsync(file, mediaType.Value, progress, _cancellationToken.Token);
+                        var newFile = await TryTranscodeMediaAsync(file, model, mediaType.Value, progress, _cancellationToken.Token);
                         if (newFile != null)
                         {
                             temporary = true;
@@ -85,15 +88,25 @@ namespace Unicord.Universal.Controls
                 }
 
                 var fileModel = await FileUploadModel.FromStorageFileAsync(model, file, props, temporary, transcodeFailed);
-                model.FileUploads.Add(fileModel);
-
-                model.IsTranscoding = false;
-
-                _transcodeWait.Release();
+                if (!model.IsDisposed)
+                    model.FileUploads.Add(fileModel);
+                else
+                    fileModel.Dispose();
             }
             catch (Exception ex)
             {
                 Logger.LogError(ex);
+                if (ReferenceEquals(model, DataContext))
+                    await UIUtilities.ShowErrorDialogAsync(Services.Loc.T("Chat_FileUnavailable"), Services.Loc.T("Chat_FileRetry"));
+            }
+            finally
+            {
+                _transcodeWait.Release();
+                _cancellationToken?.Dispose();
+                _cancellationToken = null;
+                model.IsTranscoding = false;
+                transcodeProgress.IsIndeterminate = false;
+                transcodeOverlay.Visibility = Visibility.Collapsed;
             }
         }
 
@@ -133,11 +146,10 @@ namespace Unicord.Universal.Controls
             }
         }
 
-        private async Task<IStorageFile> TryTranscodeMediaAsync(IStorageFile file, MediaType type, IProgress<double?> progress, CancellationToken token)
+        private async Task<IStorageFile> TryTranscodeMediaAsync(IStorageFile file, ChannelPageViewModel channelViewModel, MediaType type, IProgress<double?> progress, CancellationToken token)
         {
             var success = false;
             StorageFile tempFile = null;
-            var channelViewModel = (ChannelPageViewModel)DataContext;
 
             try
             {
@@ -180,7 +192,7 @@ namespace Unicord.Universal.Controls
 
         private void Button_Click(object sender, RoutedEventArgs e)
         {
-            _cancellationToken.Cancel();
+            _cancellationToken?.Cancel();
         }
 
         private async void TranscodeFailedButton_Click(object sender, RoutedEventArgs e)

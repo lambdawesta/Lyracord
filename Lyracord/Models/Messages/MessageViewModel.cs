@@ -180,6 +180,28 @@ namespace Unicord.Universal.Models.Messages
             => Message.Id;
         public MessageViewModel ReferencedMessage
             => _referencedMessage;
+
+        private Visibility _jumpHighlight = Visibility.Collapsed;
+        public Visibility JumpHighlight
+        {
+            get => _jumpHighlight;
+            internal set => OnPropertySet(ref _jumpHighlight, value);
+        }
+
+        public Visibility ReplyPreviewVisibility
+            => ReferencedMessage != null || Type == MessageType.Reply ? Visibility.Visible : Visibility.Collapsed;
+
+        public string ReplyPreview
+        {
+            get
+            {
+                if (ReferencedMessage == null)
+                    return Type == MessageType.Reply ? Loc.T("Reading_Original") : "";
+                try { return Converters.Static.BubbleReplyText(ReferencedMessage); }
+                catch (Exception) { return Loc.T("Reading_Original"); }
+            }
+        }
+
         public ChannelViewModel Channel
             => Parent ?? (_channelViewModelCache ??=
                 (Message.Channel != null ? new ChannelViewModel(Message.Channel, true, this) : new ChannelViewModel(Message.ChannelId, true, this)));
@@ -328,10 +350,30 @@ namespace Unicord.Universal.Models.Messages
         {
             get
             {
-                var currentMember = Message.Channel.Guild?.CurrentMember;
-                var currentUserId = DiscordManager.Discord.CurrentUser.Id;
-                return Message.MentionEveryone || Message.MentionedUsers.Any(u => u?.Id == currentUserId) ||
-                    (currentMember != null && Message.MentionedRoleIds.Any(r => currentMember.RoleIds.Contains(r)));
+                // Bound only by the non-Metro message template (Fluent, Performance, Sun Valley). A message read
+                // straight from JSON may have no cached channel and no mention lists: it is then simply not a mention
+                // (Message.Channel.Guild threw and closed the app on opening any chat in those themes).
+                try
+                {
+                    var message = Message;
+                    if (message == null)
+                        return false;
+                    if (message.MentionEveryone)
+                        return true;
+
+                    var currentUserId = DiscordManager.Discord?.CurrentUser?.Id;
+                    if (currentUserId != null && message.MentionedUsers != null && message.MentionedUsers.Any(u => u?.Id == currentUserId))
+                        return true;
+
+                    var currentMember = message.Channel?.Guild?.CurrentMember;
+                    var roleIds = message.MentionedRoleIds;
+                    return currentMember?.RoleIds != null && roleIds != null && roleIds.Any(r => currentMember.RoleIds.Contains(r));
+                }
+                catch (System.Exception ex)
+                {
+                    VoiceDiagnostics.Log("Сообщение: проверка упоминания", ex);
+                    return false;
+                }
             }
         }
 
@@ -557,21 +599,27 @@ namespace Unicord.Universal.Models.Messages
 
         private void OnMessageUpdated(MessageUpdateEventArgs e)
         {
-            if (e.Message.Id != Message.Id)
+            if (e.Message.Id != Message.Id || e.Message.ChannelId != Message.ChannelId)
                 return;
 
-            if (e.MessageBefore?.Content != e.Message.Content)
-                InvokePropertyChanged(nameof(Content));
+            // The page can outlive the gateway cache entry. Compare the old attachment IDs
+            // before applying a patch to an independent copy, including same-count replacements.
+            var before = ReferenceEquals(Message, e.Message) ? e.MessageBefore : Message;
+            var attachmentsChanged = e.HasAttachments && Message.ForwardedMessage == null &&
+                (before == null || !before.Attachments.Select(a => a.Id).SequenceEqual(e.Message.Attachments.Select(a => a.Id)));
+            e.ApplyTo(Message);
 
-            if (e.MessageBefore?.IsEdited != e.Message.IsEdited)
+            if (e.HasContent)
+                InvokePropertyChanged(nameof(Content));
+            if (e.HasEditedTimestamp)
                 InvokePropertyChanged(nameof(IsEdited));
 
-            var newAttCount = e.Message.Attachments?.Count ?? 0;
-            var curAttCount = _attachments?.Count ?? 0;
-            if (newAttCount != curAttCount)
+            if (attachmentsChanged)
+            {
+                var files = Message.Attachments;
                 syncContext.Post(o =>
                 {
-                    if (newAttCount == 0)
+                    if (files.Count == 0)
                     {
                         _attachments?.Clear();
                         return;
@@ -579,20 +627,21 @@ namespace Unicord.Universal.Models.Messages
 
                     var att = EnsureAttachments();
                     att.Clear();
-                    foreach (var attachment in e.Message.Attachments)
+                    foreach (var attachment in files)
                         att.Add(new AttachmentViewModel(attachment, this));
                 }, null);
+            }
 
-            // bots edit their message after a press (new or disabled buttons), polls get their final results
-            var hasNewComponents = e.Message.Components != null && e.Message.Components.Count > 0;
-            var hasOldComponents = _components != null && _components.Count > 0;
-            if (hasNewComponents || hasOldComponents || e.Message.Poll != null)
+            // Bots edit their message after a press, and polls get their final results.
+            if (e.HasComponents || e.HasPoll)
             {
+                var buttons = Message.Components;
+                var poll = Message.Poll;
                 syncContext.Post(o =>
                 {
-                    if (hasNewComponents || hasOldComponents)
+                    if (e.HasComponents)
                     {
-                        if (!hasNewComponents)
+                        if (buttons == null || buttons.Count == 0)
                         {
                             _components?.Clear();
                         }
@@ -600,31 +649,34 @@ namespace Unicord.Universal.Models.Messages
                         {
                             var components = EnsureComponents();
                             components.Clear();
-                            foreach (var component in e.Message.Components)
+                            foreach (var component in buttons)
                                 components.Add(ComponentViewModelFactory(component));
                         }
                     }
 
-                    if (e.Message.Poll != null)
+                    if (e.HasPoll)
                     {
-                        if (_poll == null)
+                        if (_poll == null || poll == null)
                         {
-                            _poll = new PollViewModel(e.Message.Poll, this);
+                            _poll = poll == null ? null : new PollViewModel(poll, this);
                             InvokePropertyChanged(nameof(Poll));
                             InvokePropertyChanged(nameof(HasPoll));
                         }
                         else
                         {
-                            _poll.Load(e.Message.Poll);
+                            _poll.Load(poll);
                         }
                     }
                 }, null);
             }
 
-            var groupedEmbeds = GetGroupedEmbeds(e.Message);
+            if (!e.HasEmbeds)
+                return;
+
+            var groupedEmbeds = GetGroupedEmbeds(Message);
             if (groupedEmbeds.Count > 0 || (_embeds != null && _embeds.Count > 0))
             {
-                syncContext.Post((o) =>
+                syncContext.Post(o =>
                 {
                     if (groupedEmbeds.Count == 0)
                     {
@@ -638,8 +690,6 @@ namespace Unicord.Universal.Models.Messages
                         embeds.Add(model);
                 }, null);
             }
-
-            return;
         }
 
         private ComponentViewModelBase ComponentViewModelFactory(DiscordComponent component)

@@ -21,3 +21,13 @@ Lyracord includes or links the following software. Each is used under its own li
 | Unicode.NET | © 2017 NeoSmart Technologies | MIT |
 
 "Discord" is a trademark of Discord Inc. Lyracord is not affiliated with Discord Inc.
+
+## Voice channel sounds
+
+The Warm, Drops and Wave sounds in `Lyracord/Assets/Sounds` use edited, filtered and mixed excerpts of these [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) recordings from Freesound.
+
+- [Cork pop](https://freesound.org/people/dr19/sounds/575527/) by dr19
+- [mouth pops - dry.flac](https://freesound.org/people/cbenci/sounds/325584/) by cbenci
+- [Real Water Drop Sound Effect (Blop)](https://freesound.org/people/olehenriksen/sounds/771257/) by olehenriksen
+- [wine glass clink](https://freesound.org/people/fleurescence/sounds/573160/) by fleurescence
+- [Large Ceramic Plate Hit](https://freesound.org/people/Erbsland-Music/sounds/634154/) by Erbsland-Music

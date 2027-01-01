@@ -1,7 +1,8 @@
 ﻿using Microsoft.Toolkit.Uwp.UI.Controls;
 using System;
 using System.Globalization;
-using System.Web;
+using System.Threading;
+using Unicord.Universal.Models.Messages;
 using Unicord.Universal.Utilities;
 using WamWooWam.Core;
 using Windows.UI.Xaml;
@@ -49,27 +50,79 @@ namespace Unicord.Universal.Controls
         public static readonly DependencyProperty IsSpoilerProperty =
             DependencyProperty.Register("IsSpoiler", typeof(bool), typeof(ImageElement), new PropertyMetadata(false));
 
-        private bool _templated;
+        private ImageEx _image;
+        private Button _retry;
         private BitmapImage _img;
-        private bool _addedEvent;
+        private CancellationTokenSource _request;
+        private bool _visible;
+        private bool _listenToWindow;
+        private System.Diagnostics.Stopwatch _watch;
 
         public ImageElement()
         {
             DefaultStyleKey = typeof(ImageElement);
-            Unloaded += ImageElement_Unloaded;
+            Loaded += (s, e) => { _visible = true; LoadImage(); };
+            Unloaded += (s, e) => { _visible = false; ResetImage(); };
         }
 
         private static void OnImageChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
             if (d is ImageElement element)
             {
-                if (!element._templated)
-                {
-                    element._templated = element.ApplyTemplate();
-                }
-
-                LoadImage(element);
+                element.ResetImage();
+                element.LoadImage();
             }
+        }
+
+        protected override void OnApplyTemplate()
+        {
+            ResetImage();
+            if (_retry != null)
+                _retry.Click -= Retry_Click;
+            base.OnApplyTemplate();
+            _image = GetTemplateChild("image") as ImageEx;
+            _retry = GetTemplateChild("retry") as Button;
+            if (_retry != null)
+            {
+                _retry.Content = Services.Loc.T("Media_RetryImage");
+                _retry.Click += Retry_Click;
+            }
+            LoadImage();
+        }
+
+        private void Retry_Click(object sender, RoutedEventArgs e)
+        {
+            ResetImage();
+            LoadImage();
+        }
+
+        private void ResetImage()
+        {
+            _request?.Cancel();
+            _request = null;
+            DetachBitmap();
+            _img = null;
+            if (_image != null)
+            {
+                _image.PointerEntered -= Image_PointerEntered;
+                _image.PointerExited -= Image_PointerExited;
+                _image.Source = null;
+            }
+            if (_listenToWindow)
+            {
+                Window.Current.VisibilityChanged -= Current_VisibilityChanged;
+                _listenToWindow = false;
+            }
+            if (_retry != null)
+                _retry.Visibility = Visibility.Collapsed;
+        }
+
+        private void DetachBitmap()
+        {
+            if (_img == null)
+                return;
+            _img.ImageOpened -= Image_Opened;
+            _img.ImageFailed -= Image_Failed;
         }
 
         /// <summary>Pauses before each new try of a picture that failed on the network: 2 s, 6 s, 15 s.</summary>
@@ -89,50 +142,155 @@ namespace Unicord.Universal.Controls
         internal static int RetryDelay(int attempt)
             => attempt < RetryDelaysMs.Length ? RetryDelaysMs[attempt] : -1;
 
-        private static void LoadImage(ImageElement element, int attempt = 0)
+        private void LoadImage()
         {
-            var image = element.GetTemplateChild("image") as ImageEx;
-            if (image == null || element.ImageUri == null) return;
+            if (!_visible || _image == null || _img != null || ImageUri == null || !ImageUri.IsAbsoluteUri)
+                return;
 
-            var lite = Services.LiteModeService.IsEnabled;
-            var maxDim = lite ? 240 : 480;
-            double width = element.ImageWidth;
-            double height = element.ImageHeight;
-            var hasSize = width > 0 && height > 0;
-            if (hasSize)
-                Drawing.ScaleProportions(ref width, ref height, maxDim, maxDim);
-
-            var targetUri = ProxyUri(element.ImageUri, hasSize ? width : 0, hasSize ? height : 0);
-
-            element._img = new BitmapImage(targetUri);
-            WatchLoad(element, element._img, targetUri, attempt);
-            if (hasSize && (int)width > 0 && (int)height > 0)
+            try
             {
-                element._img.DecodePixelWidth = (int)width;
-                element._img.DecodePixelHeight = (int)height;
+                var lite = Services.LiteModeService.IsEnabled;
+                var maxDim = lite ? 240 : 480;
+                double width = ImageWidth, height = ImageHeight;
+                var hasSize = width > 0 && height > 0;
+                if (hasSize)
+                    Drawing.ScaleProportions(ref width, ref height, maxDim, maxDim);
+
+                var target = ProxyUri(ImageUri, hasSize ? width : 0, hasSize ? height : 0);
+                if (Services.ImageDiskCache.PreferAlternate(target))
+                    target = AlternateUri(ImageUri, target, DataContext as AttachmentViewModel) ?? target;
+                bool autoplay = !lite && App.RoamingSettings.Read(Constants.GIF_AUTOPLAY, true) && !NetworkHelper.IsNetworkLimited;
+                _img = new BitmapImage
+                {
+                    DecodePixelWidth = hasSize ? Math.Max(1, (int)width) : maxDim,
+                    DecodePixelHeight = hasSize ? Math.Max(1, (int)height) : 0,
+                    AutoPlay = autoplay
+                };
+
+                if (!autoplay)
+                {
+                    _image.PointerEntered += Image_PointerEntered;
+                    _image.PointerExited += Image_PointerExited;
+                }
+                else
+                {
+                    Window.Current.VisibilityChanged += Current_VisibilityChanged;
+                    _listenToWindow = true;
+                }
+
+                _watch = System.Diagnostics.Stopwatch.StartNew();
+                _img.ImageOpened += Image_Opened;
+                _img.ImageFailed += Image_Failed;
+                _image.Source = _img;
+                _img.UriSource = target;
             }
-            else if (lite)
+            catch (Exception ex)
             {
-                element._img.DecodePixelWidth = 240;
-                element._img.DecodePixelType = DecodePixelType.Logical;
+                DetachBitmap();
+                Services.VoiceDiagnostics.MediaFailure("картинка", ImageUri, $"XAML 0x{ex.HResult:X8}");
+                ShowRetry();
+            }
+        }
+
+        private void ShowRetry()
+        {
+            if (_retry != null)
+                _retry.Visibility = Visibility.Visible;
+        }
+
+        private void Image_Opened(object sender, RoutedEventArgs e)
+        {
+            if (sender != _img)
+                return;
+            DetachBitmap();
+            Services.PerfTimings.Media("картинки в чате", _watch.Elapsed.TotalMilliseconds, true, ImageUri.Host);
+        }
+
+        private async void Image_Failed(object sender, ExceptionRoutedEventArgs e)
+        {
+            if (sender != _img)
+                return;
+            DetachBitmap();
+            var failed = _img;
+            var target = failed.UriSource ?? ImageUri;
+            Services.PerfTimings.Media("картинки в чате", _watch.Elapsed.TotalMilliseconds, false, target.Host);
+            if (!CanRetry(target))
+            {
+                Services.VoiceDiagnostics.MediaFailure("картинка", target, "ошибка XAML");
+                ShowRetry();
+                return;
             }
 
-            //image.Width = width;
-            //image.Height = height;
-
-            if (lite || !App.RoamingSettings.Read(Constants.GIF_AUTOPLAY, true) || NetworkHelper.IsNetworkLimited)
+            using (var request = new CancellationTokenSource())
             {
-                element._img.AutoPlay = false;
-                image.PointerEntered += element.Image_PointerEntered;
-                image.PointerExited += element.Image_PointerExited;
+                _request = request;
+                try
+                {
+                    var recovered = new BitmapImage
+                    {
+                        DecodePixelWidth = failed.DecodePixelWidth,
+                        DecodePixelHeight = failed.DecodePixelHeight,
+                        AutoPlay = failed.AutoPlay
+                    };
+                    var alternate = AlternateUri(ImageUri, target, DataContext as AttachmentViewModel);
+                    var ok = await Services.ImageDiskCache.TryLoadPreviewAsync(recovered, target, alternate, request.Token);
+                    if (_img != failed || request.IsCancellationRequested)
+                        return;
+                    if (ok)
+                    {
+                        _img = recovered;
+                        _image.Source = recovered;
+                        if (!Window.Current.Visible && _listenToWindow)
+                            recovered.Stop();
+                    }
+                    else
+                        ShowRetry();
+                }
+                catch (Exception ex)
+                {
+                    if (request.IsCancellationRequested)
+                        return;
+                    Services.VoiceDiagnostics.MediaFailure("картинка", target, $"повтор 0x{ex.HResult:X8}");
+                    ShowRetry();
+                }
+                finally
+                {
+                    if (_request == request)
+                        _request = null;
+                }
             }
-            else if (!element._addedEvent)
-            {
-                element._addedEvent = true;
-                Window.Current.VisibilityChanged += element.Current_VisibilityChanged;
-            }
+        }
 
-            image.Source = element._img;
+        internal static bool CanRetry(Uri uri)
+            => uri != null && uri.IsAbsoluteUri && uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort
+                && uri.UserInfo.Length == 0 && IsDiscordImageHost(uri.Host);
+
+        private static bool IsDiscordImageHost(string host)
+            => host == "cdn.discordapp.com" || host == "media.discordapp.net"
+                || host.EndsWith(".discordapp.net", StringComparison.OrdinalIgnoreCase);
+
+        // Only use a matching Discord attachment as the original. Never contact an
+        // external website from a link preview or forward a proxy's signature to it.
+        internal static Uri AlternateUri(Uri source, Uri target, AttachmentViewModel attachment)
+        {
+            if (!CanRetry(source))
+                return null;
+            if (!WebPHelpers.HasWebPSupport() &&
+                (source.AbsolutePath.EndsWith(".webp", StringComparison.OrdinalIgnoreCase) ||
+                 source.AbsolutePath.EndsWith(".avif", StringComparison.OrdinalIgnoreCase)))
+                return null;
+
+            if (attachment != null && Uri.TryCreate(attachment.Url, UriKind.Absolute, out var original)
+                && original.Scheme == Uri.UriSchemeHttps && original.Host == "cdn.discordapp.com"
+                && original.IsDefaultPort && original.UserInfo.Length == 0
+                && original.AbsolutePath == source.AbsolutePath
+                && (original.AbsolutePath.StartsWith("/attachments/", StringComparison.Ordinal)
+                    || original.AbsolutePath.StartsWith("/ephemeral-attachments/", StringComparison.Ordinal))
+                && original != target)
+                return original;
+
+            // Some embeds have only the proxy URL. Drop the resize options we added.
+            return source != target ? source : null;
         }
 
         /// <summary>
@@ -142,80 +300,46 @@ namespace Unicord.Universal.Controls
         /// </summary>
         internal static Uri ProxyUri(Uri uri, double width, double height)
         {
-            if (uri == null)
-                return null;
+            if (!CanRetry(uri))
+                return uri;
             try
             {
-                var thumbUrl = new UriBuilder(uri);
-                var query = HttpUtility.ParseQueryString(thumbUrl.Query);
-                if (WebPHelpers.ShouldUseWebP)
-                    query["format"] = "webp";
-                else if (uri.AbsolutePath.EndsWith(".webp", StringComparison.OrdinalIgnoreCase)
-                         || "webp".Equals(query["format"], StringComparison.OrdinalIgnoreCase))
-                    query["format"] = "png";
-                if ((int)width > 0 && (int)height > 0)
+                // Keep every signed field byte-for-byte, including duplicate parameters
+                // and escaped characters. Only replace our own image transform options.
+                var resize = (int)width > 0 && (int)height > 0;
+                var webp = WebPHelpers.ShouldUseWebP;
+                var png = uri.AbsolutePath.EndsWith(".webp", StringComparison.OrdinalIgnoreCase)
+                       || uri.AbsolutePath.EndsWith(".avif", StringComparison.OrdinalIgnoreCase);
+                var fields = new System.Collections.Generic.List<string>();
+                foreach (var field in uri.Query.TrimStart('?').Split('&'))
                 {
-                    query["width"] = ((int)width).ToString(CultureInfo.InvariantCulture);
-                    query["height"] = ((int)height).ToString(CultureInfo.InvariantCulture);
+                    if (field.Length == 0)
+                        continue;
+                    var pair = field.Split(new[] { '=' }, 2);
+                    var key = pair[0];
+                    if (resize && (key.Equals("width", StringComparison.OrdinalIgnoreCase)
+                                || key.Equals("height", StringComparison.OrdinalIgnoreCase)))
+                        continue;
+                    if (key.Equals("format", StringComparison.OrdinalIgnoreCase) && pair.Length > 1 &&
+                        (pair[1].Equals("webp", StringComparison.OrdinalIgnoreCase) || pair[1].Equals("avif", StringComparison.OrdinalIgnoreCase)))
+                        png = true;
+                    fields.Add(field);
                 }
-                thumbUrl.Query = query.ToString();
-                return thumbUrl.Uri;
+                if (webp || png)
+                {
+                    fields.RemoveAll(f => f.StartsWith("format=", StringComparison.OrdinalIgnoreCase));
+                    fields.Add(webp ? "format=webp" : "format=png");
+                }
+                if (resize)
+                {
+                    fields.Add("width=" + ((int)width).ToString(CultureInfo.InvariantCulture));
+                    fields.Add("height=" + ((int)height).ToString(CultureInfo.InvariantCulture));
+                }
+                return new UriBuilder(uri) { Query = string.Join("&", fields) }.Uri;
             }
             catch (Exception)
             {
                 return uri;
-            }
-        }
-
-        private static void WatchLoad(ImageElement element, BitmapImage img, Uri uri, int attempt)
-        {
-            var source = element.ImageUri;
-            var watch = System.Diagnostics.Stopwatch.StartNew();
-            RoutedEventHandler opened = null;
-            ExceptionRoutedEventHandler failed = null;
-            opened = (s, e) =>
-            {
-                img.ImageOpened -= opened;
-                img.ImageFailed -= failed;
-                Services.PerfTimings.Media("картинки в чате", watch.Elapsed.TotalMilliseconds, true, uri.Host);
-            };
-            failed = (s, e) =>
-            {
-                img.ImageOpened -= opened;
-                img.ImageFailed -= failed;
-                Services.PerfTimings.Media("картинки в чате", watch.Elapsed.TotalMilliseconds, false, uri.Host);
-                var delay = IsNetworkFailure(e.ErrorMessage) ? RetryDelay(attempt) : -1;
-                Services.VoiceDiagnostics.MediaFailure(attempt == 0 ? "картинка" : $"картинка, попытка {attempt + 1}", uri,
-                    e.ErrorMessage + (delay > 0 ? $", повтор через {delay / 1000} с" : ""));
-                if (delay > 0)
-                    RetryLater(element, img, source, attempt + 1, delay);
-            };
-            img.ImageOpened += opened;
-            img.ImageFailed += failed;
-        }
-
-        private static async void RetryLater(ImageElement element, BitmapImage failed, Uri source, int attempt, int delayMs)
-        {
-            try
-            {
-                await System.Threading.Tasks.Task.Delay(delayMs);
-                // only if this element still shows the same picture (not scrolled away or reused for another)
-                if (element._img == failed && element.ImageUri == source)
-                    LoadImage(element, attempt);
-            }
-            catch (Exception ex)
-            {
-                Services.VoiceDiagnostics.Log("Картинка: повтор загрузки", ex);
-            }
-        }
-
-        protected override void OnApplyTemplate()
-        {
-            _templated = true;
-
-            if (ImageUri != null)
-            {
-                LoadImage(this);
             }
         }
 
@@ -247,15 +371,6 @@ namespace Unicord.Universal.Controls
                 {
                     _img.Stop();
                 }
-            }
-        }
-
-        private void ImageElement_Unloaded(object sender, RoutedEventArgs e)
-        {
-            _img = null;
-            if (_addedEvent)
-            {
-                Window.Current.VisibilityChanged -= Current_VisibilityChanged;
             }
         }
     }

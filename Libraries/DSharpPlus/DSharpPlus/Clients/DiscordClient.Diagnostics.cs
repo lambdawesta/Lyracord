@@ -68,101 +68,6 @@ namespace DSharpPlus
         private static string Size(long bytes)
             => bytes >= 1024 * 1024 ? $"{bytes / 1048576.0:0.0} МБ" : $"{bytes / 1024.0:0} КБ";
 
-        /// <summary>
-        /// What READY is made of: bytes per top-level part and per guild part (channels, emojis, roles...) summed over
-        /// all guilds. Runs once, in the background a few seconds after start, on a copy of the unpacked payload.
-        /// </summary>
-        private static string AnalyzeReady(byte[] data, ConcurrentDictionary<string, string> guildVersions)
-        {
-            var sizes = new System.Collections.Generic.Dictionary<string, long>();
-            void Add(string key, long bytes)
-            {
-                sizes.TryGetValue(key, out var old);
-                sizes[key] = old + bytes;
-            }
-
-            using (var text = new System.IO.StreamReader(new System.IO.MemoryStream(data), System.Text.Encoding.UTF8))
-            using (var reader = new Newtonsoft.Json.JsonTextReader(text))
-            {
-                var info = (Newtonsoft.Json.IJsonLineInfo)reader;
-                // find "d" at the root
-                while (reader.Read())
-                {
-                    if (reader.TokenType == Newtonsoft.Json.JsonToken.PropertyName && reader.Depth == 1 && (string)reader.Value == "d")
-                        break;
-                }
-                if (!reader.Read() || reader.TokenType != Newtonsoft.Json.JsonToken.StartObject)
-                    return "состав READY: не найден объект d";
-
-                var guilds = 0;
-                while (reader.Read() && reader.TokenType == Newtonsoft.Json.JsonToken.PropertyName)
-                {
-                    var key = (string)reader.Value;
-                    if (key == "guilds")
-                    {
-                        reader.Read(); // [
-                        while (reader.Read() && reader.TokenType == Newtonsoft.Json.JsonToken.StartObject)
-                        {
-                            guilds++;
-                            string guildId = null, guildVersion = null;
-                            while (reader.Read() && reader.TokenType == Newtonsoft.Json.JsonToken.PropertyName)
-                            {
-                                var name = (string)reader.Value;
-                                var part = "guilds." + name;
-                                var start = info.LinePosition;
-                                reader.Read();
-                                // the guild cache probe needs each guild's id and version
-                                if (name == "id" && reader.Value != null)
-                                    guildId = Convert.ToString(reader.Value, System.Globalization.CultureInfo.InvariantCulture);
-                                else if (name == "version" && reader.Value != null)
-                                    guildVersion = Convert.ToString(reader.Value, System.Globalization.CultureInfo.InvariantCulture);
-                                reader.Skip();
-                                Add(part, info.LinePosition - start);
-                            }
-                            if (guildId != null && guildVersion != null)
-                                guildVersions[guildId] = guildVersion;
-                        }
-                        continue;
-                    }
-
-                    var from = info.LinePosition;
-                    reader.Read();
-                    reader.Skip();
-                    Add(key, info.LinePosition - from);
-                }
-
-                var total = data.Length;
-                var top = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, long>>(sizes);
-                top.Sort((a, b) => b.Value.CompareTo(a.Value));
-                var sb = new System.Text.StringBuilder($"состав READY ({guilds} серверов): ");
-                for (var i = 0; i < top.Count && i < 14; i++)
-                {
-                    if (i > 0) sb.Append(", ");
-                    sb.Append($"{top[i].Key} {Size(top[i].Value)} ({top[i].Value * 100.0 / total:0}%)");
-                }
-                return sb.ToString();
-            }
-        }
-
-        private void AnalyzeReadyLater(byte[] data)
-        {
-            System.Threading.Tasks.Task.Run(async () =>
-            {
-                await System.Threading.Tasks.Task.Delay(4000).ConfigureAwait(false); // after the start-up rush
-                try
-                {
-                    var watch = Stopwatch.StartNew();
-                    this._readyGuildVersions.Clear();
-                    var line = AnalyzeReady(data, this._readyGuildVersions);
-                    this.AddDiagnostic(line + $"; разбор состава {watch.ElapsedMilliseconds} мс (только токенизация)");
-                }
-                catch (Exception ex)
-                {
-                    this.AddDiagnostic("состав READY: ошибка " + ex.GetType().Name);
-                }
-            });
-        }
-
         /// <summary>Called after a gateway message was fully handled.</summary>
         private void ReportMessage(double totalMs)
         {
@@ -175,6 +80,8 @@ namespace DSharpPlus
             var line = this._rxCompressedBytes > 0
                 ? $"{name}: {Size(this._rxCompressedBytes)} сжато → {Size(this._rxBytes)}, распаковка {this._rxDecompressMs:0} мс, JSON {this._rxParseMs:0} мс, всего {totalMs:0} мс"
                 : $"{name}: {Size(this._rxBytes)}, JSON {this._rxParseMs:0} мс, всего {totalMs:0} мс";
+            if (isReady && !this._readyGuildCacheRejected)
+                line += $", версий серверов {this.ReadyGuildVersionCount}";
             this.AddDiagnostic(line);
         }
     }

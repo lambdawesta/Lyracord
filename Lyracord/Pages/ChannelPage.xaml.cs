@@ -40,12 +40,24 @@ namespace Unicord.Universal.Pages
         private readonly List<ChannelPageViewModel> _channelHistory
             = new List<ChannelPageViewModel>();
 
+        // A text-only draft is already on disk. Keep attachments, replies and alternate drafts
+        // in memory when Back removes a page from navigation history.
+        private readonly Dictionary<ulong, ChannelPageViewModel> _heldDrafts = new Dictionary<ulong, ChannelPageViewModel>();
+        private bool _onPage;
+        private bool _listening;
+        private bool _needsInitialLoad;
+
         public ChannelPageViewModel ViewModel
         {
             get => _viewModel;
             private set
             {
+                // Back can switch chats without navigating away from this cached page.
+                if (!ReferenceEquals(_viewModel, value))
+                    _ = MessageTextBox?.CancelRecordingIfActiveAsync();
+                HideCurrentChat();
                 _viewModel = value;
+                _viewModel?.RefreshStoredText();
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ViewModel)));
             }
         }
@@ -59,12 +71,14 @@ namespace Unicord.Universal.Pages
 
         public event PropertyChangedEventHandler PropertyChanged;
 
-        public static (ulong ChannelId, ulong MessageId)? PendingJumpTarget { get; internal set; }
-
         public ChannelPage()
         {
             InitializeComponent();
+            MessageTextBox.SendVoiceAsync = SendVoiceAsync;
             NavigationCacheMode = NavigationCacheMode.Enabled;
+            // Replacing an outer frame (for example during logout) can unload a nested
+            // page without navigating its own frame. Do not retain it through global events.
+            Unloaded += (s, e) => StopListening();
 
             if (ApiInformation.IsApiContractPresent(typeof(UniversalApiContract).FullName, 5))
             {
@@ -77,6 +91,12 @@ namespace Unicord.Universal.Pages
 
             UploadItems.IsEnabledChanged += UploadItems_IsEnabledChanged;
             MessageList.AddHandler(TappedEvent, new TappedEventHandler(MessageList_Tapped), true);
+            AttachMessageGestures();
+            ChatActivity.Watch(this, (client, ids) =>
+            {
+                if (ViewModel?.IsVisible == true && ids.Contains(ViewModel.Id))
+                    UpdateReadingButtons();
+            });
             MarkReadBannerLabel.Text = Loc.T("Unread_MarkRead");
             ToolTipService.SetToolTip(JumpToBottomButton, Loc.T("Channel_JumpToBottom"));
             ToolTipService.SetToolTip(CreatePollButton, Loc.T("Poll_CreateTitle"));
@@ -85,22 +105,134 @@ namespace Unicord.Universal.Pages
             VisualStateManager.GoToState(Header, "NormalMode", true);
         }
 
+        private void HideCurrentChat()
+        {
+            if (ViewModel?.IsVisible == true)
+                PauseReading();
+            CancelMessageGestures();
+            ViewModel?.SetVisible(false);
+        }
+
+        private async void OnEnteredBackground(object sender, EnteredBackgroundEventArgs e)
+        {
+            try
+            {
+                if (!Dispatcher.HasThreadAccess)
+                {
+                    await Dispatcher.RunAsync(CoreDispatcherPriority.High, () =>
+                    {
+                        HideCurrentChat();
+                        _ = MessageTextBox.CancelRecordingIfActiveAsync(keepPreview: true);
+                    });
+                    return;
+                }
+                HideCurrentChat();
+                var deferral = e.GetDeferral();
+                Task cancellation;
+                try
+                {
+                    cancellation = MessageTextBox.CancelRecordingIfActiveAsync(keepPreview: true);
+                    // A pending microphone request or an error dialog can outlive the background transition.
+                    if (!cancellation.IsCompleted)
+                        await Task.WhenAny(cancellation, Task.Delay(1500)).ConfigureAwait(false);
+                }
+                finally
+                {
+                    deferral.Complete();
+                }
+
+                // Observe a late failure without holding the system deferral.
+                await cancellation.ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                VoiceDiagnostics.Log("Голосовое: отмена при переходе в фон", ex);
+            }
+        }
+
         private void OnSuspending(object sender, SuspendingEventArgs e)
         {
             ChannelDrafts.Flush();
-
+            if (!Dispatcher.HasThreadAccess)
+                return;
+            HideCurrentChat();
             foreach (var item in _channelHistory)
-            {
-                if (_viewModel != item)
-                    item.Dispose();
-            }
+                item.TrimHiddenHistory();
+            ReleaseEmptyDrafts();
+        }
 
-            _channelHistory.RemoveAll(m => m != _viewModel);
+        private void ReleaseEmptyDrafts()
+        {
+            foreach (var model in _heldDrafts.Values.Where(m => !m.KeepForDraft).ToArray())
+            {
+                _heldDrafts.Remove(model.Id);
+                model.Dispose();
+            }
+        }
+
+        private void RetireModel(ChannelPageViewModel model)
+        {
+            model.SetVisible(false);
+            if (model.KeepForDraft)
+            {
+                model.TrimHiddenHistory();
+                _heldDrafts[model.Id] = model;
+            }
+            else
+                model.Dispose();
+        }
+
+        private void OnVisibilityChanged(object sender, VisibilityChangedEventArgs args)
+        {
+            if (args.Visible)
+                ShowCurrentChat();
+            else
+                HideCurrentChat();
+        }
+
+        private void OnLeavingBackground(object sender, LeavingBackgroundEventArgs e)
+        {
+            if (Dispatcher.HasThreadAccess)
+                ShowCurrentChat();
+            else
+                _ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, ShowCurrentChat);
+        }
+
+        private async void ShowCurrentChat()
+        {
+            var model = ViewModel;
+            if (!_onPage || !_listening || model == null || model.IsDisposed || model.IsVisible || !Window.Current.Visible)
+                return;
+
+            var version = model.ViewVersion;
+            try
+            {
+                model.SetVisible(true);
+                version = model.ViewVersion;
+                if (!model.IsVisible)
+                    return;
+                bool opening = _needsInitialLoad;
+                _needsInitialLoad = false;
+                if (opening)
+                    model.TrySeedFromCache();
+                await Load(opening);
+            }
+            catch (Exception ex)
+            {
+                VoiceDiagnostics.Log("Чат: открытие или возврат на экран", ex);
+                if (model.IsCurrentView(version) && !_readingReady)
+                {
+                    _readingReady = true;
+                    ReadingSettled();
+                }
+            }
         }
 
         protected override async void OnNavigatedTo(NavigationEventArgs e)
         {
-            if (e.Parameter is not DiscordChannel chan)
+            var target = e.Parameter as MessageTarget;
+            var chan = target?.Channel ?? e.Parameter as DiscordChannel;
+            if (chan == null || (target != null && !ChatLibrary.IsCurrent(target.Account)))
                 return;
 
             if (!chan.IsText() && !chan.IsVoice())
@@ -127,10 +259,8 @@ namespace Unicord.Universal.Pages
             JumpToBottomButton.Visibility = Visibility.Collapsed;
             ChannelDrafts.Flush();
             MetroTransitions.PageIn(this, e.NavigationMode);
-            Application.Current.Suspending += OnSuspending;
-
-            var navigation = SystemNavigationManager.GetForCurrentView();
-            navigation.BackRequested += Navigation_BackRequested;
+            _onPage = true;
+            StartListening();
 
             var enterEditMode = new RelayCommand<MessageViewModel>(EnterEditMode);
             var exitEditMode = new RelayCommand(LeaveEditMode);
@@ -140,29 +270,27 @@ namespace Unicord.Universal.Pages
                 LeaveEditMode();
             }
 
-            var model = _channelHistory.FirstOrDefault(c => c.Channel.Id == chan.Id && !c.IsDisposed);
-            if (ViewModel != null)
-            {
-                await ViewModel.TruncateMessagesAsync();
-                _channelHistory.Add(ViewModel);
-            }
+            ReleaseEmptyDrafts();
+            var previous = ViewModel;
+            var model = previous?.Id == chan.Id && !previous.IsDisposed
+                ? previous
+                : _channelHistory.FirstOrDefault(c => c.Id == chan.Id && !c.IsDisposed);
+            if (model == null && _heldDrafts.TryGetValue(chan.Id, out model))
+                _heldDrafts.Remove(chan.Id);
 
-            var windowHandle = WindowingService.Current.GetHandle(this);
-            if (model != null)
-            {
-                _channelHistory.Remove(model);
-            }
+            if (model == null)
+                model = new ChannelPageViewModel(chan, WindowingService.Current.GetHandle(this), enterEditMode, exitEditMode);
             else
-            {
-                model = new ChannelPageViewModel(chan, windowHandle, enterEditMode, exitEditMode);
-                model.TrySeedFromCache();
-            }
-
-            WindowingService.Current.SetWindowChannel(windowHandle, chan.Id);
-            await model.TruncateMessagesAsync();
+                _channelHistory.Remove(model);
 
             ViewModel = model;
-            DataContext = ViewModel;
+            DataContext = model;
+            StartReading(e.NavigationMode == NavigationMode.New ? target?.MessageId ?? 0 : 0);
+            if (previous != null && previous != model)
+            {
+                previous.TrimHiddenHistory();
+                _channelHistory.Add(previous);
+            }
 
             // TODO: this check should be for the input method, not platform
             if (SystemPlatform.Desktop)
@@ -171,11 +299,12 @@ namespace Unicord.Universal.Pages
             while (_channelHistory.Count > 10)
             {
                 var oldModel = _channelHistory.ElementAt(0);
-                oldModel.Dispose();
+                RetireModel(oldModel);
                 _channelHistory.RemoveAt(0);
             }
 
-            await Load().ConfigureAwait(false);
+            _needsInitialLoad = true;
+            ShowCurrentChat();
         }
 
         internal void FocusTextBox()
@@ -183,10 +312,41 @@ namespace Unicord.Universal.Pages
             MessageTextBox.Focus();
         }
 
+        protected override void OnNavigatingFrom(NavigatingCancelEventArgs e)
+        {
+            RememberViewport();
+            base.OnNavigatingFrom(e);
+        }
+
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
+            _onPage = false;
+            StopListening();
+        }
+
+        private void StartListening()
+        {
+            if (_listening)
+                return;
+            _listening = true;
+            Window.Current.VisibilityChanged += OnVisibilityChanged;
+            Application.Current.LeavingBackground += OnLeavingBackground;
+            Application.Current.EnteredBackground += OnEnteredBackground;
+            Application.Current.Suspending += OnSuspending;
+            SystemNavigationManager.GetForCurrentView().BackRequested += Navigation_BackRequested;
+        }
+
+        private void StopListening()
+        {
+            if (!_listening)
+                return;
+            _listening = false;
             ChannelDrafts.Flush();
             _ = MessageTextBox?.CancelRecordingIfActiveAsync();
+            HideCurrentChat();
+            Window.Current.VisibilityChanged -= OnVisibilityChanged;
+            Application.Current.LeavingBackground -= OnLeavingBackground;
+            Application.Current.EnteredBackground -= OnEnteredBackground;
             Application.Current.Suspending -= OnSuspending;
             var navigation = SystemNavigationManager.GetForCurrentView();
             navigation.BackRequested -= Navigation_BackRequested;
@@ -194,6 +354,12 @@ namespace Unicord.Universal.Pages
 
         private void Page_Loaded(object sender, RoutedEventArgs e)
         {
+            if (_onPage && !_listening)
+            {
+                StartListening();
+                ShowCurrentChat();
+            }
+
             if (!_scrollHandlerAdded)
             {
                 var scrollViewer = MessageList.FindChild<ScrollViewer>("ScrollViewer");
@@ -211,7 +377,15 @@ namespace Unicord.Universal.Pages
             }
         }
 
-        private async void Navigation_BackRequested(object sender, BackRequestedEventArgs e)
+        private bool DismissChatGesture()
+        {
+            if (_quickReactions == null && _swipeTranslation == null)
+                return false;
+            CancelMessageGestures();
+            return true;
+        }
+
+        private void Navigation_BackRequested(object sender, BackRequestedEventArgs e)
         {
             if (e.Handled)
                 return;
@@ -221,6 +395,12 @@ namespace Unicord.Universal.Pages
             {
                 e.Handled = true;
                 overlay.CloseOverlay();
+                return;
+            }
+
+            if (TryReturnFromQuote())
+            {
+                e.Handled = true;
                 return;
             }
 
@@ -236,24 +416,27 @@ namespace Unicord.Universal.Pages
                 var old = ViewModel;
                 ViewModel = last;
                 DataContext = ViewModel;
+                StartReading(0);
 
-                old.Dispose();
-
-                await Load().ConfigureAwait(false);
+                RetireModel(old);
+                _needsInitialLoad = true;
+                ShowCurrentChat();
             }
         }
 
-        private async Task Load()
+        private async Task Load(bool opening)
         {
-            ViewModel.LastAccessed = DateTimeOffset.Now;
+            var model = ViewModel;
+            var version = model.ViewVersion;
+            model.LastAccessed = DateTimeOffset.Now;
             ViewModel.CaptureInitialUnreadState();
             if (ViewModel.Messages.Count > 0)
                 ViewModel.RefreshUnreadMarker();
-            var jump = PendingJumpTarget;
-            if (jump.HasValue && jump.Value.ChannelId == ViewModel.Channel.Id)
-                PendingJumpTarget = null;
-            else
-                jump = null;
+            var requested = _openMessageId;
+            var saved = requested == 0 ? ChatLibrary.Position(_readingAccount, model.Id) : null;
+            var targetId = requested != 0 ? requested : saved?.MessageId ?? 0;
+            MessageViewModel jumpTargetVm = null;
+            bool failed = false;
 
             var watch = _openWatch;
             _openWatch = null;
@@ -265,28 +448,27 @@ namespace Unicord.Universal.Pages
                     _ = ViewModel.Channel.Guild.SyncAsync();
 
                 var loadStarted = watch?.Elapsed.TotalMilliseconds ?? 0;
-                await ViewModel.LoadMessagesAsync().ConfigureAwait(false);
+                jumpTargetVm = await model.LoadMessagesAsync(targetId, opening);
                 loadMs = (watch?.Elapsed.TotalMilliseconds ?? 0) - loadStarted;
             }
             catch (Exception ex)
             {
-                // TODO: port
-                Logger.LogError(ex);
+                failed = true;
+                VoiceDiagnostics.Log("Чат: открытие истории", ex);
+                if (model.IsCurrentView(version) && targetId != 0)
+                    jumpTargetVm = model.Messages.FirstOrDefault(m => m.Id == targetId);
             }
 
-            MessageViewModel jumpTargetVm = null;
-            if (jump.HasValue)
+            if (!model.IsCurrentView(version))
+                return;
+            if (requested != 0 && jumpTargetVm == null)
             {
-                try
-                {
-                    jumpTargetVm = await ViewModel.LoadAroundMessageAsync(jump.Value.MessageId).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    VoiceDiagnostics.Log("Упоминания: переход к сообщению", ex);
-                }
+                await ChatActions.ErrorAsync("Reading_Unavailable");
+                if (!model.IsCurrentView(version))
+                    return;
             }
-
+            if (!failed && saved != null && jumpTargetVm == null)
+                ChatLibrary.Remember(_readingAccount, model.Id, 0);
             if (watch != null)
             {
                 // the list is drawn once the dispatcher gets to low-priority work: that is when the chat is on screen
@@ -295,6 +477,8 @@ namespace Unicord.Universal.Pages
                 VoiceDiagnostics.SetMemoryContext($"чат {kind} {vm.Channel.Id % 100000}");
                 _ = Dispatcher.RunAsync(CoreDispatcherPriority.Low, () =>
                 {
+                    if (!model.IsCurrentView(version))
+                        return;
                     PerfTimings.Add($"чат ({kind}, {vm.Messages.Count} сообщ.): подготовка {prepareMs:0} мс" +
                                     (syncMs > 0 ? $", синхронизация сервера {syncMs:0} мс" : "") +
                                     $", загрузка сообщений {loadMs:0} мс, память {VoiceDiagnostics.MemoryText()}, до показа", watch.Elapsed.TotalMilliseconds);
@@ -302,21 +486,29 @@ namespace Unicord.Universal.Pages
                 });
             }
 
-            await Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
+            model.RefreshUnreadMarker();
+            if (jumpTargetVm != null)
+                await PlaceAsync(model, version, jumpTargetVm, saved?.Offset ?? 0, requested != 0);
+            else if (!model.IsViewingHistoricalWindow && model.FirstUnreadMessage != null)
+                await PlaceAsync(model, version, model.FirstUnreadMessage, 0, false);
+            else if (model.Messages.Count > 0 && !model.IsViewingHistoricalWindow && !failed)
             {
-                ViewModel.RefreshUnreadMarker();
-                if (jumpTargetVm != null)
+                await Dispatcher.RunAsync(CoreDispatcherPriority.Low, () =>
                 {
-                    MessageList.ScrollIntoView(jumpTargetVm, ScrollIntoViewAlignment.Leading);
-                }
-                else if (ViewModel.FirstUnreadMessage != null)
-                {
-                    MessageList.ScrollIntoView(ViewModel.FirstUnreadMessage, ScrollIntoViewAlignment.Leading);
-                }
-                UpdateJumpToBottomVisibility();
-            });
+                    if (model.IsCurrentView(version) && model.Messages.LastOrDefault() is MessageViewModel last)
+                        MessageList.ScrollIntoView(last, ScrollIntoViewAlignment.Default);
+                });
+            }
 
-            await JumpListManager.AddToListAsync(_viewModel);
+            if (!model.IsCurrentView(version))
+                return;
+            _openMessageId = 0;
+            _savedLoadFailed = failed && saved != null && jumpTargetVm == null;
+            _restored = saved != null && (jumpTargetVm != null || _savedLoadFailed);
+            _readingReady = true;
+            ReadingSettled();
+            if (opening)
+                await JumpListManager.AddToListAsync(model);
         }
 
         private void UpdateJumpToBottomVisibility()
@@ -328,75 +520,122 @@ namespace Unicord.Universal.Pages
                 JumpToBottomButton.Visibility = next;
         }
 
+        private void UpdateScrollMode()
+        {
+            // While paging towards newer history, keep the current content on
+            // screen. Follow incoming messages only once we reach the live end.
+            if (MessageList.ItemsPanelRoot is ItemsStackPanel panel)
+            {
+                var mode = ViewModel?.IsViewingHistoricalWindow == true
+                    ? ItemsUpdatingScrollMode.KeepItemsInView : ItemsUpdatingScrollMode.KeepLastItemInView;
+                if (panel.ItemsUpdatingScrollMode != mode)
+                    panel.ItemsUpdatingScrollMode = mode;
+            }
+        }
+
+        private bool IsChatActive() => WindowingService.Current.IsActive(WindowingService.Current.GetHandle(this));
+
         private async void ScrollViewer_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
         {
             var scroll = sender as ScrollViewer;
             if (scroll == null)
                 return;
+            CancelReplySwipeIfScrolled(scroll.VerticalOffset);
 
             _messageScrollViewer = scroll;
             UpdateJumpToBottomVisibility();
 
-            var window = WindowingService.Current.GetHandle(this);
-            if (!WindowingService.Current.IsActive(window))
+            var model = ViewModel;
+            if (model?.IsVisible != true || !_readingReady || _moving || !IsChatActive())
                 return;
-
-            if (!e.IsIntermediate)
+            if (e.IsIntermediate)
             {
-                if (scroll.VerticalOffset >= (scroll.ScrollableHeight - scroll.ViewportHeight) && ViewModel.ReadState.Unread != false)
+                _savedLoadFailed = false;
+                return;
+            }
+            UpdateReadingButtons();
+            RememberViewport();
+
+            try
+            {
+                if (AtLiveEdge())
+                    await AcknowledgeVisibleEndAsync();
+                else if (model.IsViewingHistoricalWindow && scroll.VerticalOffset > 0 &&
+                    scroll.ScrollableHeight - scroll.VerticalOffset <= 150)
                 {
-                    var message = ViewModel.Messages.LastOrDefault();
-                    if (message != null)
-                    {
-                        await message.Message.AcknowledgeAsync().ConfigureAwait(false);
-                        _ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () => ViewModel?.DismissUnreadBanner(clearDivider: false));
-                    }
+                    var version = model.ViewVersion;
+                    await model.LoadAdjacentMessagesAsync(newer: true);
+                    if (model.IsCurrentView(version) && !model.IsViewingHistoricalWindow)
+                        await Dispatcher.RunAsync(CoreDispatcherPriority.Low, () =>
+                        {
+                            if (!model.IsCurrentView(version) || _moving)
+                                return;
+                            UpdateScrollMode();
+                            UpdateJumpToBottomVisibility();
+                            UpdateReadingButtons();
+                        });
                 }
                 else if (scroll.VerticalOffset <= 150)
-                {
-                    await ViewModel.LoadMessagesBeforeAsync().ConfigureAwait(false);
-                }
-            }
-        }
-
-        private async void JumpToUnread_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                var target = await ViewModel.JumpToUnreadWindowAsync();
-                if (target != null)
-                    MessageList.ScrollIntoView(target, ScrollIntoViewAlignment.Leading);
-                UpdateJumpToBottomVisibility();
+                    await model.LoadAdjacentMessagesAsync(newer: false);
             }
             catch (Exception ex)
             {
-                VoiceDiagnostics.Log("Непрочитанное: переход", ex);
+                VoiceDiagnostics.Log("Чат: загрузка истории", ex);
             }
         }
 
-        private async void JumpToBottom_Click(object sender, RoutedEventArgs e)
+        private void JumpToUnread_Click(object sender, RoutedEventArgs e) => GoToNewMessages(true);
+
+        private void JumpToBottom_Click(object sender, RoutedEventArgs e) => GoToNewMessages(false);
+
+        private async void GoToNewMessages(bool unread)
         {
+            var model = ViewModel;
+            if (model?.IsVisible != true || !_readingReady || _moving)
+                return;
+            var version = model.ViewVersion;
+            _moving = true;
             try
             {
-                if (ViewModel == null)
+                MessageViewModel target = null;
+                if (unread)
+                {
+                    model.CaptureInitialUnreadState();
+                    model.RefreshUnreadMarker();
+                    target = await model.JumpToUnreadWindowAsync();
+                }
+                if (!model.IsCurrentView(version))
                     return;
-
-                MessageViewModel target = ViewModel.Messages.LastOrDefault();
-                if (ViewModel.IsViewingHistoricalWindow)
-                    target = await ViewModel.JumpToLatestAsync();
-
                 if (target != null)
                 {
-                    MessageList.ScrollIntoView(target, ScrollIntoViewAlignment.Default);
-                    if (_messageScrollViewer != null)
-                        _messageScrollViewer.ChangeView(null, _messageScrollViewer.ScrollableHeight, null, false);
+                    if (!await PlaceAsync(model, version, target, 0, false))
+                        return;
                 }
-
-                JumpToBottomButton.Visibility = Visibility.Collapsed;
+                else
+                {
+                    target = await model.JumpToLatestAsync();
+                    if (target == null || !model.IsCurrentView(version))
+                        return;
+                    MessageList.ScrollIntoView(target, ScrollIntoViewAlignment.Default);
+                    await Dispatcher.RunAsync(CoreDispatcherPriority.Low, () =>
+                    {
+                        if (model.IsCurrentView(version) && _messageScrollViewer != null)
+                            _messageScrollViewer.ChangeView(null, _messageScrollViewer.ScrollableHeight, null, true);
+                    });
+                }
+                if (model.IsCurrentView(version))
+                {
+                    _quoteTrail.Clear();
+                    _savedLoadFailed = false;
+                    _restored = false;
+                    ChatLibrary.Remember(_readingAccount, model.Id, 0);
+                }
             }
-            catch (Exception ex)
+            catch (Exception ex) { VoiceDiagnostics.Log("Чат: переход к новым сообщениям", ex); }
+            finally
             {
-                VoiceDiagnostics.Log("Чат: вниз", ex);
+                if (model.IsCurrentView(version))
+                    ReadingSettled();
             }
         }
 
@@ -404,10 +643,13 @@ namespace Unicord.Universal.Pages
         {
             try
             {
-                var last = ViewModel.Messages.LastOrDefault();
-                ViewModel.DismissUnreadBanner(clearDivider: true);
-                if (last != null)
-                    await last.Message.AcknowledgeAsync();
+                var model = ViewModel;
+                var latest = Math.Max(model.Messages.LastOrDefault()?.Id ?? 0, model.Channel.LastMessageId ?? 0);
+                if (latest == 0)
+                    return;
+                await model.Channel.AcknowledgeAsync(latest);
+                if (ReferenceEquals(ViewModel, model) && model.Channel.LastMessageId.GetValueOrDefault() <= latest)
+                    model.DismissUnreadBanner(clearDivider: true);
             }
             catch (Exception ex)
             {
@@ -478,14 +720,18 @@ namespace Unicord.Universal.Pages
 
         private async Task SendAsync()
         {
+            var model = ViewModel;
+            if (model == null)
+                return;
             try
             {
-                await ViewModel.SendMessageAsync().ConfigureAwait(false);
+                await model.SendMessageAsync();
             }
             catch (Exception ex)
             {
-                // just in case, should realistically never happen
-                Logger.LogError(ex);
+                VoiceDiagnostics.Log("Чат: отправка сообщения", ex);
+                if (ReferenceEquals(model, ViewModel) && !model.IsDisposed && Frame?.Content == this)
+                    await UIUtilities.ShowErrorDialogAsync(Loc.T("Chat_SendUnconfirmedTitle"), Loc.T("Chat_SendUnconfirmed"));
             }
         }
 
@@ -712,6 +958,7 @@ namespace Unicord.Universal.Pages
         private void EnterEditMode(MessageViewModel message)
         {
 
+            CancelMessageGestures();
             _viewModel.IsEditMode = true;
             VisualStateManager.GoToState(this, "EditMode", true);
             VisualStateManager.GoToState(Header, "EditMode", true);
@@ -743,11 +990,14 @@ namespace Unicord.Universal.Pages
 
         private void MessageList_Tapped(object sender, TappedRoutedEventArgs e)
         {
-            //var page = this.FindParent<DiscordPage>();
-            //if (page != null)
-            //{
-            //    page.CloseSplitPane();
-            //}
+            if (e.OriginalSource is TextBlock quote && quote.Name == "BubbleReply" &&
+                GetMessageBubble(quote)?.DataContext is MessageViewModel message &&
+                _swipeTranslation == null)
+            {
+                e.Handled = true;
+                OpenQuote(message);
+                return;
+            }
 
             if (Window.Current.CoreWindow.GetKeyState(VirtualKey.Control) == CoreVirtualKeyStates.Down)
             {
@@ -798,19 +1048,18 @@ namespace Unicord.Universal.Pages
             await SendAsync();
         }
 
-        private async void MessageTextBox_VoiceMessageRecorded(object sender, (byte[] Ogg, double Seconds, string Waveform) e)
+        private Task<bool> SendVoiceAsync(VoiceMessageDraft draft)
         {
-            try
+            var model = ViewModel;
+            var client = DiscordManager.Discord;
+            if (model == null || !model.IsVisible || !model.CanSend)
+                return Task.FromResult(false);
+
+            return draft.SendAsync(client, model.Id, async voice =>
             {
-                var client = DiscordManager.Discord;
-                await client.SendVoiceMessageAsync(ViewModel.Channel.Id, e.Ogg, e.Seconds, e.Waveform);
-                VoiceDiagnostics.Log($"Голосовое: отправлено, {e.Seconds:0.0} с, {e.Ogg.Length / 1024} КБ");
-            }
-            catch (Exception ex)
-            {
-                VoiceDiagnostics.Log("Голосовое: отправка", ex);
-                await UIUtilities.ShowErrorDialogAsync(Loc.T("Voice_SendFailedTitle"), Loc.T("Voice_SendFailed"));
-            }
+                await client.SendVoiceMessageAsync(voice.ChannelId, voice.Ogg, voice.Seconds, voice.Waveform);
+                VoiceDiagnostics.Log($"Голосовое: отправлено, {voice.Seconds:0.0} с, {voice.Ogg.Length / 1024} КБ");
+            });
         }
 
         private async void MessageTextBox_GifPicked(object sender, DiscordGifItem e)

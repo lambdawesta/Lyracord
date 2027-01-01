@@ -52,7 +52,7 @@ namespace Unicord.Universal.Pages
                 photo.Children.Add(new Image
                 {
                     Stretch = Stretch.UniformToFill,
-                    Source = Services.ImageDiskCache.Create(url, decode > 0 ? decode : (int)size)
+                    Source = ImageDiskCache.GetOrCreateBitmap(url, decode > 0 ? decode : (int)size)
                 });
             }
             else
@@ -114,7 +114,7 @@ namespace Unicord.Universal.Pages
                     Margin = new Thickness(0, 0, 4, 0),
                     VerticalAlignment = VerticalAlignment.Center,
                     Stretch = Stretch.Uniform,
-                    Source = ImageDiskCache.Create(badgeUrl, 32)
+                    Source = ImageDiskCache.GetOrCreateBitmap(badgeUrl, 32)
                 });
             }
 

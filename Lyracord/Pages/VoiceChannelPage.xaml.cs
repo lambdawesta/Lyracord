@@ -330,6 +330,8 @@ namespace Unicord.Universal.Pages
 
         private void UpdateVideoStage()
         {
+            if (_model == null)
+                return; // a queued native callback can arrive after OnNavigatedFrom
             var voice = CurrentVoice;
             if (voice != null && _subscribedVoice != voice)
                 AttachVoiceSubscriptions();
@@ -393,7 +395,7 @@ namespace Unicord.Universal.Pages
             if (hasRemote)
             {
                 RemoteVideoElement.Visibility = Visibility.Visible;
-                if (_remoteVideoPlayer != null && _remoteVideoPlayer.ActiveUserId != _focusedRemoteUserId)
+                if (_remoteVideoPlayer != null && !_remoteVideoPlayer.IsAttachedTo(remoteFeed))
                 {
                     RemoteVideoConnectingPanel.Visibility = Visibility.Visible;
                     _remoteVideoPlayer.Attach(remoteFeed, voice.RequestRemoteVideoKeyFrame);

@@ -125,12 +125,6 @@
                     </lib:NavigationViewItem.Icon>
                 </lib:NavigationViewItem>
 
-                <lib:NavigationViewItem Tag="Themes" x:Uid="/SettingsPage/ThemesItem">
-                    <lib:NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE771;" FontFamily="{StaticResource SymbolThemeFontFamily}" />
-                    </lib:NavigationViewItem.Icon>
-                </lib:NavigationViewItem>
-
                 <lib:NavigationViewItem Tag="Media" x:Uid="/SettingsPage/MediaItem">
                     <lib:NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xEA69;" FontFamily="{StaticResource SymbolThemeFontFamily}" />

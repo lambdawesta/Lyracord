@@ -159,6 +159,7 @@ namespace DSharpPlus
         {
             this._readyGuildCacheRejected = false;
             var guilds = ready.Guilds ?? Array.Empty<DiscordGuild>();
+            var versions = new Dictionary<string, string>(guilds.Count);
 
             var started = Stopwatch.GetTimestamp();
             var dir = this.GuildCacheUserDirectory();
@@ -169,6 +170,10 @@ namespace DSharpPlus
                 (readStates, guildSettings) = PrepareVersionedStates(ready, dir, serializer);
                 foreach (var guild in guilds)
                 {
+                    // Capture the top-level version before cached data or properties can overwrite it.
+                    if (guild.Id != 0 && guild._gatewayVersion.HasValue)
+                        versions[guild.Id.ToString(CultureInfo.InvariantCulture)] =
+                            guild._gatewayVersion.Value.ToString(CultureInfo.InvariantCulture);
                     guild.Discord = this;
                     if (guild._gatewayDataMode == "partial")
                     {
@@ -231,6 +236,7 @@ namespace DSharpPlus
                 return false;
             }
 
+            this._readyGuildVersions = versions;
             if (fromCache > 0 || full > 0 || readStates >= 0 || guildSettings >= 0)
                 this.AddDiagnostic($"кэш серверов: из кэша {fromCache} (бинарных {fromBinary}), полностью {full}, изменений {changes}"
                     + (readStates >= 0 ? $", прочитанное из кэша {readStates}" : "")
@@ -422,7 +428,7 @@ namespace DSharpPlus
         /// (properties flattened onto the object, plus channels, roles, emojis, stickers), partial guilds by applying
         /// their partial_updates to the cached entry; then the index with every guild's new version.
         /// </summary>
-        private void UpdateGuildCache(byte[] data)
+        private void UpdateGuildCache(ArraySegment<byte> data)
         {
             var dir = this.GuildCacheUserDirectory();
             if (dir == null)
@@ -437,7 +443,7 @@ namespace DSharpPlus
             long bytes = 0;
             var sawGuilds = false;
 
-            var text = Encoding.UTF8.GetString(data);
+            var text = Encoding.UTF8.GetString(data.Array, data.Offset, data.Count);
             using (var reader = new JsonTextReader(new StringReader(text)) { DateParseHandling = DateParseHandling.None })
             {
                 var info = (IJsonLineInfo)reader;
@@ -748,10 +754,13 @@ namespace DSharpPlus
             return entry.ToString(Formatting.None);
         }
 
-        private void UpdateGuildCacheLater(byte[] data)
+        private void UpdateGuildCacheLater(MemoryStream stream)
         {
             if (this.GuildCacheUserDirectory() == null)
                 return;
+            // Each event owns its stream. Keep just its backing buffer until the disk task finishes.
+            if (!stream.TryGetBuffer(out var data))
+                data = new ArraySegment<byte>(stream.ToArray());
             var gen = System.Threading.Volatile.Read(ref s_guildCacheGeneration);
             Task.Run(async () =>
             {

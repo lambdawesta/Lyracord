@@ -153,6 +153,8 @@ namespace Unicord.Universal.Services
 
             RemoveCredential(userId);
             Models.ChannelDrafts.DeleteForAccount(userId);
+            MessageBookmarks.DeleteForAccount(userId);
+            ChatLibrary.DeleteForAccount(userId);
 
             lock (_sync)
             {

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using DSharpPlus;
 using DSharpPlus.Entities;
@@ -187,6 +188,7 @@ namespace Unicord.Universal.Controls
         {
             this.DefaultStyleKey = typeof(MessageTextBox);
             this.Loaded += OnLoaded;
+            this.Unloaded += (sender, args) => { _ = CancelRecordingIfActiveAsync(); };
         }
 
         public void AppendText(string text, bool focus = true)
@@ -265,12 +267,12 @@ namespace Unicord.Universal.Controls
             {
                 _textBox.AcceptsReturn = !App.EnterSendsMessage;
                 _textBoxFocused = true;
-                UpdateInputBorderBrush(recording: Services.VoiceMessages.IsRecording);
+                UpdateInputBorderBrush(recording: _recordPanel?.Visibility == Visibility.Visible);
             };
             _textBox.LostFocus += (s, e) =>
             {
                 _textBoxFocused = false;
-                UpdateInputBorderBrush(recording: Services.VoiceMessages.IsRecording);
+                UpdateInputBorderBrush(recording: _recordPanel?.Visibility == Visibility.Visible);
             };
             _textBox.Paste += OnTextBoxPaste;
             _textBox.KeyDown += OnTextBoxKeyDown;
@@ -292,11 +294,25 @@ namespace Unicord.Universal.Controls
             _voiceButton = this.FindChild<Button>("PART_VoiceButton");
             _recordPanel = this.FindChild<Grid>("PART_RecordPanel");
             _recordTime = this.FindChild<TextBlock>("PART_RecordTime");
-            var recordCancel = this.FindChild<Button>("PART_RecordCancel");
-            if (_voiceButton != null)
+            _composeActions = this.FindChild<Grid>("PART_ComposeActions");
+            _voiceActions = this.FindChild<Grid>("PART_VoiceActions");
+            _previewPanel = this.FindChild<Grid>("PART_PreviewPanel");
+            _previewTime = this.FindChild<TextBlock>("PART_PreviewTime");
+            _previewProgress = this.FindChild<ProgressBar>("PART_PreviewProgress");
+            _recordStopButton = this.FindChild<Button>("PART_RecordStop");
+            _recordCancelButton = this.FindChild<Button>("PART_RecordCancel");
+            _previewPlay = this.FindChild<Button>("PART_PreviewPlay");
+            _previewSend = this.FindChild<Button>("PART_PreviewSend");
+            if (_voiceButton != null && _recordStopButton != null && _recordCancelButton != null &&
+                _previewPlay != null && _previewSend != null && _voiceActions != null && _composeActions != null &&
+                _previewProgress != null && _previewPanel != null && _previewTime != null && _recordPanel != null && _recordTime != null)
+            {
                 _voiceButton.Click += OnVoiceButtonClick;
-            if (recordCancel != null)
-                recordCancel.Click += OnRecordCancelClick;
+                _recordStopButton.Click += (s, a) => FinishRecording();
+                _recordCancelButton.Click += OnRecordCancelClick;
+                _previewPlay.Click += OnPreviewPlay;
+                _previewSend.Click += OnPreviewSend;
+            }
 
             _emoteButton = this.FindChild<ToggleButton>("PART_EmoteButton");
             _emoteButton.Checked += OnShowEmotePicker;
@@ -311,39 +327,80 @@ namespace Unicord.Universal.Controls
             }
         }
 
-        /// <summary>A recorded voice message: OGG Opus, length in seconds, waveform (base64).</summary>
-        public event EventHandler<(byte[] Ogg, double Seconds, string Waveform)> VoiceMessageRecorded;
+        // A recording stays local until a tap on the preview's dedicated send button.
+        internal Func<VoiceMessageDraft, Task<bool>> SendVoiceAsync { get; set; }
+        internal bool IsVoiceBusy => _recordStop != null || _preview != null;
+        private VoiceMessageDraft _preview;
+        private Grid _composeActions, _voiceActions, _previewPanel;
+        private Button _recordStopButton, _recordCancelButton, _previewPlay, _previewSend;
+        private ProgressBar _previewProgress;
+        private TextBlock _previewTime;
 
         private Button _voiceButton;
         private Grid _recordPanel;
         private TextBlock _recordTime;
         private DispatcherTimer _recordTimer;
+        private DateTimeOffset _recordStart;
+        private TaskCompletionSource<bool> _recordStop;
+        private CancellationTokenSource _recordCancel;
+        private Task _recordTask;
 
-        private async void OnVoiceButtonClick(object sender, RoutedEventArgs e)
+        private void OnVoiceButtonClick(object sender, RoutedEventArgs e)
         {
-            if (Services.VoiceMessages.IsRecording)
+            var client = DiscordManager.Discord;
+            var accountId = client?.CurrentUser?.Id ?? 0;
+            var channelId = Channel?.Id ?? 0;
+            if (IsVoiceBusy || SendVoiceAsync == null || !SendButtonEnabled || channelId == 0 || accountId == 0 || CurrentUser?.Id != accountId)
                 return;
+
+            _recordStop = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _recordCancel = new CancellationTokenSource();
+            _recordStopButton.Content = Loc.T("Voice_Stop");
+            _recordStopButton.IsEnabled = false;
+            _recordTime.Text = "…";
+            UpdateVoiceUi();
+            _recordTask = RecordVoiceAsync(client, accountId, channelId);
+        }
+
+        private async Task RecordVoiceAsync(DiscordClient client, ulong accountId, ulong channelId)
+        {
+            var cancellation = _recordCancel.Token;
             try
             {
-                await Services.VoiceMessages.StartRecordingAsync();
+                var result = await VoiceMessages.RecordAsync(BeginRecordingUi, _recordStop.Task, cancellation);
+                if (!result.HasValue || cancellation.IsCancellationRequested || !SendButtonEnabled ||
+                    Channel?.Id != channelId || CurrentUser?.Id != accountId ||
+                    !ReferenceEquals(client, DiscordManager.Discord) || client.CurrentUser?.Id != accountId)
+                    return;
+
+                var voice = result.Value;
+                _preview = new VoiceMessageDraft(client, accountId, channelId, voice.Ogg, voice.Seconds, voice.Waveform);
+                _previewProgress.Value = 0;
+                _previewPlay.Content = Loc.T("Voice_Listen");
+                _previewTime.Text = Duration(voice.Seconds);
             }
             catch (Exception ex)
             {
-                Services.VoiceDiagnostics.Log("Голосовое: запись", ex);
-                await Utilities.UIUtilities.ShowErrorDialogAsync(Services.Loc.T("Voice_RecordFailedTitle"), Services.Loc.T("Voice_RecordFailed"));
-                return;
+                if (cancellation.IsCancellationRequested)
+                    return;
+                VoiceDiagnostics.Log("Голосовое: запись или кодирование", ex);
+                await Utilities.UIUtilities.ShowErrorDialogAsync(Loc.T("Voice_RecordFailedTitle"), Loc.T("Voice_RecordFailed"));
             }
-            if (_suggestBox != null)
-                _suggestBox.Visibility = Visibility.Collapsed;
-            if (_uploadButton != null)
-                _uploadButton.IsEnabled = false;
-            if (_emoteButton != null)
-                _emoteButton.IsEnabled = false;
-            if (_recordPanel != null)
-                _recordPanel.Visibility = Visibility.Visible;
-            if (_voiceButton != null)
-                _voiceButton.Visibility = Visibility.Collapsed;
-            UpdateInputBorderBrush(recording: true);
+            finally
+            {
+                _recordCancel.Dispose();
+                _recordCancel = null;
+                _recordStop = null;
+                _recordTask = null;
+                _recordTimer?.Stop();
+                UpdateVoiceUi();
+            }
+        }
+
+        private void BeginRecordingUi()
+        {
+            _recordStart = DateTimeOffset.UtcNow;
+            _recordStopButton.IsEnabled = true;
             _recordTime.Text = "0:00";
             _recordTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             _recordTimer.Tick -= OnRecordTick;
@@ -351,45 +408,142 @@ namespace Unicord.Universal.Controls
             _recordTimer.Start();
         }
 
-        private async void OnRecordTick(object sender, object e)
+        private void OnRecordTick(object sender, object e)
         {
-            var t = Services.VoiceMessages.RecordedTime;
+            var t = DateTimeOffset.UtcNow - _recordStart;
             _recordTime.Text = $"{(int)t.TotalMinutes}:{t.Seconds:00}";
             if (t.TotalMinutes >= 10)
-                await FinishRecordingAsync(); // long enough: send what there is
+                FinishRecording();
         }
 
         private async void OnRecordCancelClick(object sender, RoutedEventArgs e)
-        {
-            EndRecordingUi();
-            await Services.VoiceMessages.CancelRecordingAsync();
-        }
+            => await CancelRecordingIfActiveAsync();
 
-        public async System.Threading.Tasks.Task CancelRecordingIfActiveAsync()
+        public Task CancelRecordingIfActiveAsync(bool keepPreview = false)
         {
-            if (!Services.VoiceMessages.IsRecording && _recordPanel?.Visibility != Visibility.Visible)
-                return;
-            EndRecordingUi();
-            await Services.VoiceMessages.CancelRecordingAsync();
-        }
-
-        private void EndRecordingUi()
-        {
-            _recordTimer?.Stop();
-            if (_recordPanel != null)
-                _recordPanel.Visibility = Visibility.Collapsed;
-            if (_suggestBox != null)
-                _suggestBox.Visibility = Visibility.Visible;
-            if (_uploadButton != null)
-                _uploadButton.IsEnabled = true;
-            if (_emoteButton != null)
+            if (_preview != null)
             {
-                _emoteButton.IsEnabled = true;
-                _emoteButton.Visibility = Visibility.Visible;
+                if (keepPreview)
+                    VoiceMessages.StopPreview(_preview);
+                else
+                    DiscardPreview();
             }
-            if (_voiceButton != null)
-                _voiceButton.Visibility = Visibility.Visible;
-            UpdateInputBorderBrush(recording: false);
+            var stop = _recordStop;
+            if (stop == null)
+                return Task.CompletedTask;
+
+            // Cancellation can finish the encoder and clear the fields before Cancel returns.
+            var task = _recordTask;
+            _recordTimer?.Stop();
+            _recordCancel.Cancel();
+            stop.TrySetResult(false);
+            return task ?? Task.CompletedTask;
+        }
+
+        private void DiscardPreview()
+        {
+            var draft = _preview;
+            if (draft == null)
+                return;
+            _preview = null;
+            draft.Discard();
+            VoiceMessages.StopPreview(draft);
+            UpdateVoiceUi();
+        }
+
+        private void UpdateVoiceUi()
+        {
+            bool review = _preview != null;
+            bool busy = IsVoiceBusy;
+            bool recording = busy && !review;
+            bool sending = review && !_preview.IsPending;
+            _suggestBox.Visibility = _composeActions.Visibility = busy ? Visibility.Collapsed : Visibility.Visible;
+            _voiceActions.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+            _recordPanel.Visibility = recording ? Visibility.Visible : Visibility.Collapsed;
+            _previewPanel.Visibility = _previewSend.Visibility = review ? Visibility.Visible : Visibility.Collapsed;
+            _recordCancelButton.Content = Loc.T(review ? "Voice_Delete" : "Common_Cancel");
+            _recordCancelButton.IsEnabled = !sending;
+            _previewPlay.IsEnabled = !sending;
+            _previewSend.IsEnabled = !sending;
+            _previewSend.Content = Loc.T(sending ? "Voice_Sending" : "Voice_Send");
+            UpdateInputBorderBrush(recording);
+        }
+
+        private static string Duration(double seconds)
+        {
+            var t = TimeSpan.FromSeconds(Math.Max(0, Math.Round(seconds)));
+            return $"{(int)t.TotalMinutes}:{t.Seconds:00}";
+        }
+
+        private async void OnPreviewPlay(object sender, RoutedEventArgs e)
+        {
+            var draft = _preview;
+            if (draft == null || !draft.IsPending || !draft.Matches(DiscordManager.Discord, Channel?.Id ?? 0))
+                return;
+            _previewPlay.IsEnabled = false;
+            try
+            {
+                await VoiceMessages.TogglePreviewAsync(draft, draft.Ogg, value =>
+                {
+                    _ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
+                    {
+                        if (!ReferenceEquals(draft, _preview) || !draft.IsPending)
+                            return;
+                        _previewPlay.Content = Loc.T(VoiceMessages.IsPlaying(draft) ? "Voice_Pause" : "Voice_Listen");
+                        if (double.IsNaN(value))
+                            return;
+                        _previewProgress.Value = Math.Max(0, Math.Min(1, value));
+                        _previewTime.Text = Duration(draft.Seconds * (1 - _previewProgress.Value));
+                    });
+                });
+            }
+            catch (Exception ex)
+            {
+                VoiceDiagnostics.Log("Голосовое: предпрослушивание", ex);
+                if (ReferenceEquals(draft, _preview) && draft.IsPending)
+                    await Utilities.UIUtilities.ShowErrorDialogAsync(Loc.T("Common_Error"), Loc.T("Voice_PreviewFailed"));
+            }
+            finally
+            {
+                if (ReferenceEquals(draft, _preview) && draft.IsPending)
+                    _previewPlay.IsEnabled = true;
+            }
+        }
+
+        private async void OnPreviewSend(object sender, RoutedEventArgs e)
+        {
+            var draft = _preview;
+            if (draft == null || !draft.IsPending || SendVoiceAsync == null)
+                return;
+            if (!draft.Matches(DiscordManager.Discord, Channel?.Id ?? 0) || CurrentUser?.Id != DiscordManager.Discord?.CurrentUser?.Id)
+            {
+                DiscardPreview();
+                return;
+            }
+            VoiceMessages.StopPreview(draft);
+            _previewPlay.Content = Loc.T("Voice_Listen");
+            _previewProgress.Value = 0;
+            _previewTime.Text = Duration(draft.Seconds);
+            try
+            {
+                var transfer = SendVoiceAsync(draft);
+                UpdateVoiceUi();
+                if (await transfer)
+                {
+                    if (ReferenceEquals(draft, _preview))
+                        DiscardPreview();
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                VoiceDiagnostics.Log("Голосовое: отправка", ex);
+            }
+            if (ReferenceEquals(draft, _preview))
+            {
+                UpdateVoiceUi();
+                await Utilities.UIUtilities.ShowErrorDialogAsync(Loc.T("Voice_SendFailedTitle"), Loc.T("Voice_SendFailed"));
+            }
         }
 
         private void UpdateInputBorderBrush(bool recording)
@@ -421,28 +575,20 @@ namespace Unicord.Universal.Controls
             return null;
         }
 
-        private async System.Threading.Tasks.Task FinishRecordingAsync()
+        private void FinishRecording()
         {
-            EndRecordingUi();
-            try
-            {
-                var result = await Services.VoiceMessages.FinishRecordingAsync();
-                if (result.HasValue)
-                    VoiceMessageRecorded?.Invoke(this, result.Value);
-            }
-            catch (Exception ex)
-            {
-                Services.VoiceDiagnostics.Log("Голосовое: кодирование", ex);
-            }
+            if (_recordTimer?.IsEnabled != true)
+                return;
+            _recordTimer.Stop();
+            _recordStopButton.IsEnabled = false;
+            _recordTime.Text = Loc.T("Voice_Encoding");
+            _recordStop?.TrySetResult(true);
         }
 
-        private async void OnSendButtonClick(object sender, RoutedEventArgs e)
+        private void OnSendButtonClick(object sender, RoutedEventArgs e)
         {
-            if (Services.VoiceMessages.IsRecording)
-            {
-                await FinishRecordingAsync();
+            if (IsVoiceBusy)
                 return;
-            }
 
             SendInvoked?.Invoke(this, DiscordLineEnds(_suggestBox.Text));
             Focus();
@@ -551,6 +697,8 @@ namespace Unicord.Universal.Controls
 
         private void OnSuggestBoxQuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
         {
+            if (IsVoiceBusy)
+                return;
             // Text = _suggestBox.Text; // fuck you 2
 
             if (args.ChosenSuggestion is SlashCommandInfo chosenCommand)

@@ -10,6 +10,7 @@ using Unicord.Universal.Extensions;
 using Unicord.Universal.Models.User;
 using Unicord.Universal.Pages.Overlay;
 using Unicord.Universal.Services;
+using Unicord.Universal.Utilities;
 using Windows.UI;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
@@ -31,6 +32,11 @@ namespace Unicord.Universal.Pages
         public ServersHubPage()
         {
             InitializeComponent();
+            BookmarksList.ItemContainerStyle = UIUtilities.CreateStretchListItemStyle();
+            Windows.UI.Xaml.Automation.AutomationProperties.SetName(BookmarkAddFolder, Loc.T("Bookmarks_NewFolder"));
+            Windows.UI.Xaml.Automation.AutomationProperties.SetName(BookmarkManageFolder, Loc.T("Bookmarks_More"));
+            ToolTipService.SetToolTip(BookmarkAddFolder, Loc.T("Bookmarks_NewFolder"));
+            ToolTipService.SetToolTip(BookmarkManageFolder, Loc.T("Bookmarks_More"));
             SearchBox.PlaceholderText = Loc.T("Servers_SearchPlaceholder");
             ToolTipService.SetToolTip(SearchToggleButton, Loc.T("Common_Search"));
             ToolTipService.SetToolTip(AddFriendButton, Loc.T("Social_AddFriendTitle"));
@@ -47,7 +53,8 @@ namespace Unicord.Universal.Pages
             // Only the visible tab is built (on the page showing up, also when coming back); the others wait until the
             // user swipes to them. Building all three at once made opening the page slow on the phone.
             Loaded += (s, e) => { _onScreen = true; _built.Clear(); BuildVisible(); };
-            Unloaded += (s, e) => _onScreen = false;
+            Unloaded += (s, e) => { _onScreen = false; _searchRevision++; };
+            ChatActivity.Watch(this, RefreshActivity);
             MainPivot.SelectionChanged += (s, e) =>
             {
                 // the direct messages tab has "new group" where the others have "join a server"
@@ -73,6 +80,7 @@ namespace Unicord.Universal.Pages
         private void ShowDirectMenu(FrameworkElement anchor, DiscordDmChannel dm)
         {
             var flyout = new MenuFlyout();
+            ChatActions.Add(flyout.Items, dm.Id);
             GroupDmActions.AddMenuItems(flyout.Items, dm, RebuildDirect, RebuildDirect);
             flyout.ShowAt(anchor);
         }
@@ -87,6 +95,7 @@ namespace Unicord.Universal.Pages
         private readonly HashSet<int> _built = new HashSet<int>();
         private bool _onScreen;
         private string _searchQuery = "";
+        private int _searchRevision;
         private IReadOnlyList<DiscordMessage> _cachedMentions;
         private int _mentionsRequestId;
 
@@ -105,16 +114,25 @@ namespace Unicord.Universal.Pages
 
         private void CloseSearch_Click(object sender, RoutedEventArgs e)
         {
-            SearchBox.Text = "";
+            _searchRevision++;
             _searchQuery = "";
+            SearchBox.Text = "";
             SearchBar.Visibility = Visibility.Collapsed;
             _built.Clear();
             BuildVisible(animate: false);
         }
 
-        private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+        private async void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
         {
-            _searchQuery = (SearchBox.Text ?? "").Trim();
+            var query = (SearchBox.Text ?? "").Trim();
+            if (_searchQuery == query)
+                return;
+            _searchQuery = query;
+            var revision = ++_searchRevision;
+            if (query.Length > 0)
+                await Task.Delay(200);
+            if (!_onScreen || revision != _searchRevision)
+                return;
             _built.Clear();
             BuildVisible(animate: false);
         }
@@ -149,12 +167,36 @@ namespace Unicord.Universal.Pages
             }
         }
 
+        private void RefreshActivity(DiscordClient client, HashSet<ulong> channels)
+        {
+            var guilds = new HashSet<ulong>();
+            foreach (var id in channels)
+            {
+                if (client.PrivateChannels.ContainsKey(id))
+                    _built.Remove(1);
+                else if (client.TryGetCachedChannel(id, out var channel) && channel.GuildId.HasValue)
+                    guilds.Add(channel.GuildId.Value);
+            }
+
+            if (guilds.Count > 0 && _built.Contains(0))
+            {
+                if (MainPivot.SelectedIndex != 0)
+                    _built.Remove(0);
+                else
+                    for (int i = 0; i < ServersGrid.Children.Count; i++)
+                        if (ServersGrid.Children[i] is Grid tile && tile.Tag is DiscordGuild guild && guilds.Contains(guild.Id))
+                            ServersGrid.Children[i] = CreateServerTile(guild);
+            }
+            BuildVisible(animate: false);
+        }
+
         private void BuildVisible(bool animate = true)
         {
             var index = MainPivot.SelectedIndex < 0 ? 0 : MainPivot.SelectedIndex;
             if (!_built.Add(index))
                 return;
-            var tabName = index == 0 ? "серверы" : index == 1 ? "личные" : index == 2 ? "друзья" : "упоминания";
+            var tabName = index == 0 ? "серверы" : index == 1 ? "личные" : index == 2 ? "друзья"
+                : index == 3 ? "упоминания" : "закладки";
             using (PerfTimings.Measure($"вкладка «{tabName}»"))
             {
                 switch (index)
@@ -163,10 +205,11 @@ namespace Unicord.Universal.Pages
                     case 1: Safe("личные", BuildDirect); break;
                     case 2: Safe("друзья", BuildFriends); break;
                     case 3: Safe("упоминания", () => _ = LoadMentionsAsync(forceRefresh: _cachedMentions == null)); break;
+                    case 4: Safe("закладки", BuildBookmarks); break;
                 }
             }
             // the freshly built tab's tiles or rows swing in one by one
-            if (animate)
+            if (animate && index < 4)
                 MetroTransitions.FeatherAfterLayout(index == 0 ? (Panel)ServersGrid : index == 1 ? DirectList : index == 2 ? FriendsList : MentionsList, 30, 28, index == 0 ? 15 : 10);
         }
 
@@ -242,7 +285,7 @@ namespace Unicord.Universal.Pages
             var mentions = channels.Sum(c => c.ReadState?.MentionCount ?? 0);
 
             var icon = string.IsNullOrEmpty(guild.IconHash) ? null : $"https://cdn.discordapp.com/icons/{guild.Id}/{guild.IconHash}.png?size=128";
-            var tile = new Grid { Margin = new Thickness(0, 0, Gap, Gap) };
+            var tile = new Grid { Tag = guild, Margin = new Thickness(0, 0, Gap, Gap) };
             var photo = MetroUi.Photo(icon, guild.Name, guild.Id, 100, 128);
             photo.Width = double.NaN;
             photo.Height = double.NaN;
@@ -818,8 +861,8 @@ namespace Unicord.Universal.Pages
                     if (target == null)
                         return;
 
-                    ChannelPage.PendingJumpTarget = (msg.ChannelId, msg.Id);
-                    await DiscordNavigationService.GetForCurrentView().NavigateAsync(target);
+                    if (_onScreen && ReferenceEquals(discord, DiscordManager.Discord))
+                        await DiscordNavigationService.GetForCurrentView().NavigateAsync(target, messageID: msg.Id);
                 }
                 catch (Exception ex)
                 {
@@ -827,6 +870,218 @@ namespace Unicord.Universal.Pages
                 }
             };
             return card;
+        }
+
+        // ------------------------------------------------------------------ local message bookmarks
+
+        private MessageBookmarks.Library _bookmarks;
+        private string _bookmarkFolder; // null = all, empty = unfiled
+        private bool _changingFolder;
+        private bool _bookmarkBusy;
+
+        private void BuildBookmarks()
+        {
+            try
+            {
+                var data = MessageBookmarks.Snapshot();
+                if (!ReferenceEquals(data, _bookmarks))
+                {
+                    if (_bookmarks?.AccountId != data.AccountId ||
+                        (!string.IsNullOrEmpty(_bookmarkFolder) && !data.Folders.Contains(_bookmarkFolder)))
+                        _bookmarkFolder = null;
+                    _bookmarks = data;
+                    var names = new List<string> { Loc.T("Bookmarks_All"), Loc.T("Bookmarks_Unfiled") };
+                    names.AddRange(data.Folders);
+                    _changingFolder = true;
+                    try
+                    {
+                        BookmarkFolders.ItemsSource = names;
+                        BookmarkFolders.SelectedIndex = _bookmarkFolder == null ? 0 : _bookmarkFolder == "" ? 1
+                            : data.Folders.IndexOf(_bookmarkFolder) + 2;
+                    }
+                    finally { _changingFolder = false; }
+                }
+
+                BookmarkManageFolder.Visibility = string.IsNullOrEmpty(_bookmarkFolder) ? Visibility.Collapsed : Visibility.Visible;
+                var items = data.Items.Where(b => (_bookmarkFolder == null || b.Folder == _bookmarkFolder)
+                    && b.Matches(_searchQuery)).ToList();
+                BookmarksList.ItemsSource = items;
+                BookmarksEmpty.Text = Loc.T(!string.IsNullOrEmpty(_searchQuery) ? "Common_NothingFound"
+                    : _bookmarkFolder == null ? "Bookmarks_Empty" : "Bookmarks_FolderEmpty");
+                BookmarksEmpty.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+                BookmarkAddFolder.IsEnabled = true;
+            }
+            catch (Exception)
+            {
+                _bookmarks = null;
+                BookmarkFolders.ItemsSource = null;
+                BookmarkManageFolder.Visibility = Visibility.Collapsed;
+                BookmarkAddFolder.IsEnabled = false;
+                BookmarksList.ItemsSource = null;
+                BookmarksEmpty.Text = Loc.T("Bookmarks_Error");
+                BookmarksEmpty.Visibility = Visibility.Visible;
+            }
+        }
+
+        private void BookmarkFolders_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (_changingFolder || _bookmarks == null || BookmarkFolders.SelectedIndex < 0)
+                return;
+            int index = BookmarkFolders.SelectedIndex;
+            _bookmarkFolder = index == 0 ? null : index == 1 ? "" : BookmarkFolders.SelectedItem as string;
+            BuildBookmarks();
+        }
+
+        private async Task RunBookmarkAsync(ulong account, Func<Task> action, bool opening = false)
+        {
+            if (_bookmarkBusy || !_onScreen || account != DiscordManager.Discord?.CurrentUser?.Id)
+                return;
+            _bookmarkBusy = true;
+            try
+            {
+                await action();
+                if (!opening && _onScreen && account == DiscordManager.Discord?.CurrentUser?.Id)
+                    BuildBookmarks();
+            }
+            catch (Exception)
+            {
+                if (_onScreen && account == DiscordManager.Discord?.CurrentUser?.Id)
+                    await UIUtilities.ShowErrorDialogAsync(Loc.T("Bookmarks_All"),
+                        Loc.T(opening ? "Bookmarks_Unavailable" : "Bookmarks_Error"));
+            }
+            finally { _bookmarkBusy = false; }
+        }
+
+        private void BookmarkAddFolder_Click(object sender, RoutedEventArgs e)
+        {
+            var data = _bookmarks;
+            if (data != null)
+                _ = RunBookmarkAsync(data.AccountId, () => ChooseFolderAsync(data));
+        }
+
+        private void AddBookmarkAction(MenuFlyout menu, string key, ulong account, Func<Task> action, bool opening = false)
+        {
+            var option = new MenuFlyoutItem { Text = Loc.T(key) };
+            option.Click += async (s, e) => await RunBookmarkAsync(account, action, opening);
+            menu.Items.Add(option);
+        }
+
+        private void BookmarkManageFolder_Click(object sender, RoutedEventArgs e)
+        {
+            var data = _bookmarks;
+            var folder = _bookmarkFolder;
+            if (data == null || string.IsNullOrEmpty(folder))
+                return;
+            var menu = new MenuFlyout();
+            AddBookmarkAction(menu, "Bookmarks_RenameFolder", data.AccountId, () => ChooseFolderAsync(data, rename: folder));
+            AddBookmarkAction(menu, "Bookmarks_DeleteFolder", data.AccountId, async () =>
+            {
+                var dialog = new ContentDialog
+                {
+                    Content = Loc.F("Bookmarks_DeleteFolderConfirm", folder),
+                    PrimaryButtonText = Loc.T("Bookmarks_DeleteFolder"),
+                    CloseButtonText = Loc.T("Common_Cancel")
+                };
+                UIUtilities.ApplyMetroDialogStyle(dialog, Loc.T("Bookmarks_DeleteFolder"));
+                if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+                    return;
+                await MessageBookmarks.EditFolderAsync(data.AccountId, folder, null);
+                _bookmarkFolder = null;
+            });
+            menu.ShowAt(BookmarkManageFolder);
+        }
+
+        private async Task ChooseFolderAsync(MessageBookmarks.Library data, MessageBookmark move = null, string rename = null)
+        {
+            var folders = move == null ? new List<string>() : data.Folders.Where(f => f != move.Folder).ToList();
+            int create = folders.Count;
+            folders.Add(Loc.T("Bookmarks_NewFolder"));
+            var picker = new ComboBox
+            {
+                ItemsSource = folders, SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch,
+                Visibility = create > 0 ? Visibility.Visible : Visibility.Collapsed
+            };
+            var input = new TextBox
+            {
+                PlaceholderText = Loc.T("Bookmarks_FolderName"), Text = rename ?? "",
+                MaxLength = 48, Margin = new Thickness(0, 8, 0, 0)
+            };
+            var duplicate = new TextBlock
+            {
+                Text = Loc.T("Bookmarks_Duplicate"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0)
+            };
+            var body = new StackPanel();
+            body.Children.Add(picker);
+            body.Children.Add(input);
+            body.Children.Add(duplicate);
+            var dialog = new ContentDialog
+            {
+                Content = body, PrimaryButtonText = Loc.T("Common_Save"), CloseButtonText = Loc.T("Common_Cancel")
+            };
+            UIUtilities.ApplyMetroDialogStyle(dialog, Loc.T(move != null ? "Bookmarks_Move" :
+                rename != null ? "Bookmarks_RenameFolder" : "Bookmarks_NewFolder"));
+
+            void Validate()
+            {
+                var editing = picker.SelectedIndex == create;
+                var name = input.Text.Trim();
+                var exists = editing && !string.Equals(name, rename, StringComparison.OrdinalIgnoreCase)
+                    && (data.HasFolder(name) || string.Equals(name, Loc.T("Bookmarks_All"), StringComparison.CurrentCultureIgnoreCase)
+                        || string.Equals(name, Loc.T("Bookmarks_Unfiled"), StringComparison.CurrentCultureIgnoreCase)
+                        || string.Equals(name, Loc.T("Bookmarks_NewFolder"), StringComparison.CurrentCultureIgnoreCase));
+                input.Visibility = editing ? Visibility.Visible : Visibility.Collapsed;
+                duplicate.Visibility = exists ? Visibility.Visible : Visibility.Collapsed;
+                dialog.IsPrimaryButtonEnabled = picker.SelectedIndex >= 0 && (!editing || (name.Length > 0 && !exists));
+            }
+            picker.SelectionChanged += (s, e) => Validate();
+            input.TextChanged += (s, e) => Validate();
+            Validate();
+
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+                return;
+            if (picker.SelectedIndex == create)
+            {
+                var name = input.Text.Trim();
+                await MessageBookmarks.EditFolderAsync(data.AccountId, rename, name, move?.MessageId ?? 0);
+                if (move == null)
+                    _bookmarkFolder = name;
+            }
+            else if (move != null)
+                await MessageBookmarks.MoveAsync(data.AccountId, move.MessageId, folders[picker.SelectedIndex]);
+        }
+
+        private void BookmarkActions_Click(object sender, RoutedEventArgs e)
+        {
+            var data = _bookmarks;
+            if (data == null || !(sender is Button button) || !(button.DataContext is MessageBookmark item))
+                return;
+            var menu = new MenuFlyout();
+            AddBookmarkAction(menu, "Bookmarks_Open", data.AccountId, () => OpenBookmarkAsync(item), opening: true);
+            AddBookmarkAction(menu, "Bookmarks_Move", data.AccountId, () => ChooseFolderAsync(data, move: item));
+            if (!string.IsNullOrEmpty(item.Folder))
+                AddBookmarkAction(menu, "Bookmarks_Unfile", data.AccountId,
+                    () => MessageBookmarks.MoveAsync(data.AccountId, item.MessageId, ""));
+            AddBookmarkAction(menu, "MsgMenu_Unbookmark", data.AccountId,
+                () => MessageBookmarks.RemoveAsync(data.AccountId, item.MessageId));
+            menu.ShowAt(button);
+        }
+
+        private void BookmarkOpen_Click(object sender, RoutedEventArgs e)
+        {
+            if (_bookmarks != null && (sender as Button)?.DataContext is MessageBookmark item)
+                _ = RunBookmarkAsync(_bookmarks.AccountId, () => OpenBookmarkAsync(item), opening: true);
+        }
+
+        private async Task OpenBookmarkAsync(MessageBookmark item)
+        {
+            var client = DiscordManager.Discord;
+            var channel = await client.GetChannelAsync(item.ChannelId);
+            if (!_onScreen || MainPivot.SelectedIndex != 4 || !ReferenceEquals(client, DiscordManager.Discord))
+                return;
+            if (channel == null || (!channel.IsText() && !channel.IsVoice()))
+                throw new InvalidOperationException();
+
+            await DiscordNavigationService.GetForCurrentView().NavigateAsync(channel, messageID: item.MessageId);
         }
 
         // ------------------------------------------------------------------ helpers

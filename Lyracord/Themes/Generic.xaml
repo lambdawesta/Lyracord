@@ -250,12 +250,11 @@
             <Setter.Value>
                 <ControlTemplate TargetType="local:ImageElement">
                     <local:ScaledContentControl TargetWidth="{TemplateBinding ImageWidth}" TargetHeight="{TemplateBinding ImageHeight}">
-                    <controls:ImageEx x:Name="image"
-                                      CornerRadius="{TemplateBinding CornerRadius}" 
-                                      MaxWidth="{TemplateBinding ImageWidth}" 
-                                      MaxHeight="{TemplateBinding ImageHeight}" 
-                                      IsCacheEnabled="True"
-                                      Stretch="Uniform"/>
+                        <Grid>
+                            <controls:ImageEx x:Name="image" CornerRadius="{TemplateBinding CornerRadius}" Stretch="Uniform"/>
+                            <Button x:Name="retry" Visibility="Collapsed" HorizontalAlignment="Center"
+                                    VerticalAlignment="Center" FontSize="14" Padding="8,4"/>
+                        </Grid>
                     </local:ScaledContentControl>
                 </ControlTemplate>
             </Setter.Value>
@@ -623,9 +622,8 @@
                                            ToolTipService.ToolTip="{Binding SlowModeText}"
                                            Visibility="{Binding ShowSlowMode, Converter={StaticResource BoolVisibilityConverter}}" />
 
-                                <!-- while recording: red dot, time and cancel inside the box -->
-                                <Grid x:Name="PART_RecordPanel"
-                                      Visibility="Collapsed"
+                                <!-- Stop is deliberately in a different row from Send. -->
+                                <Grid x:Name="PART_RecordPanel" Visibility="Collapsed" MinHeight="42"
                                       Background="{ThemeResource ChannelPage_MessageInput_Background}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
@@ -634,16 +632,43 @@
                                     </Grid.ColumnDefinitions>
                                     <Ellipse Width="10" Height="10" Fill="#FFE81123" Margin="12,0,8,0" VerticalAlignment="Center"/>
                                     <TextBlock x:Name="PART_RecordTime" Grid.Column="1" Text="0:00" FontSize="16" VerticalAlignment="Center"/>
-                                    <Button x:Name="PART_RecordCancel"
-                                            Grid.Column="2"
-                                            Content="&#xE711;"
-                                            Style="{ThemeResource IconButtonStyle}"/>
+                                    <Button x:Name="PART_RecordStop" Grid.Column="2" MinWidth="100" MinHeight="42"
+                                            Margin="0" Padding="12,0" FontSize="16" Background="Transparent"/>
+                                </Grid>
+
+                                <Grid x:Name="PART_PreviewPanel" Visibility="Collapsed" MinHeight="42"
+                                      Background="{ThemeResource ChannelPage_MessageInput_Background}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button x:Name="PART_PreviewPlay" MinHeight="42" Margin="0" Padding="8,0"
+                                            FontSize="15" Background="Transparent"
+                                            Foreground="{ThemeResource SystemControlForegroundAccentBrush}"/>
+                                    <ProgressBar x:Name="PART_PreviewProgress" Grid.Column="1" Margin="4,0,8,0"
+                                                 Height="4" VerticalAlignment="Center" Minimum="0" Maximum="1"/>
+                                    <TextBlock x:Name="PART_PreviewTime" Grid.Column="2" FontSize="15"
+                                               Margin="0,0,10,0" VerticalAlignment="Center"/>
                                 </Grid>
                             </Grid>
                         </Border>
 
                         <!-- Windows Phone / Metro flat icon action bar -->
-                        <Grid Grid.Row="1" Height="42" Margin="4,0,4,2">
+                        <Grid x:Name="PART_VoiceActions" Grid.Row="1" Height="42" Margin="10,2,10,2"
+                              Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="PART_RecordCancel" HorizontalAlignment="Stretch" Height="42"
+                                    FontSize="15" Margin="0" Padding="4,0" Background="Transparent"/>
+                            <Button x:Name="PART_PreviewSend" Grid.Column="2" HorizontalAlignment="Stretch"
+                                    Visibility="Collapsed" Height="42" Padding="4,0" Margin="0" FontSize="15"
+                                    Background="{ThemeResource SystemControlBackgroundAccentBrush}"/>
+                        </Grid>
+                        <Grid x:Name="PART_ComposeActions" Grid.Row="1" Height="42" Margin="4,0,4,2">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
@@ -691,7 +716,7 @@
                                 </FlyoutBase.AttachedFlyout>
                             </ToggleButton>
 
-                            <!-- voice message: tap to record; the send button then sends the recording -->
+                            <!-- Voice capture and its local preview replace the composer until confirmed. -->
                             <Button x:Name="PART_VoiceButton"
                                     Grid.Column="2"
                                     Content="&#xE720;"

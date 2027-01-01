@@ -295,7 +295,7 @@
                 </Grid>
 
                 <Grid Grid.Row="1">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer x:Name="StickerViewport" VerticalScrollBarVisibility="Auto">
                         <StackPanel x:Name="StickerSectionsHost" Margin="4,0,4,4"/>
                     </ScrollViewer>
                     <ProgressRing x:Name="StickerProgress"

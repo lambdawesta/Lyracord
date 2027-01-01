@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using DSharpPlus.Entities;
 using DSharpPlus.Net.Abstractions;
@@ -17,37 +15,34 @@ namespace DSharpPlus.Windows
         {
             var progress2 = new Progress<HttpProgress>(e =>
             {
-                if (e.TotalBytesToSend != null)
+                if (e.TotalBytesToSend > 0)
                     progress.Report((e.BytesSent / (double)e.TotalBytesToSend) * 100);
             });
 
-            var httpRequestMessage = new HttpRequestMessage(HttpMethod.Post, new Uri($"https://discordapp.com/api/v8/channels/{channel.Id}/messages"));
-            httpRequestMessage.Headers.Add("Authorization", DSharpPlus.Utilities.GetFormattedToken(channel.Discord));
-
-            var cont = new HttpMultipartFormDataContent();
-            var pld = new RestChannelMessageCreatePayload
+            using (var httpRequestMessage = new HttpRequestMessage(HttpMethod.Post, new Uri($"https://discordapp.com/api/v8/channels/{channel.Id}/messages")))
             {
-                HasContent = !string.IsNullOrWhiteSpace(message),
-                Content = message
-            };
+                httpRequestMessage.Headers.Add("Authorization", DSharpPlus.Utilities.GetFormattedToken(channel.Discord));
+                var cont = new HttpMultipartFormDataContent();
+                httpRequestMessage.Content = cont;
+                var pld = new RestChannelMessageCreatePayload
+                {
+                    HasContent = !string.IsNullOrWhiteSpace(message),
+                    Content = message
+                };
 
-            if (mentions != null)
-                pld.Mentions = new DiscordMentions(mentions);
+                if (mentions != null)
+                    pld.Mentions = new DiscordMentions(mentions);
+                if (replyTo != null)
+                    pld.MessageReference = new InternalDiscordMessageReference() { MessageId = replyTo.Id };
 
-            if (replyTo != null)
-                pld.MessageReference = new InternalDiscordMessageReference() { MessageId = replyTo.Id };
+                cont.Add(new HttpStringContent(DiscordJson.SerializeObject(pld)), "payload_json");
+                var index = 0;
+                foreach (var file in files)
+                    cont.Add(new HttpStreamContent(file.Value), $"file{index++}", file.Key);
 
-            cont.Add(new HttpStringContent(DiscordJson.SerializeObject(pld)), "payload_json");
-
-            for (var i = 0; i < files.Count; i++)
-            {
-                var file = files.ElementAt(i);
-                cont.Add(new HttpStreamContent(file.Value), $"file{i}", file.Key);
+                using (var response = await httpClient.SendRequestAsync(httpRequestMessage).AsTask(progress2))
+                    response.EnsureSuccessStatusCode();
             }
-
-            httpRequestMessage.Content = cont;
-
-            await httpClient.SendRequestAsync(httpRequestMessage).AsTask(progress2);
         }
     }
 }

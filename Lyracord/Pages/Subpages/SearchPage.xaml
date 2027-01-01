@@ -98,6 +98,7 @@
                   Grid.Row="3"
                   SelectionMode="None"
                   IsItemClickEnabled="True"
+                  ItemClick="SearchResults_ItemClick"
                   ItemsSource="{Binding ViewSource.View}">
 
             <ListView.ItemContainerStyle>

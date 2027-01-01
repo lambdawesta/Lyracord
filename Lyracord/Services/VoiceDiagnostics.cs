@@ -63,7 +63,9 @@ namespace Unicord.Universal.Services
                 host = uri?.Host ?? "?";
                 ext = System.IO.Path.GetExtension(uri?.AbsolutePath ?? "") ?? "";
                 var format = System.Web.HttpUtility.ParseQueryString(uri?.Query ?? "")["format"];
-                if (!string.IsNullOrEmpty(format))
+                if (ext.Length > 6 || ext.Skip(1).Any(c => !char.IsLetterOrDigit(c)))
+                    ext = "";
+                if (format == "webp" || format == "png" || format == "jpeg" || format == "gif" || format == "avif")
                     ext += " → " + format;
             }
             catch (Exception) { }
@@ -76,10 +78,12 @@ namespace Unicord.Universal.Services
         /// <summary>What the app is doing now, for the memory lines ("чат 1234…").</summary>
         internal static void SetMemoryContext(string context) => _memoryContext = context ?? "";
 
-        /// <summary>
-        /// Twice a second: a line in the log whenever memory grew 60 MB since the last line. The system closes an
-        /// app over its limit without any exception, so the trail of these lines is what tells it happened.
-        /// </summary>
+        // MemoryManager reports pressure immediately. Sample only to track trends in the foreground.
+        private const int MemorySampleMs = 5000;
+
+        internal static void PauseMemoryWatch(bool paused)
+            => _memoryWatch?.Change(paused ? System.Threading.Timeout.Infinite : 0, MemorySampleMs);
+
         internal static void StartMemoryWatch()
         {
             if (_memoryWatch != null)
@@ -100,7 +104,7 @@ namespace Unicord.Universal.Services
                     }
                 }
                 catch (Exception) { }
-            }, null, 500, 500);
+            }, null, MemorySampleMs, MemorySampleMs);
         }
         private const long AppLogLimit = 256 * 1024;
         private static string _appLogPath;

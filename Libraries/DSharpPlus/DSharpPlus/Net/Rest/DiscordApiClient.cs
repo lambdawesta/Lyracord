@@ -2067,8 +2067,8 @@ namespace DSharpPlus.Net
             var pld = new RestChannelPermissionEditPayload
             {
                 Type = type,
-                Allow = allow & PermissionMethods.FULL_PERMS,
-                Deny = deny & PermissionMethods.FULL_PERMS
+                Allow = allow,
+                Deny = deny
             };
 
             var headers = Utilities.GetBaseHeaders();
@@ -2948,7 +2948,8 @@ namespace DSharpPlus.Net
             var pld = new RestGuildRolePayload
             {
                 Name = name,
-                Permissions = permissions & PermissionMethods.FULL_PERMS,
+                // Preserve permission bits introduced after this version of the enum.
+                Permissions = permissions,
                 Color = color,
                 Hoist = hoist,
                 Mentionable = mentionable,
@@ -2999,7 +3000,8 @@ namespace DSharpPlus.Net
             var pld = new RestGuildRolePayload
             {
                 Name = name,
-                Permissions = permissions & PermissionMethods.FULL_PERMS,
+                // Preserve permission bits introduced after this version of the enum.
+                Permissions = permissions,
                 Color = color,
                 Hoist = hoist,
                 Mentionable = mentionable,
@@ -4327,54 +4329,32 @@ namespace DSharpPlus.Net
             return new ReadOnlyCollection<DiscordMessage>(msgs);
         }
 
-        internal async Task AcknowledgeMessageAsync(ulong msg_id, ulong channel_id)
+        internal Task AcknowledgeMessageAsync(ulong msg_id, ulong channel_id)
+            => AcknowledgeAsync($"{Endpoints.CHANNELS}/:channel_id{Endpoints.MESSAGES}/{msg_id}{Endpoints.ACK}", new { channel_id });
+
+        internal Task AcknowledgeGuildAsync(ulong guild_id)
+            => AcknowledgeAsync($"{Endpoints.GUILDS}/:guild_id{Endpoints.ACK}", new { guild_id });
+
+        private async Task AcknowledgeAsync(string route, object parameters)
         {
             await this.TokenSemaphore.WaitAsync().ConfigureAwait(false);
-
-            var pld = new AcknowledgePayload
+            try
             {
-                Token = this.LastAckToken
-            };
+                var payload = new AcknowledgePayload { Token = this.LastAckToken };
+                var bucket = this._rest.GetBucket(RestRequestMethod.POST, route, parameters, out var path);
+                var url = Utilities.GetApiUriFor(path);
+                var res = await this.DoRequestAsync(this._discord, bucket, url, RestRequestMethod.POST, route,
+                    payload: DiscordJson.SerializeObject(payload)).ConfigureAwait(false);
 
-            var route = $"{Endpoints.CHANNELS}/:channel_id{Endpoints.MESSAGES}/{msg_id}{Endpoints.ACK}";
-            var bucket =this._rest.GetBucket(RestRequestMethod.POST, route, new { channel_id }, out var path);
-
-            var url = Utilities.GetApiUriFor(path);
-            var res = await this.DoRequestAsync(this._discord, bucket, url, RestRequestMethod.POST, route, payload: DiscordJson.SerializeObject(pld)).ConfigureAwait(false);
-
-            var ret = JsonConvert.DeserializeObject<AcknowledgePayload>(res.Response);
-            this.LastAckToken = ret.Token;
-            this.TokenSemaphore.Release();
-        }
-
-        internal async Task AcknowledgeGuildAsync(ulong guild_id)
-        {
-            await this.TokenSemaphore.WaitAsync().ConfigureAwait(false);
-
-            var pld = new AcknowledgePayload
-            {
-                Token = this.LastAckToken
-            };
-
-            var route = $"{Endpoints.GUILDS}/:guild_id{Endpoints.ACK}";
-            var bucket = this._rest.GetBucket(RestRequestMethod.POST, route, new { guild_id }, out var path);
-
-            var url = Utilities.GetApiUriFor(path);
-            var res = await this.DoRequestAsync(this._discord, bucket, url, RestRequestMethod.POST, route, payload: DiscordJson.SerializeObject(pld)).ConfigureAwait(false);
-
-            if (res.ResponseCode != 204)
-            {
-                var ret = JsonConvert.DeserializeObject<AcknowledgePayload>(res.Response);
-                this.LastAckToken = ret.Token;
+                this.LastAckToken = res.ResponseCode == 204 || string.IsNullOrWhiteSpace(res.Response)
+                    ? null
+                    : JsonConvert.DeserializeObject<AcknowledgePayload>(res.Response)?.Token;
             }
-            else
+            finally
             {
-                this.LastAckToken = null;
+                this.TokenSemaphore.Release();
             }
-
-            this.TokenSemaphore.Release();
         }
-
 
         internal async Task<DiscordSearchResult> SearchGuildAsync(
          ulong guild_id, string content, ulong[] authorIds, ulong[] channelIds, ulong[] mentionIds, ulong? minId, ulong? maxId, DiscordSearchFlags hasFlags, int? offset)

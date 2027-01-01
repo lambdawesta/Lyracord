@@ -20,7 +20,7 @@ namespace Unicord.Universal.Pages.Settings
             _initializing = true;
             LiteModeTitle.Text = Loc.T("Media_LiteModeTitle");
             LiteModeDesc.Text = Loc.T("Media_LiteModeDesc");
-            LiteModeSwitch.IsOn = LiteModeService.IsEnabled;
+            LiteModeSwitch.IsOn = LiteModeService.UserEnabled;
             CacheSectionTitle.Text = Loc.T("Media_CacheSectionTitle");
             CacheSummaryText.Text = Loc.T("Settings_CacheLoading");
             ManageCacheButton.Content = Loc.T("Media_ManageCacheButton");
@@ -45,7 +45,7 @@ namespace Unicord.Universal.Pages.Settings
         {
             if (_initializing)
                 return;
-            LiteModeService.IsEnabled = LiteModeSwitch.IsOn;
+            LiteModeService.UserEnabled = LiteModeSwitch.IsOn;
         }
 
         private async void ManageCacheButton_Click(object sender, RoutedEventArgs e)

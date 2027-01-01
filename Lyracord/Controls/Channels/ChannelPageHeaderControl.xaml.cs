@@ -148,10 +148,13 @@ namespace Unicord.Universal.Controls.Channels
                     if (menu.Items[i].Tag as string == "chat")
                         menu.Items.RemoveAt(i);
 
-                if (!(ViewModel?.Channel is DiscordDmChannel dm))
+                var channel = ViewModel?.Channel;
+                if (channel == null)
                     return;
                 var items = new List<MenuFlyoutItemBase>();
-                GroupDmActions.AddMenuItems(items, dm, null, LeaveChat);
+                ChatActions.Add(items, channel.Id);
+                if (channel is DiscordDmChannel dm)
+                    GroupDmActions.AddMenuItems(items, dm, null, LeaveChat);
                 if (items.Count == 0)
                     return;
                 menu.Items.Add(new MenuFlyoutSeparator { Tag = "chat" });

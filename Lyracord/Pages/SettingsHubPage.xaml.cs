@@ -29,9 +29,9 @@ namespace Unicord.Universal.Pages
             };
             Add(Loc.T("Settings_Messages"), Loc.T("Settings_Messages_Desc"), () => Open(SettingsPageType.Messaging));
             Add(Loc.T("Settings_Notifications"), Loc.T("Settings_Notifications_Desc"), () => Open(SettingsPageType.Notifications));
-            Add(Loc.T("Settings_Appearance"), Loc.T("Settings_Appearance_Desc"), () => Open(SettingsPageType.Themes));
             Add(Loc.T("Settings_Media"), Loc.T("Settings_Media_Desc"), () => Open(SettingsPageType.Media));
             Add(Loc.T("Settings_Voice"), Loc.T("Settings_Voice_Desc"), () => Open(SettingsPageType.Voice));
+            Add(Loc.T("Sounds_Settings"), Loc.T("Sounds_Description"), () => OpenPage(typeof(VoiceSoundsPage)));
             Add(Loc.T("Settings_Security"), Loc.T("Settings_Security_Desc"), () => Open(SettingsPageType.Security));
             Add(Loc.T("Settings_About"), Loc.T("Settings_About_Desc"), () => OpenPage(typeof(AboutHubPage)));
             var animations = Add(Loc.T("Settings_Animations"), AnimationsText(), null);
@@ -46,7 +46,7 @@ namespace Unicord.Universal.Pages
             var liteMode = Add(Loc.T("Settings_LiteMode"), LiteModeText(), null);
             liteMode.Tapped += (s, e) =>
             {
-                LiteModeService.IsEnabled = !LiteModeService.IsEnabled;
+                LiteModeService.UserEnabled = !LiteModeService.UserEnabled;
                 ((TextBlock)liteMode.Children[1]).Text = LiteModeText();
                 animationsDesc.Text = AnimationsText();
             };
@@ -115,7 +115,7 @@ namespace Unicord.Universal.Pages
             => Loc.F("Settings_SwitchAccountsDesc", AccountManager.GetSavedAccounts().Count);
 
         private static string LiteModeText()
-            => LiteModeService.IsEnabled ? Loc.T("Settings_LiteModeOn") : Loc.T("Settings_LiteModeOff");
+            => LiteModeService.UserEnabled ? Loc.T("Settings_LiteModeOn") : Loc.T("Settings_LiteModeOff");
 
         private static string GuildCacheText()
             => DiscordManager.GuildCacheEnabled ? Loc.T("Settings_GuildCacheOn") : Loc.T("Settings_GuildCacheOff");

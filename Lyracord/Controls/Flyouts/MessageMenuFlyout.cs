@@ -3,11 +3,13 @@ using System.Linq;
 using System.Windows.Input;
 using DSharpPlus;
 using DSharpPlus.Entities;
+using Unicord.Universal.Commands.Messages;
 using Unicord.Universal.Extensions;
 using Unicord.Universal.Models.Emoji;
 using Unicord.Universal.Models.Messages;
 using Unicord.Universal.Pages;
 using Unicord.Universal.Services;
+using Unicord.Universal.Utilities;
 using Windows.UI.Core;
 using Windows.UI.Text;
 using Windows.UI.Xaml;
@@ -26,6 +28,8 @@ namespace Unicord.Universal.Controls.Flyouts
     internal sealed class MessageMenuFlyout : Flyout
     {
         private static readonly string[] QuickReactions = { "👍", "❤️", "😂", "😮", "😢", "🔥" };
+
+        internal bool QuickOnly { get; set; }
 
         public MessageMenuFlyout()
         {
@@ -51,7 +55,7 @@ namespace Unicord.Universal.Controls.Flyouts
 
             try
             {
-                Content = Build(message, target);
+                Content = QuickOnly ? BuildReactions(message, target) : Build(message, target);
             }
             catch (Exception ex)
             {
@@ -79,6 +83,21 @@ namespace Unicord.Universal.Controls.Flyouts
 
             if (!isSystem)
                 Add(root, "MsgMenu_Reply", message.ReplyCommand);
+            var version = message.Parent?.ViewVersion ?? 0;
+            Add(root, MessageBookmarks.Contains(msg.Id) ? "MsgMenu_Unbookmark" : "MsgMenu_Bookmark",
+                new CommunityToolkit.Mvvm.Input.RelayCommand(async () =>
+                {
+                    try
+                    {
+                        if (IsCurrentTarget(target, message, version))
+                            await MessageBookmarks.ToggleAsync(msg);
+                    }
+                    catch (Exception ex)
+                    {
+                        VoiceDiagnostics.Log("Меню сообщения: закладки", ex);
+                        await UIUtilities.ShowErrorDialogAsync(Loc.T("Common_Error"), Loc.T("Bookmarks_Error"));
+                    }
+                }));
             Add(root, "MsgMenu_Forward", message.ForwardCommand);
             if (message.CanCreateThread)
                 Add(root, "MsgMenu_CreateThread", message.CreateThreadCommand);
@@ -118,20 +137,24 @@ namespace Unicord.Universal.Controls.Flyouts
 
         private UIElement BuildReactions(MessageViewModel message, FrameworkElement target)
         {
+            var version = message.Parent?.ViewVersion ?? 0;
             var grid = new Grid { Margin = new Thickness(6, 6, 6, 6) };
+            if (QuickOnly)
+                grid.Width = Math.Max(0, Math.Min(Window.Current.Bounds.Width - 44, 288));
             var accent = (Brush)Application.Current.Resources["SystemControlBackgroundAccentBrush"];
             var mine = message.Message.Reactions?
                 .Where(r => r.IsMe && r.Emoji != null && r.Emoji.Id == 0)
-                .Select(r => r.Emoji.Name)
+                .Select(r => ReactCommand.NormalizeUnicode(r.Emoji.Name))
                 .ToList();
 
-            for (var i = 0; i <= QuickReactions.Length; i++)
+            var columns = QuickReactions.Length + (QuickOnly ? 0 : 1);
+            for (var i = 0; i < columns; i++)
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
             for (var i = 0; i < QuickReactions.Length; i++)
             {
                 var unicode = QuickReactions[i];
-                var isMine = mine != null && mine.Any(n => SameEmoji(n, unicode));
+                var isMine = mine?.Contains(ReactCommand.NormalizeUnicode(unicode)) == true;
                 var button = new Button
                 {
                     Content = new TextBlock
@@ -150,22 +173,32 @@ namespace Unicord.Universal.Controls.Flyouts
                     BorderThickness = new Thickness(0),
                     Background = isMine ? accent : new SolidColorBrush(Windows.UI.Colors.Transparent),
                 };
-                button.Click += (s, e) =>
+                button.Click += async (s, e) =>
                 {
-                    Hide();
                     try
                     {
-                        var emoji = new EmojiViewModel(DiscordEmoji.FromUnicode(unicode));
-                        message.ReactCommand.Execute(emoji);
+                        Hide();
+                        if (!IsCurrentTarget(target, message, version))
+                            return;
+                        // The bundled emoji table may use the form without VS16.
+                        if (DiscordEmoji.TryFromUnicode(unicode, out var emoji) ||
+                            DiscordEmoji.TryFromUnicode(ReactCommand.NormalizeUnicode(unicode), out emoji))
+                            message.ReactCommand.Execute(new EmojiViewModel(emoji));
+                        else
+                            await UIUtilities.ShowErrorDialogAsync(Loc.T("Common_Error"), Loc.T("Reaction_Failed"));
                     }
                     catch (Exception ex)
                     {
                         VoiceDiagnostics.Log("Меню сообщения: реакция", ex);
+                        await UIUtilities.ShowErrorDialogAsync(Loc.T("Common_Error"), Loc.T("Reaction_Failed"));
                     }
                 };
                 Grid.SetColumn(button, i);
                 grid.Children.Add(button);
             }
+
+            if (QuickOnly)
+                return grid;
 
             var more = new Button
             {
@@ -192,8 +225,9 @@ namespace Unicord.Universal.Controls.Flyouts
             return grid;
         }
 
-        private static bool SameEmoji(string a, string b)
-            => string.Equals(a?.Replace("️", ""), b?.Replace("️", ""), StringComparison.Ordinal);
+        private static bool IsCurrentTarget(FrameworkElement target, MessageViewModel message, int version)
+            => ReferenceEquals(target.DataContext, message) &&
+               (message.Parent == null || message.Parent.IsCurrentView(version));
 
         private static bool CanRun(ICommand command)
         {

@@ -17,7 +17,14 @@ namespace Unicord.Universal.Commands.Channels
         {
             if (!viewModel.Unread || viewModel.Channel.LastMessageId == null) return;
 
-            await viewModel.Channel.AcknowledgeAsync(viewModel.Channel.LastMessageId.Value);
+            try
+            {
+                await viewModel.Channel.AcknowledgeAsync(viewModel.Channel.LastMessageId.Value);
+            }
+            catch (System.Exception ex)
+            {
+                Services.VoiceDiagnostics.Log("Прочитано: канал", ex);
+            }
         }
     }
 }

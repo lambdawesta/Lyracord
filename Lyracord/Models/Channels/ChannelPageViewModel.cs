@@ -27,154 +27,10 @@ using Windows.UI.Xaml.Media;
 
 namespace Unicord.Universal.Models
 {
-    /// <summary>
-    /// Unsent message text per channel, kept for each signed-in account in its own file
-    /// (LocalSettings could not hold more than 8 KB, so bigger drafts were lost). Removed on sign-out.
-    /// </summary>
-    internal static class ChannelDrafts
-    {
-        private const string LegacySettingsKey = "ChannelDrafts_v1";
-        private const int MaxEntries = 40;
-        private const int MaxDraftLength = 4000;
-
-        private static readonly object _sync = new object();
-        private static Dictionary<ulong, string> _drafts;
-        private static ulong _loadedFor;
-        private static bool _dirty;
-
-        private static string FileOf(ulong accountId) => $"drafts_{accountId}.json";
-
-        private static ulong CurrentAccount()
-        {
-            try { return DiscordManager.Discord?.CurrentUser?.Id ?? AccountManager.ActiveAccountId; }
-            catch { return 0; }
-        }
-
-        private static void EnsureLoadedLocked()
-        {
-            var account = CurrentAccount();
-            if (_drafts != null && _loadedFor == account)
-                return;
-
-            // another account is signed in now: keep what the previous one typed in its own file
-            FlushLocked();
-
-            _drafts = new Dictionary<ulong, string>();
-            _loadedFor = account;
-            _dirty = false;
-            if (account == 0)
-                return;
-
-            try
-            {
-                var raw = JsonFileStore.ReadWithLegacySetting(FileOf(account), LegacySettingsKey);
-                if (!string.IsNullOrWhiteSpace(raw))
-                {
-                    var parsed = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<ulong, string>>(raw);
-                    if (parsed != null)
-                    {
-                        foreach (var kv in parsed)
-                        {
-                            if (kv.Key != 0 && !string.IsNullOrWhiteSpace(kv.Value))
-                                _drafts[kv.Key] = kv.Value.Length > MaxDraftLength ? kv.Value.Substring(0, MaxDraftLength) : kv.Value;
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                VoiceDiagnostics.Log("Черновики: чтение", ex);
-            }
-        }
-
-        public static string Get(ulong channelId)
-        {
-            lock (_sync)
-            {
-                EnsureLoadedLocked();
-                return _drafts.TryGetValue(channelId, out var text) ? text : "";
-            }
-        }
-
-        public static void Set(ulong channelId, string text)
-        {
-            lock (_sync)
-            {
-                EnsureLoadedLocked();
-                if (_loadedFor == 0)
-                    return;
-
-                if (string.IsNullOrWhiteSpace(text))
-                {
-                    if (_drafts.Remove(channelId))
-                        _dirty = true;
-                    return;
-                }
-
-                var trimmed = text.Length > MaxDraftLength ? text.Substring(0, MaxDraftLength) : text;
-                if (_drafts.TryGetValue(channelId, out var existing) && string.Equals(existing, trimmed, StringComparison.Ordinal))
-                    return;
-
-                // at most MaxEntries channels keep a draft
-                _drafts.Remove(channelId);
-                if (_drafts.Count >= MaxEntries)
-                    _drafts.Remove(_drafts.Keys.First());
-
-                _drafts[channelId] = trimmed;
-                _dirty = true;
-            }
-        }
-
-        public static void Flush()
-        {
-            lock (_sync)
-                FlushLocked();
-        }
-
-        private static void FlushLocked()
-        {
-            if (_drafts == null || !_dirty || _loadedFor == 0)
-                return;
-
-            try
-            {
-                var json = _drafts.Count > 0 ? Newtonsoft.Json.JsonConvert.SerializeObject(_drafts) : "";
-                if (JsonFileStore.Write(FileOf(_loadedFor), json))
-                    _dirty = false;
-            }
-            catch (Exception ex)
-            {
-                VoiceDiagnostics.Log("Черновики: запись", ex);
-            }
-        }
-
-        /// <summary>Sign-out: the account's drafts go with it.</summary>
-        public static void DeleteForAccount(ulong accountId)
-        {
-            if (accountId == 0)
-                return;
-
-            lock (_sync)
-            {
-                if (_loadedFor == accountId)
-                {
-                    _drafts = null;
-                    _loadedFor = 0;
-                    _dirty = false;
-                }
-                JsonFileStore.Delete(FileOf(accountId));
-            }
-        }
-    }
-
     public class ChannelPageViewModel : ChannelPageViewModelBase, IDisposable
     {
-#if ARM
-        private const int INITIAL_LOAD_LIMIT = 15;
-#else
-        private const int INITIAL_LOAD_LIMIT = 25;
-#endif
-        private static int EffectiveLoadLimit => Services.LiteModeService.IsEnabled ? 10 : INITIAL_LOAD_LIMIT;
+        // The UWP Release configuration does not define the ARM preprocessor symbol.
+        private static int EffectiveLoadLimit => LiteModeService.IsEnabled ? 10 : SystemPlatform.Mobile ? 15 : 25;
 
         private readonly DiscordChannel _channel;
         private readonly ConcurrentDictionary<ulong, CancellationTokenSource> _typingCancellation;
@@ -197,9 +53,18 @@ namespace Unicord.Universal.Models
         private bool _showUnreadBanner;
         private string _unreadBannerText = "";
         private bool _hasOlderUnread;
-        private volatile bool _isInitialLoading;
-        private readonly object _pendingLock = new object();
-        private readonly List<DiscordMessage> _pendingLiveMessages = new List<DiscordMessage>();
+        // Each page owns one visible model per window. Invalidate callbacks even on A -> B -> A.
+        private volatile bool _visible;
+        private volatile int _viewVersion;
+        private ulong? _restoreAfter;
+        private HashSet<ulong> _deletedDuringFetch;
+        private List<DiscordMessage> _liveDuringFetch;
+        private Task _refreshTask;
+        internal int ViewVersion => _viewVersion;
+        internal bool IsVisible => _visible && !IsDisposed && ReferenceEquals(discord, DiscordManager.Discord);
+        internal bool IsCurrentView(int version) => IsVisible && version == _viewVersion;
+        internal bool KeepForDraft => IsSending || IsTranscoding || ReplyTo != null || FileUploads.Count > 0 || _otherDrafts.Count > 0;
+
         private readonly Dictionary<ulong, UserViewModel> _authorCache = new Dictionary<ulong, UserViewModel>();
         private bool _seededFromCache;
 
@@ -229,7 +94,9 @@ namespace Unicord.Universal.Models
             WeakReferenceMessenger.Default.Register<ChannelPageViewModel, TypingStartEventArgs>(this, static (t, v) => t.OnTypingStarted(v.Event));
             WeakReferenceMessenger.Default.Register<ChannelPageViewModel, MessageCreateEventArgs>(this, static (t, v) => t.OnMessageCreated(v.Event));
             WeakReferenceMessenger.Default.Register<ChannelPageViewModel, MessageDeleteEventArgs>(this, static (t, v) => t.OnMessageDeleted(v.Event));
-            WeakReferenceMessenger.Default.Register<ChannelPageViewModel, ResumedEventArgs>(this, static (t, v) => t.OnResumed(v.Event));
+            WeakReferenceMessenger.Default.Register<ChannelPageViewModel, SocketCloseEventArgs>(this, static (t, v) => t.OnGatewayClosed(v.Event));
+            WeakReferenceMessenger.Default.Register<ChannelPageViewModel, ResumedEventArgs>(this, static (t, v) => t.OnGatewayRestored(v.Event));
+            WeakReferenceMessenger.Default.Register<ChannelPageViewModel, ReadyEventArgs>(this, static (t, v) => t.OnGatewayRestored(v.Event));
 
             TypingUsers = new ObservableCollection<UserViewModel>();
             FileUploads = new ObservableCollection<FileUploadModel>();
@@ -253,20 +120,12 @@ namespace Unicord.Universal.Models
             }
 
             _slowModeTimer = new DispatcherTimer() { Interval = TimeSpan.FromMilliseconds(250) }; // was 60 times a second during slow mode
-            _slowModeTimer.Tick += (o, e) =>
-            {
-                SlowModeTimeout = Math.Max(0, PerUserRateLimit - (DateTimeOffset.Now - _messageLastSent).TotalMilliseconds);
-                InvokePropertyChanged(nameof(ShowSlowModeTimeout));
-                if (SlowModeTimeout == 0)
-                {
-                    InvokePropertyChanged(nameof(CanSend));
-                    _slowModeTimer.Stop();
-                }
-            };
+            _slowModeTimer.Tick += (o, e) => UpdateSlowMode();
 
             EnterEditModeCommand = enterEditMode;
             ExitEditModeCommand = exitEditMode;
             ClearReplyCommand = new RelayCommand(() => this.ReplyTo = null);
+            SwitchDraftCommand = new RelayCommand(SwitchDraft);
             MassDeleteCommand = new AsyncRelayCommand(async () =>
             {
                 var loader = ResourceLoader.GetForCurrentView("ChannelPage");
@@ -298,7 +157,7 @@ namespace Unicord.Universal.Models
             set
             {
                 OnPropertySet(ref _messageText, value);
-                ChannelDrafts.Set(Channel.Id, value);
+                SaveDraftText();
             }
         }
 
@@ -386,7 +245,7 @@ namespace Unicord.Universal.Models
         {
             get
             {
-                if (SlowModeTimeout != 0 && !ImmuneToSlowMode)
+                if (IsSending || (SlowModeTimeout != 0 && !ImmuneToSlowMode))
                 {
                     return false;
                 }
@@ -529,9 +388,13 @@ namespace Unicord.Universal.Models
 
         public void CaptureInitialUnreadState()
         {
-            if (ReadState?.Unread == true && ReadState.LastMessageId > 0)
+            // The navigation badge can suppress voice channels. This editor also
+            // displays their text history, so use the channel's actual read cursor.
+            var state = Channel.ReadState;
+            if (state != null && state.LastMessageId > 0 &&
+                (state.MentionCount > 0 || Channel.LastMessageId > state.LastMessageId))
             {
-                _unreadCutoffId = ReadState.LastMessageId;
+                _unreadCutoffId = state.LastMessageId;
             }
             else
             {
@@ -597,258 +460,304 @@ namespace Unicord.Universal.Models
             }
         }
 
-        private Task<MessageViewModel> RunOnSyncContextAsync(Func<MessageViewModel> work)
+        private void UpdateSlowMode()
         {
-            var tcs = new TaskCompletionSource<MessageViewModel>();
-            syncContext.Post(_ =>
+            if (!IsVisible)
             {
-                try { tcs.SetResult(work()); }
-                catch (Exception ex) { tcs.SetException(ex); }
-            }, null);
-            return tcs.Task;
+                _slowModeTimer.Stop();
+                return;
+            }
+
+            // Derive the remaining delay from the actual send time on each return to the chat.
+            SlowModeTimeout = Math.Max(0, PerUserRateLimit - (DateTimeOffset.Now - _messageLastSent).TotalMilliseconds);
+            InvokePropertyChanged(nameof(ShowSlowModeTimeout));
+            if (SlowModeTimeout == 0)
+            {
+                InvokePropertyChanged(nameof(CanSend));
+                _slowModeTimer.Stop();
+            }
+            else if (!_slowModeTimer.IsEnabled)
+                _slowModeTimer.Start();
         }
 
-        public async Task<MessageViewModel> JumpToUnreadWindowAsync()
+        internal void SetVisible(bool visible)
         {
-            if (!_hasOlderUnread && _firstUnreadMessage != null)
-                return _firstUnreadMessage;
+            if (_visible == visible || IsDisposed || (visible && !ReferenceEquals(discord, DiscordManager.Discord)))
+                return;
 
-            if (_unreadCutoffId == 0)
-                return null;
-
-            await _loadSemaphore.WaitAsync().ConfigureAwait(false);
-            try
+            _visible = visible;
+            _viewVersion++;
+            WindowingService.Current.SetWindowChannel(_windowHandle, visible ? Id : 0);
+            if (visible)
             {
-                var fetched = await Channel.GetMessagesAfterAsync(_unreadCutoffId, 50).ConfigureAwait(false);
-                if (fetched == null || fetched.Count == 0)
-                    fetched = await Channel.GetMessagesAroundAsync(_unreadCutoffId, 50).ConfigureAwait(false);
-
-                if (fetched == null || fetched.Count == 0)
-                    return _firstUnreadMessage;
-
-                var ordered = fetched.OrderBy(m => m.Id).ToList();
-                return await RunOnSyncContextAsync(() =>
-                {
-                    _ = RequestMissingMembersAsync(ordered);
-                    var batch = new List<MessageViewModel>(ordered.Count);
-                    foreach (var mess in ordered)
-                        batch.Add(new MessageViewModel(mess, this));
-                    IsViewingHistoricalWindow = ordered.Count > 0 && Channel.LastMessageId.HasValue && ordered[ordered.Count - 1].Id < Channel.LastMessageId.Value;
-                    ReplaceMessages(batch);
-                    RefreshUnreadMarker();
-                    return _firstUnreadMessage;
-                }).ConfigureAwait(false);
+                if (SlowModeTimeout > 0)
+                    UpdateSlowMode();
+                return;
             }
-            finally
+
+            _slowModeTimer.Stop();
+
+            _restoreAfter ??= Messages.LastOrDefault()?.Id ?? 0;
+            _refreshTask = null;
+            _liveDuringFetch = null;
+            _deletedDuringFetch = null;
+            foreach (var src in _typingCancellation.Values)
+                src.Cancel();
+            _typingCancellation.Clear();
+            if (TypingUsers.Count > 0)
             {
-                _loadSemaphore.Release();
+                TypingUsers.Clear();
+                NotifyTypingChanged();
             }
         }
 
-        public async Task<MessageViewModel> LoadAroundMessageAsync(ulong messageId)
+        // All history mutations run on this window's UI thread. Only the REST calls run asynchronously.
+        public Task<MessageViewModel> JumpToUnreadWindowAsync()
+        {
+            // A short around-page at the end of the chat can skip the actual
+            // first unread. Only use the marker if this window covers the cutoff.
+            if (_firstUnreadMessage != null && Messages.Count > 0 && Messages[0].Id <= _unreadCutoffId)
+                return Task.FromResult(_firstUnreadMessage);
+            return LoadWindowAsync(_unreadCutoffId, unread: true);
+        }
+
+        public Task<MessageViewModel> LoadAroundMessageAsync(ulong messageId)
         {
             var existing = Messages.FirstOrDefault(m => m.Id == messageId);
-            if (existing != null)
-                return existing;
+            return existing != null ? Task.FromResult(existing) : LoadWindowAsync(messageId, unread: false);
+        }
 
-            await _loadSemaphore.WaitAsync().ConfigureAwait(false);
+        private async Task<MessageViewModel> LoadWindowAsync(ulong messageId, bool unread)
+        {
+            var version = ViewVersion;
+            if (messageId == 0 || !IsVisible)
+                return null;
+
+            await _loadSemaphore.WaitAsync();
             try
             {
-                var fetched = await Channel.GetMessagesAroundAsync(messageId, 50).ConfigureAwait(false);
-                if (fetched == null || fetched.Count == 0)
+                if (!IsCurrentView(version))
+                    return null;
+                _deletedDuringFetch = new HashSet<ulong>();
+                var fetched = unread ? await Channel.GetMessagesAfterAsync(messageId, 50) : null;
+                if (IsCurrentView(version) && (fetched == null || fetched.Count == 0))
+                    fetched = await Channel.GetMessagesAroundAsync(messageId, 50);
+                if (!IsCurrentView(version) || fetched == null || fetched.Count == 0)
                     return null;
 
-                var ordered = fetched.OrderBy(m => m.Id).ToList();
-                return await RunOnSyncContextAsync(() =>
-                {
-                    _ = RequestMissingMembersAsync(ordered);
-                    var batch = new List<MessageViewModel>(ordered.Count);
-                    foreach (var mess in ordered)
-                        batch.Add(new MessageViewModel(mess, this));
-                    IsViewingHistoricalWindow = ordered.Count > 0 && Channel.LastMessageId.HasValue && ordered[ordered.Count - 1].Id < Channel.LastMessageId.Value;
-                    ReplaceMessages(batch);
-                    RefreshUnreadMarker();
-                    return Messages.FirstOrDefault(m => m.Id == messageId);
-                }).ConfigureAwait(false);
+                var seen = new HashSet<ulong>();
+                var ordered = fetched.Where(m => m != null && m.ChannelId == Id &&
+                        !_deletedDuringFetch.Contains(m.Id) && seen.Add(m.Id)).OrderBy(m => m.Id).ToList();
+                // The server can return neighbours around a deleted ID. Do not lose the
+                // current viewport unless we actually have the requested message.
+                if (ordered.Count == 0 || (unread ? ordered.Last().Id <= messageId : !seen.Contains(messageId)))
+                    return null;
+                var batch = ordered.Select(m => new MessageViewModel(m, this)).ToList();
+                _ = RequestMissingMembersAsync(ordered);
+                var latest = Math.Max(Channel.LastMessageId.GetValueOrDefault(), Messages.LastOrDefault()?.Id ?? 0);
+                IsViewingHistoricalWindow = ordered.Last().Id < latest;
+                _restoreAfter = null;
+                _seededFromCache = false;
+                ReplaceMessages(batch);
+                RefreshUnreadMarker();
+                return unread ? _firstUnreadMessage : Messages.FirstOrDefault(m => m.Id == messageId);
             }
             finally
             {
+                _deletedDuringFetch = null;
                 _loadSemaphore.Release();
             }
         }
 
         internal async Task<MessageViewModel> JumpToLatestAsync()
         {
-            if (!IsViewingHistoricalWindow)
-                return Messages.LastOrDefault();
-
-            await _loadSemaphore.WaitAsync().ConfigureAwait(false);
-            try
-            {
-                IsViewingHistoricalWindow = false;
-                await UnsafeLoadMessages().ConfigureAwait(false);
-            }
-            finally
-            {
-                _loadSemaphore.Release();
-            }
-
-            return await RunOnSyncContextAsync(() => Messages.LastOrDefault()).ConfigureAwait(false);
+            var version = ViewVersion;
+            if (IsViewingHistoricalWindow)
+                await RefreshHistoryAsync(version, jumpToLatest: true);
+            return IsCurrentView(version) ? Messages.LastOrDefault() : null;
         }
 
         private Task OnMessageCreated(MessageCreateEventArgs e)
         {
-            if (e.Channel == null || e.Channel.Id != Channel.Id)
+            var version = ViewVersion;
+            if (!IsVisible || e.Channel?.Id != Id)
                 return Task.CompletedTask;
 
-            if (_typingCancellation.TryGetValue(e.Author.Id, out var src))
-            {
-                src.Cancel();
-            }
-
-            if (string.IsNullOrWhiteSpace(e.Message.Author.Username))
-                _ = RequestMissingMembersAsync(new[] { e.Message });
-
-            var authorId = e.Author.Id;
             var message = e.Message;
-
-            if (_isInitialLoading)
-            {
-                lock (_pendingLock)
-                {
-                    if (!_pendingLiveMessages.Any(m => m.Id == message.Id))
-                        _pendingLiveMessages.Add(message);
-                }
-            }
-
             syncContext.Post(_ =>
             {
-                var usr = TypingUsers.FirstOrDefault(u => u.Id == authorId);
-                if (usr != null)
-                {
-                    TypingUsers.Remove(usr);
-                    InvokePropertyChanged(nameof(ShowTypingUsers));
-                    InvokePropertyChanged(nameof(ShowTypingContainer));
-                    InvokePropertyChanged(nameof(HideTypingContainer));
-                }
-
-                if (!_isInitialLoading && !Messages.Any(m => m.Id == message.Id))
-                {
-                    AddMessage(message);
-                }
+                if (!IsCurrentView(version))
+                    return;
+                if (message.Author != null && _typingCancellation.TryRemove(message.Author.Id, out var src))
+                    src.Cancel();
+                _liveDuringFetch?.Add(message);
+                if (IsViewingHistoricalWindow)
+                    return;
+                if (string.IsNullOrWhiteSpace(message.Author?.Username))
+                    _ = RequestMissingMembersAsync(new[] { message });
+                InsertInOrder(message);
             }, null);
-
             return Task.CompletedTask;
         }
 
         private Task OnMessageDeleted(MessageDeleteEventArgs e)
         {
-            if (e.Channel != Channel) return Task.CompletedTask;
-
-            // BUGBUG: These are fire and forget, may be better to refactor into an async event setup?
-            syncContext.Post(a => RemoveMessage(e.Message), null);
+            // Retained pages still need deletions, but only for the matching channel.
+            if (!IsDisposed && e.Channel?.Id == Id)
+                syncContext.Post(_ =>
+                {
+                    if (IsDisposed)
+                        return;
+                    _deletedDuringFetch?.Add(e.Message.Id);
+                    RemoveMessage(e.Message);
+                }, null);
             return Task.CompletedTask;
         }
 
-        protected override async Task OnChannelUpdated(ChannelUpdateEventArgs e)
+        private void OnGatewayClosed(SocketCloseEventArgs e)
         {
-            await base.OnChannelUpdated(e);
-
-            // todo: what changed
-            if (e.ChannelAfter.Id == _channel.Id)
-            {
-                // Channel = e.ChannelAfter;
-            }
+            var version = ViewVersion;
+            if (IsVisible)
+                syncContext.Post(_ =>
+                {
+                    if (IsCurrentView(version))
+                        _restoreAfter ??= Messages.LastOrDefault()?.Id ?? 0;
+                }, null);
         }
 
-        private async Task OnResumed(ResumedEventArgs e)
+        private void OnGatewayRestored(object e)
         {
-            await _loadSemaphore.WaitAsync().ConfigureAwait(false);
+            var version = ViewVersion;
+            if (!IsVisible)
+                return;
 
-            try
+            // Do not block the gateway receive loop on a REST request or a suspended window.
+            syncContext.Post(async _ =>
             {
-                // needs work, but it's functional
-                // i also never want to touch it again
+                if (!IsCurrentView(version) || IsViewingHistoricalWindow)
+                    return;
+                try { await RefreshVisibleAsync(); }
+                catch (Exception ex) { VoiceDiagnostics.Log("Чат: обновление истории после подключения", ex); }
+            }, null);
+        }
 
-                var rawMessages = (await Channel.GetMessagesAsync().ConfigureAwait(false));
-                var messages = rawMessages.Reverse().ToList();
-                var lastMessage = messages.LastOrDefault(m => m.Id == Messages.LastOrDefault()?.Id);
-                if (lastMessage != null)
+        internal async Task<MessageViewModel> LoadMessagesAsync(ulong targetId, bool opening)
+        {
+            var version = ViewVersion;
+            if (opening)
+            {
+                var channelId = Id;
+                var guildId = Channel.Guild?.Id;
+                _ = Task.Run(() =>
                 {
-                    if (lastMessage.Id != messages.LastOrDefault().Id)
-                    {
-                        var messagesToAppend = messages.Skip(messages.IndexOf(lastMessage) + 1).Reverse().ToList();
-                        InsertMessages(Messages.Count - 1, messagesToAppend);
-                    }
-                }
+                    if (guildId.HasValue)
+                        App.RoamingSettings.Save($"GuildPreviousChannels::{guildId.Value}", channelId);
+                    App.LocalSettings.Save("LastViewedChannel", channelId);
+                });
+            }
+
+            // A distant saved position needs only an around-page, not one or more tail requests first.
+            if (targetId != 0 && (IsViewingHistoricalWindow || !Messages.Any(m => m.Id == targetId)))
+            {
+                var target = await LoadAroundMessageAsync(targetId);
+                if (target != null || !IsCurrentView(version))
+                    return target;
+                if (IsViewingHistoricalWindow)
+                    await JumpToLatestAsync();
                 else
-                {
-                    ClearAndAddMessages(messages);
-                }
+                    await RefreshVisibleAsync();
+                return null;
             }
-            finally
-            {
-                _loadSemaphore.Release();
-            }
+
+            if (IsViewingHistoricalWindow)
+                await JumpToLatestAsync();
+            else
+                await RefreshVisibleAsync();
+            if (targetId == 0 || !IsCurrentView(version))
+                return null;
+            return await LoadAroundMessageAsync(targetId);
         }
 
-        internal async Task LoadMessagesAsync()
+        internal Task RefreshVisibleAsync()
         {
-            var channelId = Channel.Id;
-            var guildId = Channel.Guild?.Id;
-            _ = Task.Run(() =>
-            {
-                if (guildId.HasValue)
-                    App.RoamingSettings.Save($"GuildPreviousChannels::{guildId.Value}", channelId);
-                App.LocalSettings.Save("LastViewedChannel", channelId);
-            });
+            if (!IsVisible || IsViewingHistoricalWindow)
+                return Task.CompletedTask;
+            if (_refreshTask == null || _refreshTask.IsCompleted)
+                _refreshTask = RefreshHistoryAsync(ViewVersion);
+            return _refreshTask;
+        }
 
-            await _loadSemaphore.WaitAsync().ConfigureAwait(false);
-
+        private async Task RefreshHistoryAsync(int version, bool jumpToLatest = false)
+        {
+            await _loadSemaphore.WaitAsync();
             try
             {
+                if (!IsCurrentView(version) || (IsViewingHistoricalWindow && !jumpToLatest))
+                    return;
+
                 IsLoading = true;
+                var limit = EffectiveLoadLimit;
+                var anchor = jumpToLatest || _seededFromCache ? 0UL : _restoreAfter ?? Messages.LastOrDefault()?.Id ?? 0;
+                _liveDuringFetch = new List<DiscordMessage>();
+                _deletedDuringFetch = new HashSet<ulong>();
 
-                if (!Messages.Any() || _seededFromCache)
+                // A tail page also finds holes before replayed live events. Bridge one more page
+                // at most. If the gap is larger, keep a continuous tail and page older messages on demand.
+                var latest = (await Channel.GetMessagesAsync(limit)).ToList();
+                if (!IsCurrentView(version))
+                    return;
+                if (anchor > 0 && latest.Count >= limit && latest.Min(m => m.Id) > anchor)
                 {
-                    _seededFromCache = false;
-                    await UnsafeLoadMessages().ConfigureAwait(false);
+                    var before = latest.Min(m => m.Id);
+                    var older = await Channel.GetMessagesBeforeAsync(before, limit);
+                    if (!IsCurrentView(version))
+                        return;
+                    latest.AddRange(older);
                 }
-                else
+
+                var first = latest.Count == 0 ? 0UL : latest.Min(m => m.Id);
+                if (anchor > 0 && latest.Count > 0 && first > anchor)
                 {
-                    var message = Messages.Last();
-                    var index = Messages.IndexOf(message);
-                    var messages = await Channel.GetMessagesAfterAsync(message.Id, 100).ConfigureAwait(false);
-                    if (messages.Count > 0 && messages.Count < 100)
+                    // A replayed event can precede RESUMED and still be newer than the REST snapshot.
+                    var last = latest.Max(m => m.Id);
+                    latest.AddRange(Messages.Where(m => m.Id > last).Select(m => m.Message));
+                }
+                var seen = new HashSet<ulong>();
+                var ordered = latest.Concat(_liveDuringFetch)
+                    .Where(m => !_deletedDuringFetch.Contains(m.Id) && seen.Add(m.Id))
+                    .OrderBy(m => m.Id).ToList();
+
+                if (anchor != 0 && first != 0 && first <= anchor && Messages.Count > 0)
+                {
+                    var existing = new HashSet<ulong>(Messages.Select(m => m.Id));
+                    var missing = ordered.Where(m => m.Id >= Messages[0].Id && !existing.Contains(m.Id)).ToList();
+                    if (missing.Count > 0)
                     {
-                        InsertMessages(index, messages);
-                    }
-                    else if (messages.Count >= 100)
-                    {
-                        ClearAndAddMessages(await Channel.GetMessagesAsync(EffectiveLoadLimit).ConfigureAwait(false));
+                        _ = RequestMissingMembersAsync(missing);
+                        foreach (var message in missing)
+                            InsertInOrder(message);
                     }
                 }
+                else if (!IsSameMessageList(Messages, ordered))
+                {
+                    _ = RequestMissingMembersAsync(ordered);
+                    ReplaceMessages(ordered.Select(m => new MessageViewModel(m, this)).ToList());
+                }
+
+                _seededFromCache = false;
+                _restoreAfter = null;
+                IsViewingHistoricalWindow = false;
+                if (_unreadCutoffId != 0 && ShowUnreadBanner)
+                    RefreshUnreadMarker();
             }
             finally
             {
+                _liveDuringFetch = null;
+                _deletedDuringFetch = null;
                 IsLoading = false;
                 _loadSemaphore.Release();
             }
         }
-
-        private void InsertMessages(int index, IEnumerable<DiscordMessage> messages) => syncContext.Post(d =>
-        {
-            _ = RequestMissingMembersAsync(messages);
-
-            var insertAt = index < 0 ? 0 : Math.Min(index + 1, Messages.Count);
-            foreach (var mess in messages)
-            {
-                InsertMessage(insertAt, mess);
-            }
-
-            if (index < 0 && _unreadCutoffId > 0)
-                RefreshUnreadMarker();
-        }, this);
 
         internal UserViewModel GetOrCreateAuthor(DiscordUser author, bool isWebhook = false)
         {
@@ -938,112 +847,53 @@ namespace Unicord.Universal.Models
             return true;
         }
 
-        private void ClearAndAddMessages(IEnumerable<DiscordMessage> messages) => syncContext.Post(d =>
-        {
-            List<DiscordMessage> pending;
-            lock (_pendingLock)
-            {
-                _isInitialLoading = false;
-                pending = _pendingLiveMessages.Count > 0 ? new List<DiscordMessage>(_pendingLiveMessages) : null;
-                _pendingLiveMessages.Clear();
-            }
-
-            var ordered = new List<DiscordMessage>();
-            var seen = new HashSet<ulong>();
-            if (messages != null)
-            {
-                foreach (var mess in messages.Reverse())
-                {
-                    if (seen.Add(mess.Id))
-                        ordered.Add(mess);
-                }
-            }
-
-            if (pending != null)
-            {
-                pending.Sort((a, b) => a.Id.CompareTo(b.Id));
-                foreach (var mess in pending)
-                {
-                    if (seen.Add(mess.Id))
-                        ordered.Add(mess);
-                }
-            }
-
-            IsViewingHistoricalWindow = false;
-
-            if (ordered.Count == 0 && Messages.Count == 0)
-                return;
-
-            if (IsSameMessageList(Messages, ordered))
-                return;
-
-            _ = RequestMissingMembersAsync(ordered);
-
-            var batch = new List<MessageViewModel>(ordered.Count);
-            foreach (var mess in ordered)
-                batch.Add(new MessageViewModel(mess, this));
-
-            ReplaceMessages(batch);
-        }, null);
-
         private async Task RequestMissingMembersAsync(IEnumerable<DiscordMessage> messages)
         {
-            if (Channel.Guild != null)
-            {
-                var mentionedUsers = messages.SelectMany(m => m.MentionedUsers);
-                var usersToSync = messages.Select(m => m.Author)
-                                          .Where(u => string.IsNullOrWhiteSpace(u.Username) || (u is not DiscordMember m || m.IsLocal))
-                                          .Concat(mentionedUsers)
-                                          .Select(u => u.Id)
-                                          .Distinct();
-
-
-                if (usersToSync.Any())
-                    await Channel.Guild.RequestUserPresencesAsync(usersToSync);
-            }
+            if (!IsVisible || Channel.Guild == null)
+                return;
+            var users = messages.Select(m => m.Author)
+                                .Where(u => u != null && (string.IsNullOrWhiteSpace(u.Username) || u is not DiscordMember member || member.IsLocal))
+                                .Concat(messages.SelectMany(m => m.MentionedUsers ?? Array.Empty<DiscordUser>()))
+                                .Where(u => u != null)
+                                .Select(u => u.Id).Distinct().ToList();
+            if (users.Count > 0)
+                await Channel.Guild.RequestUserPresencesAsync(users);
         }
 
-        private async Task UnsafeLoadMessages()
+        // A saved position, reply or unread divider can be many pages from the
+        // live end. Let the reader continue in either direction without skipping a gap.
+        internal async Task LoadAdjacentMessagesAsync(bool newer)
         {
-            lock (_pendingLock)
-                _pendingLiveMessages.Clear();
-            _isInitialLoading = true;
-
+            var version = ViewVersion;
+            if (!IsVisible || (newer && !IsViewingHistoricalWindow) || !_loadSemaphore.Wait(0))
+                return;
             try
             {
-                var messages = await Channel.GetMessagesAsync(EffectiveLoadLimit).ConfigureAwait(false);
-                ClearAndAddMessages(messages ?? Array.Empty<DiscordMessage>());
-            }
-            catch
-            {
-                lock (_pendingLock)
-                {
-                    _isInitialLoading = false;
-                    _pendingLiveMessages.Clear();
-                }
-                throw;
-            }
-        }
-
-        internal async Task LoadMessagesBeforeAsync()
-        {
-            await _loadSemaphore.WaitAsync().ConfigureAwait(false);
-
-            try
-            {
-                var message = Messages.FirstOrDefault();
-                if (message != null)
-                {
-                    var messages = await Channel.GetMessagesBeforeAsync(message.Id, EffectiveLoadLimit)
-                        .ConfigureAwait(false);
-                    if (messages.Any())
-                    {
-                        InsertMessages(-1, messages);
-                    }
-                }
+                var anchor = newer ? Messages.LastOrDefault() : Messages.FirstOrDefault();
+                if (anchor == null)
+                    return;
+                _deletedDuringFetch = new HashSet<ulong>();
+                var fetched = newer
+                    ? await Channel.GetMessagesAfterAsync(anchor.Id, EffectiveLoadLimit)
+                    : await Channel.GetMessagesBeforeAsync(anchor.Id, EffectiveLoadLimit);
+                if (!IsCurrentView(version) || fetched == null || fetched.Count == 0)
+                    return;
+                var page = fetched.Where(m => m != null && m.ChannelId == Id &&
+                        (newer ? m.Id > anchor.Id : m.Id < anchor.Id) && !_deletedDuringFetch.Contains(m.Id))
+                    .OrderBy(m => m.Id).ToList();
+                if (page.Count == 0)
+                    return;
+                _ = RequestMissingMembersAsync(page);
+                foreach (var item in page)
+                    InsertInOrder(item);
+                if (newer)
+                    IsViewingHistoricalWindow = Messages.Last().Id < Channel.LastMessageId.GetValueOrDefault();
+                if (_unreadCutoffId > 0)
+                    RefreshUnreadMarker();
             }
             finally
             {
+                _deletedDuringFetch = null;
                 _loadSemaphore.Release();
             }
         }
@@ -1075,100 +925,190 @@ namespace Unicord.Universal.Models
             return output;
         }
 
-        /// <summary>
-        /// Abstracts sending a message.
-        /// </summary>
-        /// <returns></returns>
-        public async Task SendMessageAsync()
+        // Keep the submitted content separate from whatever is being typed during the request.
+        private sealed class Draft
         {
-            if (Channel.Type == ChannelType.Voice)
-            {
+            public string Text;
+            public MessageViewModel Reply;
+            public bool Ping;
+            public FileUploadModel[] Files;
+        }
+
+        private readonly Queue<Draft> _otherDrafts = new Queue<Draft>();
+        private Draft _sending;
+        public bool IsSending => _sending != null;
+        public bool CanSwitchDraft => !IsSending && _otherDrafts.Count > 0;
+        public ICommand SwitchDraftCommand { get; }
+
+        private bool HasDraft => !string.IsNullOrEmpty(MessageText) || ReplyTo != null || FileUploads.Count > 0;
+
+        private Draft CaptureDraft() => new Draft
+        {
+            Text = MessageText ?? "",
+            Reply = ReplyTo,
+            Ping = ReplyPing,
+            Files = FileUploads.ToArray()
+        };
+
+        private void SetDraft(Draft draft)
+        {
+            ReplyTo = draft?.Reply;
+            ReplyPing = draft?.Ping ?? true;
+            FileUploads.Clear();
+            if (draft != null)
+                foreach (var file in draft.Files)
+                    FileUploads.Add(file);
+            MessageText = draft?.Text ?? "";
+            InvokePropertyChanged(nameof(CanSwitchDraft));
+        }
+
+        private void SwitchDraft()
+        {
+            if (!CanSwitchDraft || IsDisposed)
                 return;
-            }
+            if (HasDraft)
+                _otherDrafts.Enqueue(CaptureDraft());
+            SetDraft(_otherDrafts.Dequeue());
+            ChannelDrafts.Flush();
+        }
+
+        private void SaveDraftText()
+        {
+            if (IsDisposed || !ReferenceEquals(discord, DiscordManager.Discord))
+                return;
+            // Keep a recoverable text draft on disk until Discord confirms the send.
+            var text = MessageText;
+            if (string.IsNullOrWhiteSpace(text))
+                text = _sending?.Text ?? _otherDrafts.FirstOrDefault()?.Text;
+            ChannelDrafts.Set(Channel.Id, text, backup: string.IsNullOrWhiteSpace(MessageText));
+        }
+
+        // A cached page can outlive a deletion/undo in Activity. Never restore a pending
+        // send into the editor or clear a cached attachment when synchronising plain text.
+        internal void RefreshStoredText()
+        {
+            if (IsDisposed || IsSending || !ReferenceEquals(discord, DiscordManager.Discord) ||
+                (_otherDrafts.Count > 0 && string.IsNullOrWhiteSpace(_messageText)))
+                return;
+            var saved = ChannelDrafts.Get(Channel.Id, _messageText);
+            if (_messageText != saved)
+                OnPropertySet(ref _messageText, saved, nameof(MessageText));
+        }
+
+        private void NotifySendingChanged()
+        {
+            InvokePropertyChanged(nameof(IsSending));
+            InvokePropertyChanged(nameof(CanSend));
+            InvokePropertyChanged(nameof(CanSwitchDraft));
+        }
+
+        private async Task UploadAsync(Draft draft, string text, IEnumerable<IMention> mentions)
+        {
+            var streams = new Dictionary<string, IInputStream>(StringComparer.OrdinalIgnoreCase);
+            IsUploading = true;
+            IsUploadIndeterminate = true;
+            UploadProgress = 0;
             try
             {
-
-                if ((!string.IsNullOrWhiteSpace(MessageText) || FileUploads.Any()) && CanSend)
+                foreach (var file in draft.Files)
                 {
-                    // the message box keeps line breaks as "\r"; Discord wants "\n"
-                    var txt = (MessageText ?? "").Replace("\r\n", "\n").Replace('\r', '\n');
-                    txt = txt.Replace('\r', '\n'); // this is incredibly stupid
-
-                    var replyTo = ReplyTo;
-                    var replyPing = ReplyPing;
-                    var models = FileUploads.ToArray();
-
-                    ReplyTo = null;
-                    ReplyPing = true;
-                    MessageText = "";
-                    ChannelDrafts.Flush();
-                    FileUploads.Clear();
-
-                    var mentions = new List<IMention> { UserMention.All, RoleMention.All, EveryoneMention.All };
-                    if (replyPing && replyTo != null)
-                        mentions.Add(RepliedUserMention.All);
-
-                    if (models.Any())
-                    {
-                        IsUploading = true;
-                        var files = new Dictionary<string, IInputStream>();
-                        foreach (var item in models)
-                        {
-                            files.Add(item.Spoiler ? $"SPOILER_{item.FileName}" : item.FileName, await item.GetStreamAsync().ConfigureAwait(false));
-                        }
-
-                        var progress = new Progress<double?>((p) =>
-                        {
-                            if (p == null && !IsUploadIndeterminate)
-                            {
-                                IsUploadIndeterminate = true;
-                            }
-                            else
-                            {
-                                IsUploadIndeterminate = false;
-                                UploadProgress = p.Value;
-                            }
-                        });
-
-                        await Channel.SendFilesWithProgressAsync(Tools.HttpClient, txt, mentions, replyTo?.Message, files, progress)
-                                   .ConfigureAwait(false);
-
-                        foreach (var item in files)
-                        {
-                            item.Value.Dispose();
-                        }
-
-                        foreach (var item in models)
-                        {
-                            if (item.IsTemporary && item.StorageFile != null)
-                            {
-                                await item.StorageFile.DeleteAsync();
-                            }
-
-                            item.Dispose();
-                        }
-                    }
-                    else
-                    {
-                        await Channel.SendMessageAsync(new DiscordMessageBuilder()
-                            .WithContent(txt)
-                            .WithReply(replyTo?.Id)
-                            .WithAllowedMentions(mentions)).ConfigureAwait(false);
-                    }
-
-
-                    if (!ImmuneToSlowMode)
-                    {
-                        _messageLastSent = DateTimeOffset.Now;
-                        SlowModeTimeout = PerUserRateLimit;
-                        InvokePropertyChanged(nameof(CanSend));
-                        syncContext.Post(o => ((DispatcherTimer)o).Start(), _slowModeTimer);
-                    }
+                    var original = (file.Spoiler ? "SPOILER_" : "") + file.FileName;
+                    var name = original;
+                    for (int i = 2; streams.ContainsKey(name); i++)
+                        name = System.IO.Path.GetFileNameWithoutExtension(original) + $" ({i})" + System.IO.Path.GetExtension(original);
+                    streams.Add(name, await file.GetStreamAsync() ?? throw new InvalidOperationException("Missing upload stream"));
                 }
+
+                var progress = new Progress<double?>(value =>
+                {
+                    if (_sending != draft || IsDisposed)
+                        return;
+                    IsUploadIndeterminate = !value.HasValue;
+                    if (value.HasValue)
+                        UploadProgress = value.Value;
+                });
+                if (!ReferenceEquals(discord, DiscordManager.Discord))
+                    throw new OperationCanceledException();
+                await Channel.SendFilesWithProgressAsync(Tools.HttpClient, text, mentions, draft.Reply?.Message, streams, progress);
             }
             finally
             {
+                foreach (var stream in streams.Values)
+                    stream.Dispose();
                 IsUploading = false;
+            }
+        }
+
+        public async Task SendMessageAsync()
+        {
+            if (IsDisposed || !CanSend || IsTranscoding || !ReferenceEquals(discord, DiscordManager.Discord)
+                || (string.IsNullOrWhiteSpace(MessageText) && FileUploads.Count == 0))
+                return;
+
+            var draft = _sending = CaptureDraft();
+            SetDraft(null);
+            NotifySendingChanged();
+            ChannelDrafts.Flush();
+            var sent = false;
+            try
+            {
+                var text = draft.Text.Replace("\r\n", "\n").Replace('\r', '\n');
+                var mentions = new List<IMention> { UserMention.All, RoleMention.All, EveryoneMention.All };
+                if (draft.Ping && draft.Reply != null)
+                    mentions.Add(RepliedUserMention.All);
+
+                if (draft.Files.Length > 0)
+                    await UploadAsync(draft, text, mentions);
+                else
+                    await Channel.SendMessageAsync(new DiscordMessageBuilder()
+                        .WithContent(text)
+                        .WithReply(draft.Reply?.Id)
+                        .WithAllowedMentions(mentions));
+                sent = true;
+            }
+            finally
+            {
+                _sending = null;
+                if (!IsDisposed && ReferenceEquals(discord, DiscordManager.Discord))
+                {
+                    if (!sent)
+                        _otherDrafts.Enqueue(draft);
+                    if (!HasDraft && _otherDrafts.Count > 0)
+                        SetDraft(_otherDrafts.Dequeue());
+                    SaveDraftText();
+                    ChannelDrafts.Flush();
+                    NotifySendingChanged();
+                }
+            }
+
+            if (!IsDisposed && !ImmuneToSlowMode)
+            {
+                _messageLastSent = DateTimeOffset.Now;
+                SlowModeTimeout = PerUserRateLimit;
+                InvokePropertyChanged(nameof(CanSend));
+                if (IsVisible && SlowModeTimeout > 0)
+                    UpdateSlowMode();
+            }
+
+            // Cleanup errors must never turn a confirmed send into a retry.
+            foreach (var file in draft.Files)
+            {
+                try
+                {
+                    if (file.IsTemporary && file.StorageFile != null)
+                        await file.StorageFile.DeleteAsync();
+                }
+                catch (Exception ex) { VoiceDiagnostics.Log("Вложение: удаление временной копии", ex); }
+                finally { file.Dispose(); }
+            }
+        }
+
+        private void ClearSentReply(MessageViewModel reply, bool ping)
+        {
+            if (ReplyTo == reply && ReplyPing == ping)
+            {
+                ReplyTo = null;
+                ReplyPing = true;
             }
         }
 
@@ -1179,9 +1119,6 @@ namespace Unicord.Universal.Models
 
             var replyTo = ReplyTo;
             var replyPing = ReplyPing;
-            ReplyTo = null;
-            ReplyPing = true;
-
             var mentions = new List<IMention> { UserMention.All, RoleMention.All, EveryoneMention.All };
             if (replyPing && replyTo != null)
                 mentions.Add(RepliedUserMention.All);
@@ -1189,14 +1126,16 @@ namespace Unicord.Universal.Models
             await Channel.SendMessageAsync(new DiscordMessageBuilder()
                 .WithContent(gif.SendUrl)
                 .WithReply(replyTo?.Id)
-                .WithAllowedMentions(mentions)).ConfigureAwait(false);
+                .WithAllowedMentions(mentions));
+            ClearSentReply(replyTo, replyPing);
 
             if (!ImmuneToSlowMode)
             {
                 _messageLastSent = DateTimeOffset.Now;
                 SlowModeTimeout = PerUserRateLimit;
                 InvokePropertyChanged(nameof(CanSend));
-                syncContext.Post(o => ((DispatcherTimer)o).Start(), _slowModeTimer);
+                if (IsVisible && SlowModeTimeout > 0)
+                    syncContext.Post(_ => UpdateSlowMode(), null);
             }
         }
 
@@ -1207,9 +1146,6 @@ namespace Unicord.Universal.Models
 
             var replyTo = ReplyTo;
             var replyPing = ReplyPing;
-            ReplyTo = null;
-            ReplyPing = true;
-
             var mentions = new List<IMention> { UserMention.All, RoleMention.All, EveryoneMention.All };
             if (replyPing && replyTo != null)
                 mentions.Add(RepliedUserMention.All);
@@ -1219,39 +1155,41 @@ namespace Unicord.Universal.Models
             if (replyTo != null)
                 builder.WithReply(replyTo.Id);
 
-            await Channel.SendMessageAsync(builder).ConfigureAwait(false);
+            await Channel.SendMessageAsync(builder);
+            ClearSentReply(replyTo, replyPing);
 
             if (!ImmuneToSlowMode)
             {
                 _messageLastSent = DateTimeOffset.Now;
                 SlowModeTimeout = PerUserRateLimit;
                 InvokePropertyChanged(nameof(CanSend));
-                syncContext.Post(o => ((DispatcherTimer)o).Start(), _slowModeTimer);
+                if (IsVisible && SlowModeTimeout > 0)
+                    syncContext.Post(_ => UpdateSlowMode(), null);
             }
         }
 
-        public async Task TruncateMessagesAsync(int max = INITIAL_LOAD_LIMIT)
+        // Called after the page stops displaying this model. An in-flight load has already
+        // been invalidated by SetVisible(false), so switching chats never waits for the network.
+        internal void TrimHiddenHistory()
         {
-            if (Services.LiteModeService.IsEnabled && max > 10)
-                max = 10;
-            if (Messages.Count <= max)
+            if (IsVisible || IsDisposed)
                 return;
 
-            await _loadSemaphore.WaitAsync();
-
-            try
+            var limit = IsViewingHistoricalWindow ? 50 : EffectiveLoadLimit;
+            if (Messages.Count > limit)
             {
-                if (Messages.Count > max)
-                {
-                    var trimmed = new ObservableCollection<MessageViewModel>(Messages.TakeLast(max));
-                    if (trimmed.Count > 0)
-                        trimmed[0].UpdateCollapsed(null);
-                    Messages = trimmed;
-                }
+                var trimmed = new ObservableCollection<MessageViewModel>(Messages.TakeLast(limit));
+                trimmed[0].UpdateCollapsed(null);
+                Messages = trimmed;
+                if (_firstUnreadMessage != null && !trimmed.Contains(_firstUnreadMessage))
+                    _firstUnreadMessage = null;
             }
-            finally
+
+            var retained = new HashSet<ulong>(Messages.Select(m => m.Message.Author?.Id ?? 0));
+            lock (_authorCache)
             {
-                _loadSemaphore.Release();
+                foreach (var id in _authorCache.Keys.Where(id => !retained.Contains(id)).ToArray())
+                    _authorCache.Remove(id);
             }
         }
 
@@ -1273,50 +1211,71 @@ namespace Unicord.Universal.Models
 
         private Task OnTypingStarted(TypingStartEventArgs e)
         {
-            if (e.Channel.Id == Channel.Id && e.User.Id != CurrentUser.Id)
-            {
-                if (_typingCancellation.TryRemove(e.User.Id, out var src))
-                {
-                    src.Cancel();
-                }
+            var version = ViewVersion;
+            if (!IsVisible || e.Channel?.Id != Id || e.User == null || e.User.Id == CurrentUser?.Id)
+                return Task.CompletedTask;
 
-                syncContext.Post(o =>
+            syncContext.Post(_ =>
+            {
+                if (!IsCurrentView(version))
+                    return;
+
+                var id = e.User.Id;
+                if (_typingCancellation.TryRemove(id, out var old))
+                    old.Cancel();
+                else
                 {
                     TypingUsers.Add(new UserViewModel(e.User, Channel.GuildId, this));
-                    InvokePropertyChanged(nameof(ShowTypingUsers));
-                    InvokePropertyChanged(nameof(ShowTypingContainer));
-                    InvokePropertyChanged(nameof(HideTypingContainer));
-                }, null);
+                    NotifyTypingChanged();
+                }
 
-                HandleTypingStart(e);
-            }
-
+                var source = new CancellationTokenSource(10_000);
+                _typingCancellation[id] = source;
+                source.Token.Register(() => syncContext.Post(state =>
+                {
+                    source.Dispose();
+                    if (!IsCurrentView(version))
+                        return;
+                    if (_typingCancellation.TryGetValue(id, out var current))
+                    {
+                        if (current != source)
+                            return;
+                        _typingCancellation.TryRemove(id, out var ignored);
+                    }
+                    var user = TypingUsers.FirstOrDefault(u => u.Id == id);
+                    if (user != null)
+                    {
+                        TypingUsers.Remove(user);
+                        NotifyTypingChanged();
+                    }
+                }, null));
+            }, null);
             return Task.CompletedTask;
         }
 
-        private void HandleTypingStart(TypingStartEventArgs e)
+        private void NotifyTypingChanged()
         {
-            var source = new CancellationTokenSource(10_000);
-            source.Token.Register(() => syncContext.Post(o =>
-            {
-                foreach (var user in TypingUsers.Where(u => u.Id == e.User.Id).ToArray())
-                    TypingUsers.Remove(user);
-                InvokePropertyChanged(nameof(ShowTypingUsers));
-                InvokePropertyChanged(nameof(ShowTypingContainer));
-                InvokePropertyChanged(nameof(HideTypingContainer));
-            }, null));
-
-            _typingCancellation[e.User.Id] = source;
+            InvokePropertyChanged(nameof(ShowTypingUsers));
+            InvokePropertyChanged(nameof(ShowTypingContainer));
+            InvokePropertyChanged(nameof(HideTypingContainer));
         }
 
         #endregion
 
-        private void AddMessage(DiscordMessage message)
+        private void InsertInOrder(DiscordMessage message)
         {
-            var prev = Messages.Count > 0 ? Messages[Messages.Count - 1] : null;
-            var vm = new MessageViewModel(message, this);
-            vm.SetInitialCollapsed(prev);
-            Messages.Add(vm);
+            // Live, replayed and paged messages may overlap or arrive out of order.
+            int low = 0, high = Messages.Count;
+            while (low < high)
+            {
+                int middle = low + (high - low) / 2;
+                if (Messages[middle].Id < message.Id)
+                    low = middle + 1;
+                else
+                    high = middle;
+            }
+            if (low == Messages.Count || Messages[low].Id != message.Id)
+                InsertMessage(low, message);
         }
 
         private void InsertMessage(int index, DiscordMessage message)
@@ -1354,7 +1313,16 @@ namespace Unicord.Universal.Models
 
         public virtual void Dispose()
         {
+            if (IsDisposed)
+                return;
+            SetVisible(false);
             IsDisposed = true;
+            WeakReferenceMessenger.Default.UnregisterAll(this);
+            _slowModeTimer.Stop();
+            foreach (var draft in _otherDrafts)
+                foreach (var file in draft.Files)
+                    file.Dispose();
+            _otherDrafts.Clear();
 
             Messages.Clear();
             lock (_authorCache)

@@ -58,7 +58,7 @@ namespace Unicord.Universal.Controls
             double width = TargetWidth;
             double height = TargetHeight;
 
-            if (double.IsNaN(width) || double.IsNaN(height))
+            if (double.IsNaN(width) || double.IsNaN(height) || width <= 0 || height <= 0)
                 return base.MeasureOverride(constraint);
 
             var maxWidth = Math.Min(root.Bounds.Width, Math.Min(MaxWidth, constraint.Width));

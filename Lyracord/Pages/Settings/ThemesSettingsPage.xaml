@@ -51,17 +51,6 @@
             </ComboBox>
         </settings:SettingsBlockControl>
 
-        <settings:SettingsBlockControl x:Uid="/ThemesSettingsPage/AppThemeBlock">
-            <settings:SettingsBlockControl.Icon>
-                <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE790;"/>
-            </settings:SettingsBlockControl.Icon>
-            <ComboBox x:Name="ApplicationThemeComboBox" SelectedIndex="{Binding ApplicationTheme, Mode=TwoWay}" MinWidth="200" SelectionChanged="ApplicationThemeComboBox_SelectionChanged">
-                <ComboBoxItem x:Uid="/ThemesSettingsPage/AppThemePerformance" />
-                <ComboBoxItem x:Uid="/ThemesSettingsPage/AppThemeFluent" />
-                <ComboBoxItem x:Uid="/ThemesSettingsPage/AppThemeSunValley" IsEnabled="{Binding SunValleyThemeSupported}" />
-                <!-- AppTheme.OLED: the Metro (Windows Phone) look, true black in the dark colour scheme -->
-                <ComboBoxItem Content="Metro (AMOLED)" />
-            </ComboBox>
-        </settings:SettingsBlockControl>
+        <!-- Lyracord 2.1.1: the app theme is always Metro (ThemeService); only the colour scheme is chosen here -->
     </StackPanel>
 </Page>

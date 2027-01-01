@@ -29,6 +29,12 @@ namespace Unicord.Universal.Services
 
         public ViewMode ViewMode { get; private set; } = (ViewMode)(-1);
 
+        protected override void OnReset()
+        {
+            if (_discordPage != null && Window.Current != null)
+                Window.Current.SizeChanged -= OnSizeChanged;
+        }
+
         protected override void Initialise()
         {
             base.Initialise();

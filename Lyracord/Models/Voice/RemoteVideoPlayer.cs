@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,96 +26,145 @@ namespace Unicord.Universal.Models.Voice
         public long ArrivalTicks { get; }
     }
 
-    /// <summary>
-    /// Bounded jitter/keyframe queue for one remote caller's incoming H.264 Annex B video frames.
-    /// Lives on <see cref="VoiceConnectionModel"/> so incoming frames continue buffering smoothly even
-    /// when the user navigates between pages.
-    /// </summary>
+    /// <summary>Keep the camera visible in the call roster, but only buffer video for an attached player.</summary>
     internal sealed class RemoteVideoFeed : IDisposable
     {
         private const int MaxQueuedFrames = 30;
+        private readonly object _gate = new object();
+        private volatile Subscription _active;
+        private volatile bool _disposed;
 
-        private readonly ConcurrentQueue<RemoteVideoPacket> _frames = new ConcurrentQueue<RemoteVideoPacket>();
-        private readonly SemaphoreSlim _signal = new SemaphoreSlim(0);
-        private readonly Stopwatch _clock = Stopwatch.StartNew();
-        private volatile bool _waitForKeyFrame = true;
-        private int _disposed;
-
-        public RemoteVideoFeed(ulong userId)
+        // A superseded player cannot consume frames from a later attachment to the same camera.
+        internal sealed class Subscription
         {
-            UserId = userId;
+            internal readonly Queue<RemoteVideoPacket> Frames = new Queue<RemoteVideoPacket>(MaxQueuedFrames);
+            internal readonly Stopwatch Clock = Stopwatch.StartNew();
+            internal TaskCompletionSource<bool> Available;
+            internal bool WaitingForKeyFrame = true;
+
+            internal void Wake()
+            {
+                Available?.TrySetResult(true);
+                Available = null;
+            }
         }
+
+        public RemoteVideoFeed(ulong userId) => UserId = userId;
 
         public ulong UserId { get; }
-        public bool IsDisposed => Volatile.Read(ref _disposed) != 0;
+        public bool IsDisposed => _disposed;
+        public bool IsAttached => _active != null;
 
-        public void Enqueue(VideoCallFrame frame, Action<ulong> requestKeyFrame)
+        internal Subscription Attach(Action<ulong> requestKeyFrame)
         {
-            if (IsDisposed || frame == null)
-                return;
-
-            if (_waitForKeyFrame)
+            Subscription session;
+            lock (_gate)
             {
-                if (!frame.IsKeyFrame)
-                    return;
-                _waitForKeyFrame = false;
+                if (_disposed)
+                    return null;
+                Reset();
+                session = _active = new Subscription();
             }
-
-            if (_frames.Count >= MaxQueuedFrames)
-            {
-                while (_frames.TryDequeue(out _)) { }
-                _waitForKeyFrame = true;
-                try { requestKeyFrame?.Invoke(UserId); } catch { }
-                if (!frame.IsKeyFrame)
-                    return;
-                _waitForKeyFrame = false;
-            }
-
-            _frames.Enqueue(new RemoteVideoPacket(frame, _clock.Elapsed.Ticks));
-            try { _signal.Release(); } catch (ObjectDisposedException) { }
+            RequestIfWaiting(session, requestKeyFrame);
+            return session;
         }
 
-        public void ResetForPlayback(Action<ulong> requestKeyFrame)
+        internal void Detach(Subscription session)
         {
-            if (IsDisposed)
-                return;
+            lock (_gate)
+            {
+                if (ReferenceEquals(_active, session))
+                    Reset();
+            }
+        }
 
-            while (_frames.TryDequeue(out _)) { }
-            _waitForKeyFrame = true;
+        private void Reset()
+        {
+            var old = _active;
+            _active = null;
+            old?.Frames.Clear();
+            old?.Wake();
+        }
+
+        internal void RequestIfWaiting(Subscription session, Action<ulong> requestKeyFrame)
+        {
+            lock (_gate)
+            {
+                if (session == null || !ReferenceEquals(_active, session) || !session.WaitingForKeyFrame)
+                    return;
+            }
+            // Never call the native voice client under the queue lock.
             try { requestKeyFrame?.Invoke(UserId); } catch { }
         }
 
-        public async Task<RemoteVideoPacket> NextFrameAsync(CancellationToken token)
+        public void Enqueue(VideoCallFrame frame, Action<ulong> requestKeyFrame)
         {
-            while (!IsDisposed)
+            var session = _active;
+            if (session == null || frame == null)
+                return;
+            lock (_gate)
             {
-                try
-                {
-                    await _signal.WaitAsync(token).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException)
-                {
-                    return null;
-                }
-                catch (ObjectDisposedException)
-                {
-                    return null;
-                }
+                if (!ReferenceEquals(_active, session))
+                    return;
 
-                if (_frames.TryDequeue(out var pkt))
-                    return pkt;
+                if (session.Frames.Count >= MaxQueuedFrames)
+                {
+                    session.Frames.Clear();
+                    session.WaitingForKeyFrame = true;
+                }
+                else if (session.WaitingForKeyFrame && !frame.IsKeyFrame)
+                    return;
+
+                if (!session.WaitingForKeyFrame || frame.IsKeyFrame)
+                {
+                    session.WaitingForKeyFrame = false;
+                    session.Frames.Enqueue(new RemoteVideoPacket(frame, session.Clock.Elapsed.Ticks));
+                    session.Wake();
+                    return;
+                }
+            }
+
+            // A full queue was discarded and this frame cannot restart the decoder.
+            RequestIfWaiting(session, requestKeyFrame);
+        }
+
+        internal async Task<RemoteVideoPacket> NextFrameAsync(Subscription session, CancellationToken token)
+        {
+            while (session != null && !token.IsCancellationRequested)
+            {
+                TaskCompletionSource<bool> available;
+                lock (_gate)
+                {
+                    if (!ReferenceEquals(_active, session))
+                        return null;
+                    if (session.Frames.Count > 0)
+                        return session.Frames.Dequeue();
+
+                    // Signal only an actual waiter. Clearing a full queue cannot leave stale permits.
+                    available = session.Available ??= new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                }
+                using (token.Register(state => ((TaskCompletionSource<bool>)state).TrySetResult(false), available))
+                {
+                    if (!await available.Task.ConfigureAwait(false))
+                    {
+                        lock (_gate)
+                        {
+                            if (ReferenceEquals(session.Available, available))
+                                session.Available = null;
+                        }
+                    }
+                }
             }
             return null;
         }
 
         public void Dispose()
         {
-            if (Interlocked.Exchange(ref _disposed, 1) != 0)
-                return;
-
-            while (_frames.TryDequeue(out _)) { }
-            try { _signal.Release(); } catch { }
-            try { _signal.Dispose(); } catch { }
+            lock (_gate)
+            {
+                _disposed = true;
+                Reset();
+            }
         }
     }
 
@@ -133,7 +182,7 @@ namespace Unicord.Universal.Models.Voice
         private readonly object _clockLock = new object();
 
         private RemoteVideoFeed _activeFeed;
-        private Action<ulong> _requestKeyFrame;
+        private RemoteVideoFeed.Subscription _subscription;
         private CancellationTokenSource _cts;
         private MediaStreamSource _mss;
         private MediaPlayer _player;
@@ -147,7 +196,8 @@ namespace Unicord.Universal.Models.Voice
             _element = element ?? throw new ArgumentNullException(nameof(element));
         }
 
-        public ulong ActiveUserId => _activeFeed?.UserId ?? 0;
+        public bool IsAttachedTo(RemoteVideoFeed feed)
+            => ReferenceEquals(_activeFeed, feed) && feed?.IsAttached == true;
 
         public event EventHandler<ulong> FirstFrameRendered;
 
@@ -160,8 +210,11 @@ namespace Unicord.Universal.Models.Voice
             if (feed == null || feed.IsDisposed)
                 return;
 
+            var subscription = feed.Attach(requestKeyFrame);
+            if (subscription == null)
+                return;
             _activeFeed = feed;
-            _requestKeyFrame = requestKeyFrame;
+            _subscription = subscription;
             _firstSampleDelivered = false;
             _cts = new CancellationTokenSource();
             var token = _cts.Token;
@@ -169,27 +222,38 @@ namespace Unicord.Universal.Models.Voice
             lock (_clockLock)
                 _videoClock = new TrackClock(90_000, MaxLeadTicks: TimeSpan.FromMilliseconds(250).Ticks);
 
-            feed.ResetForPlayback(requestKeyFrame);
-
-            // Follow up with one backup PLI in case initial RTCP PLI packet was lost before UI attached
+            // Follow up once if the keyframe itself did not arrive.
             _ = Task.Run(async () =>
             {
                 try
                 {
                     await Task.Delay(PliRetryDelayMs, token).ConfigureAwait(false);
-                    if (!token.IsCancellationRequested && !_firstSampleDelivered)
-                        requestKeyFrame?.Invoke(feed.UserId);
+                    if (!token.IsCancellationRequested)
+                        feed.RequestIfWaiting(subscription, requestKeyFrame);
                 }
                 catch { }
             }, token);
 
+            try
+            {
+                OpenPlayer();
+            }
+            catch (Exception ex)
+            {
+                Detach();
+                VoiceDiagnostics.Log("Видео RX: запуск декодера", ex);
+            }
+        }
+
+        private void OpenPlayer()
+        {
             var props = VideoEncodingProperties.CreateH264();
             props.Width = 640;
             props.Height = 480;
             props.Bitrate = 1_500_000;
 
             var descriptor = new VideoStreamDescriptor(props);
-            var mss = new MediaStreamSource(descriptor)
+            var mss = _mss = new MediaStreamSource(descriptor)
             {
                 CanSeek = false,
                 BufferTime = TimeSpan.FromMilliseconds(40)
@@ -203,7 +267,7 @@ namespace Unicord.Universal.Models.Voice
             mss.SampleRequested += OnSampleRequested;
             mss.Closed += OnClosed;
 
-            var player = new MediaPlayer
+            var player = _player = new MediaPlayer
             {
                 AutoPlay = true,
                 IsMuted = true,
@@ -215,19 +279,17 @@ namespace Unicord.Universal.Models.Voice
 
             player.MediaFailed += OnMediaFailed;
             player.Source = MediaSource.CreateFromMediaStreamSource(mss);
-
-            _mss = mss;
-            _player = player;
             _element.SetMediaPlayer(player);
         }
 
         public void Detach()
         {
+            var feed = _activeFeed;
+            _activeFeed = null;
+            feed?.Detach(Interlocked.Exchange(ref _subscription, null));
             var cts = Interlocked.Exchange(ref _cts, null);
             try { cts?.Cancel(); } catch { }
             try { cts?.Dispose(); } catch { }
-
-            _activeFeed = null;
             _firstSampleDelivered = false;
 
             try { _element.SetMediaPlayer(null); } catch { }
@@ -269,18 +331,18 @@ namespace Unicord.Universal.Models.Voice
 
         private async void OnSampleRequested(MediaStreamSource sender, MediaStreamSourceSampleRequestedEventArgs args)
         {
-            var feed = _activeFeed;
-            var cts = _cts;
-            if (feed == null || cts == null || cts.IsCancellationRequested || Volatile.Read(ref _disposed) != 0)
-            {
-                args.Request.Sample = null;
-                return;
-            }
-
-            var deferral = args.Request.GetDeferral();
+            MediaStreamSourceSampleRequestDeferral deferral = null;
             try
             {
-                var pkt = await feed.NextFrameAsync(cts.Token).ConfigureAwait(false);
+                deferral = args.Request.GetDeferral();
+                var feed = _activeFeed;
+                var subscription = _subscription;
+                var cts = _cts;
+                if (feed == null || subscription == null || cts == null || cts.IsCancellationRequested ||
+                    !ReferenceEquals(sender, _mss) || Volatile.Read(ref _disposed) != 0)
+                    return;
+
+                var pkt = await feed.NextFrameAsync(subscription, cts.Token).ConfigureAwait(false);
                 if (pkt == null || cts.IsCancellationRequested || !ReferenceEquals(sender, _mss))
                 {
                     args.Request.Sample = null;
@@ -301,17 +363,21 @@ namespace Unicord.Universal.Models.Voice
                 {
                     _firstSampleDelivered = true;
                     var uid = feed.UserId;
-                    _ = _dispatcher.RunAsync(CoreDispatcherPriority.Normal, () => FirstFrameRendered?.Invoke(this, uid));
+                    _ = _dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
+                    {
+                        if (ReferenceEquals(subscription, _subscription))
+                            FirstFrameRendered?.Invoke(this, uid);
+                    });
                 }
             }
             catch (Exception ex)
             {
                 VoiceDiagnostics.Log($"Видео RX декодер ошибка: {ex.Message}");
-                args.Request.Sample = null;
+                try { args.Request.Sample = null; } catch (Exception) { }
             }
             finally
             {
-                deferral.Complete();
+                try { deferral?.Complete(); } catch (Exception) { }
             }
         }
 
@@ -323,6 +389,11 @@ namespace Unicord.Universal.Models.Voice
         private void OnMediaFailed(MediaPlayer sender, MediaPlayerFailedEventArgs args)
         {
             VoiceDiagnostics.Log($"Видео RX MediaPlayer Failed: {args.Error} - {args.ErrorMessage}");
+            _ = _dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
+            {
+                if (ReferenceEquals(sender, _player))
+                    Detach();
+            });
         }
 
         /// <summary>

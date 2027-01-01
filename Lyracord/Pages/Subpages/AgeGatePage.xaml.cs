@@ -9,6 +9,7 @@ namespace Unicord.Universal.Pages.Subpages
     public sealed partial class AgeGatePage : Page
     {
         private DiscordChannel _channel;
+        private object _destination;
 
         public AgeGatePage()
         {
@@ -17,10 +18,8 @@ namespace Unicord.Universal.Pages.Subpages
 
         protected override void OnNavigatedTo(NavigationEventArgs e)
         {
-            if (e.Parameter is DiscordChannel c)
-            {
-                _channel = c;
-            }
+            _destination = e.Parameter;
+            _channel = (_destination as ChannelPage.MessageTarget)?.Channel ?? _destination as DiscordChannel;
         }
 
         private void BackButton_Click(object sender, RoutedEventArgs e)
@@ -33,6 +32,9 @@ namespace Unicord.Universal.Pages.Subpages
 
         private void ContinueButton_Click(object sender, RoutedEventArgs e)
         {
+            if (_channel == null || (_destination is ChannelPage.MessageTarget jump &&
+                !Services.ChatLibrary.IsCurrent(jump.Account)))
+                return;
             App.RoamingSettings.Save($"NSFW_{_channel.Id}", true);
 
             if (notAgain.IsChecked == true)
@@ -40,7 +42,7 @@ namespace Unicord.Universal.Pages.Subpages
                 App.RoamingSettings.Save("NSFW_All", true);
             }
 
-            Frame.Navigate(Unicord.Universal.Services.DiscordNavigationService.PageFor(_channel), _channel, new DrillInNavigationTransitionInfo());
+            Frame.Navigate(Unicord.Universal.Services.DiscordNavigationService.PageFor(_channel), _destination, new DrillInNavigationTransitionInfo());
         }
     }
 }

@@ -45,23 +45,6 @@ namespace Unicord.Universal.Pages.Settings
             }
         }
 
-        private async void ApplicationThemeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            var comboBox = (ComboBox)sender;
-            var previousIndex = e.RemovedItems.Count > 0 ? ((ComboBox)sender).Items.IndexOf(e.RemovedItems[0]) : comboBox.SelectedIndex;
-            
-            ((ThemesSettingsModel)DataContext).ApplicationTheme = comboBox.SelectedIndex;
-            
-            if (!await OnClosingAsync())
-            {
-                // User clicked Cancel, revert the selection
-                comboBox.SelectionChanged -= ApplicationThemeComboBox_SelectionChanged;
-                comboBox.SelectedIndex = previousIndex;
-                ((ThemesSettingsModel)DataContext).ApplicationTheme = previousIndex;
-                comboBox.SelectionChanged += ApplicationThemeComboBox_SelectionChanged;
-            }
-        }
-
         public async Task<bool> OnClosingAsync()
         {
             if (!((ThemesSettingsModel)DataContext).IsDirty || _restartPromptShown)

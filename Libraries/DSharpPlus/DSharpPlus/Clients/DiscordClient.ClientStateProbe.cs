@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -29,10 +28,10 @@ namespace DSharpPlus
         internal const ClientCapability IdentifyCapabilities =
             ClientCapability.LazyUserNotes | ClientCapability.AuthTokenRefresh | ClientCapability.DedupeUserObjects;
 
-        /// <summary>guild id -> "version" of that guild in the last READY (filled by the READY analysis).</summary>
-        private readonly ConcurrentDictionary<string, string> _readyGuildVersions = new();
+        // Publish the full snapshot at once. The probe may read it on another thread.
+        private volatile Dictionary<string, string> _readyGuildVersions = new();
 
-        /// <summary>How many guild versions the last READY gave (0 until its analysis ran, a few seconds after READY).</summary>
+        /// <summary>How many guilds included versions in the last accepted READY.</summary>
         public int ReadyGuildVersionCount => this._readyGuildVersions.Count;
 
         private sealed class ProbeRound
@@ -50,7 +49,7 @@ namespace DSharpPlus
 
         public async Task<string> ProbeClientStateV2Async(TimeSpan timeout)
         {
-            var sessionVersions = this._readyGuildVersions.ToDictionary(p => p.Key, p => p.Value);
+            var sessionVersions = new Dictionary<string, string>(this._readyGuildVersions);
             if (sessionVersions.Count == 0)
                 return "нет версий серверов: READY ещё не разобран или в нём нет поля version";
 

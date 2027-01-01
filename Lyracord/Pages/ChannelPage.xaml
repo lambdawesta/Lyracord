@@ -201,7 +201,12 @@
                                                    ViewModel="{x:Bind ViewModel}"/>
 
                 <Grid Grid.Row="1">
-                    <ListView x:Name="MessageList"
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <ListView x:Name="MessageList" Grid.Row="1"
+                              IsDoubleTapEnabled="True"
                               ItemTemplateSelector="{StaticResource MessageTemplateSelector}"
                               ItemsSource="{x:Bind ViewModel.Messages}"
                               ReorderMode="Disabled"
@@ -231,7 +236,17 @@
                         </ListView.ItemContainerStyle>
                     </ListView>
 
-                    <StackPanel x:Name="NoMessages"
+                    <Canvas Grid.Row="1" IsHitTestVisible="False">
+                        <Border x:Name="SwipeReplyHint"
+                                Visibility="Collapsed"
+                                Width="36" Height="36" CornerRadius="18"
+                                Background="{ThemeResource SystemControlBackgroundAccentBrush}">
+                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                      Glyph="&#xE97A;" FontSize="20" Foreground="White"/>
+                        </Border>
+                    </Canvas>
+
+                    <StackPanel x:Name="NoMessages" Grid.Row="1"
                                     Margin="16"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
@@ -275,7 +290,15 @@
                         </Button>
                     </Grid>
 
-                    <Button x:Name="JumpToBottomButton"
+                    <Grid Grid.Row="1" Margin="12,0,66,14" HorizontalAlignment="Left" VerticalAlignment="Bottom">
+                        <Button x:Name="ReturnButton" x:Uid="/Metro/ReadingReturn" Click="Return_Click"
+                                MinHeight="44" BorderThickness="0" Foreground="White" Background="#FF303030"
+                                Visibility="Collapsed"/>
+                        <Button x:Name="ReadingNewButton" x:Uid="/Metro/ReadingNew" Click="JumpToUnread_Click"
+                                MinHeight="44" BorderThickness="0" Foreground="White"
+                                Background="{ThemeResource SystemControlBackgroundAccentBrush}" Visibility="Collapsed"/>
+                    </Grid>
+                    <Button x:Name="JumpToBottomButton" Grid.Row="1"
                             Width="44"
                             Height="44"
                             HorizontalAlignment="Right"
@@ -442,6 +465,12 @@
                             <TranslateTransform x:Name="BottomGridTransform"/>
                         </Grid.RenderTransform>
 
+                        <Button Grid.Row="0" x:Uid="/Metro/Chat_SwitchDraft"
+                                HorizontalAlignment="Stretch" Margin="8,4"
+                                Command="{x:Bind ViewModel.SwitchDraftCommand, Mode=OneWay}"
+                                Visibility="{x:Bind ViewModel.CanSwitchDraft, Mode=OneWay, Converter={StaticResource BoolVisibilityConverter}}" />
+                        <ProgressBar Grid.Row="1" IsIndeterminate="True"
+                                     Visibility="{x:Bind ViewModel.IsSending, Mode=OneWay, Converter={StaticResource BoolVisibilityConverter}}" />
                         <ProgressBar x:Name="SlowModeTimeout"
                                          Grid.Row="2"
                                          Maximum="{x:Bind ViewModel.PerUserRateLimit}"
@@ -531,7 +560,6 @@
                                                           SubmitButtonVisibility="Collapsed"
                                                           CancelButtonVisibility="Collapsed"
                                                           SendInvoked="MessageTextBox_SendInvoked"
-                                                          VoiceMessageRecorded="MessageTextBox_VoiceMessageRecorded"
                                                           GifPicked="MessageTextBox_GifPicked"
                                                           StickerPicked="MessageTextBox_StickerPicked"
                                                           EditInvoked="MessageTextBox_EditInvoked"

@@ -20,9 +20,14 @@ namespace Unicord.Universal.Services
 
         public static void Reset()
         {
+            // Release window subscriptions on the current UI thread after secondary views close.
+            if (_serviceStore.IsValueCreated)
+                _serviceStore.Value?.OnReset();
             _serviceStore.Dispose();
             _serviceStore = new ThreadLocal<T>(() => new T(), true);
         }
+
+        protected virtual void OnReset() { }
 
         protected bool _isInitialised;
         protected virtual void Initialise()

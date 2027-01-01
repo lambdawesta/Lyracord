@@ -12,7 +12,7 @@
 
 	<Identity Name="Lyracord"
 			  Publisher="CN=Lyracord"
-			  Version="2.1.0.0" />
+			  Version="2.2.0.0" />
 
 	<mp:PhoneIdentity PhoneProductId="bb8c7697-7dca-4e1d-9a47-f8aa7b490abd"
 					  PhonePublisherId="00000000-0000-0000-0000-000000000000" />

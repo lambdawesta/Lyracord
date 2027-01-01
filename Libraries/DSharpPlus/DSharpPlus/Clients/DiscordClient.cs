@@ -324,13 +324,13 @@ namespace DSharpPlus
 
         #region Public Connection Methods
 
-        /// <summary>
-        /// Connects to the gateway
-        /// </summary>
-        /// <returns></returns>
-        /// <exception cref="Exceptions.UnauthorizedException">Thrown when an invalid token was provided.</exception>
-        /// <exception cref="Exceptions.BadRequestException">Thrown when an invalid parameter was provided.</exception>
-        /// <exception cref="Exceptions.ServerErrorException">Thrown when Discord is unable to process the request.</exception>
+        // Disconnect ends the current retry loop, even if it is asleep or the socket closes late.
+        // Leave the configured AutoReconnect policy intact for the next explicit ConnectAsync.
+        private readonly object _connectionGate = new object();
+        private int _connectionGeneration;
+        private bool IsCurrentConnection(int generation)
+            => generation == Volatile.Read(ref this._connectionGeneration) && !this._disposed;
+
         private TaskCompletionSource<bool> _connectWake = NewConnectWake();
 
         private static TaskCompletionSource<bool> NewConnectWake()
@@ -343,8 +343,15 @@ namespace DSharpPlus
         public void WakeReconnect()
             => Interlocked.Exchange(ref this._connectWake, NewConnectWake()).TrySetResult(true);
 
-        public async Task ConnectAsync(DiscordActivity activity = null, UserStatus? status = null, DateTimeOffset? idlesince = null)
+        /// <summary>Connects to the gateway, including after a deliberate disconnect on suspend.</summary>
+        public Task ConnectAsync(DiscordActivity activity = null, UserStatus? status = null, DateTimeOffset? idlesince = null)
+            => this.ConnectCoreAsync(Volatile.Read(ref this._connectionGeneration), activity, status, idlesince);
+
+        private async Task ConnectCoreAsync(int generation, DiscordActivity activity = null, UserStatus? status = null, DateTimeOffset? idlesince = null)
         {
+            if (!this.IsCurrentConnection(generation))
+                return;
+
             // Check if connection lock is already set, and set it if it isn't
             if (!this.ConnectionLock.Wait(0))
                 throw new InvalidOperationException("This client is already connected.");
@@ -381,11 +388,17 @@ namespace DSharpPlus
             {
                 // taken before the attempt, so a wake during the attempt skips the pause after it
                 var wake = Volatile.Read(ref this._connectWake).Task;
+                if (!this.IsCurrentConnection(generation))
+                    return;
                 try
                 {
-                    await this.InternalConnectAsync().ConfigureAwait(false);
+                    await this.InternalConnectAsync(generation).ConfigureAwait(false);
                     s = true;
                     break;
+                }
+                catch (Exception) when (!this.IsCurrentConnection(generation))
+                {
+                    return;
                 }
                 catch (UnauthorizedException e)
                 {
@@ -412,6 +425,8 @@ namespace DSharpPlus
                     this.Logger.LogError(LoggerEvents.ConnectionFailure, ex, "Connection attempt failed, retrying in {Seconds}s", w / 1000);
                     if (await Task.WhenAny(Task.Delay(w), wake).ConfigureAwait(false) == wake)
                     {
+                        if (!this.IsCurrentConnection(generation))
+                            return;
                         this.AddDiagnostic($"сеть появилась: подключаюсь сразу (пауза была {w / 1000} с)");
                         w = 7500;
                     }
@@ -442,15 +457,19 @@ namespace DSharpPlus
         /// Disconnects from the gateway
         /// </summary>
         /// <returns></returns>
-        /// <summary>Close code of a disconnect this app asked for (e.g. 4002 when it is suspended), 0 otherwise.</summary>
-        internal int _closeRequestedByApp;
-
         public async Task DisconnectAsync(int code = 1000)
         {
-            this.Configuration.AutoReconnect = false;
-            Volatile.Write(ref this._closeRequestedByApp, code);
-            if (this._webSocketClient != null)
-                await this._webSocketClient.DisconnectAsync(code).ConfigureAwait(false);
+            Net.WebSocket.IWebSocketClient socket;
+            lock (this._connectionGate)
+            {
+                Interlocked.Increment(ref this._connectionGeneration);
+                // A reconnect or a remote close already owns teardown of a cancelled socket.
+                socket = this._cancelToken.IsCancellationRequested ? null : this._webSocketClient;
+                this._cancelTokenSource?.Cancel();
+            }
+            this.WakeReconnect();
+            if (socket != null)
+                await this.CloseGatewayAsync(socket, code, "", Task.Delay(2000)).ConfigureAwait(false);
         }
 
         #endregion
@@ -1385,9 +1404,14 @@ namespace DSharpPlus
             foreach (var xr in message._reactions)
                 xr.Emoji.Discord = this;
 
-            if (this.Configuration.MessageCacheSize > 0 && message.Channel != null)
-                this.MessageCache?.Add(message);
+            if (this.MessageCache != null && message.Channel != null &&
+                (message.Id > message.Channel.LastMessageId.GetValueOrDefault() ||
+                 !this.MessageCache.TryGet(m => m.Id == message.Id && m.ChannelId == message.ChannelId, out _)))
+                this.MessageCache.Add(message);
         }
+
+        /// <summary>Adjust the live cache budget without changing the open channel or dropping the newest entries.</summary>
+        public void ResizeMessageCache(int capacity) => this.MessageCache?.Resize(capacity);
 
         /// <summary>
         /// Gets cached messages for <paramref name="channelId"/> ordered oldest-to-newest, capped at the latest <paramref name="limit"/> items.

@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using DSharpPlus;
 using DSharpPlus.EventArgs;
 using Unicord.Universal.Extensions;
+using Unicord.Universal.Services;
 // ?? why do i need this suddenly
 using WeakReferenceMessenger = CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger;
 
@@ -108,16 +109,25 @@ namespace Unicord.Universal.Models.Messaging
             => Task.WhenAll(WeakReferenceMessenger.Default.Send(e));
 
         private static Task OnMessageCreated(DiscordClient client, MessageCreateEventArgs e)
-            => Task.WhenAll(WeakReferenceMessenger.Default.Send(e));
+        {
+            ActivityIndex.ObserveDirect(client, e.Message, ActivityIndex.DirectEvent.Received);
+            return Task.WhenAll(WeakReferenceMessenger.Default.Send(e));
+        }
 
-        private static Task OnMessageDeleted(DiscordClient client, MessageDeleteEventArgs e) 
-            => Task.WhenAll(WeakReferenceMessenger.Default.Send(e));
+        private static Task OnMessageDeleted(DiscordClient client, MessageDeleteEventArgs e)
+        {
+            ActivityIndex.ObserveDirect(client, e.Message, ActivityIndex.DirectEvent.Deleted);
+            return Task.WhenAll(WeakReferenceMessenger.Default.Send(e));
+        }
 
         private static Task OnMessageUpdated(DiscordClient client, MessageUpdateEventArgs e) 
             => Task.WhenAll(WeakReferenceMessenger.Default.Send(e));
 
-        private static Task OnMessageAcknowledged(DiscordClient client, MessageAcknowledgeEventArgs e) 
-            => Task.WhenAll(WeakReferenceMessenger.Default.Send(e));
+        private static Task OnMessageAcknowledged(DiscordClient client, MessageAcknowledgeEventArgs e)
+        {
+            ActivityIndex.ObserveDirect(client, e.Message, ActivityIndex.DirectEvent.Read);
+            return Task.WhenAll(WeakReferenceMessenger.Default.Send(e));
+        }
 
         private static Task OnMessageReactionAdded(DiscordClient client, MessageReactionAddEventArgs e) 
             => Task.WhenAll(WeakReferenceMessenger.Default.Send(e));

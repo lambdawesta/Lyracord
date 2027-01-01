@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Web;
 using System.Windows.Input;
@@ -30,7 +29,11 @@ namespace Unicord.Universal.Models.Messages
         private static readonly HashSet<string> _mediaExtensions =
               [".gifv", ".mp4", ".mov", ".webm", ".wmv", ".avi", ".mkv", ".ogv", ".mp3", ".m4a", ".aac", ".wav", ".wma", ".flac", ".ogg", ".oga", ".opus", ".mpg", ".mpeg"];
 
-        private DiscordAttachment _attachment;
+        private static readonly HashSet<string> _imageExtensions =
+            [".png", ".apng", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"];
+
+        private readonly DiscordAttachment _attachment;
+        private readonly Uri _original;
         private AttachmentType _type;
         private Size? _naturalSize;
         private object _source;
@@ -44,7 +47,12 @@ namespace Unicord.Universal.Models.Messages
             : base(parent)
         {
             _attachment = attachment;
-            _type = GetAttachmentType(attachment);
+            _original = WebUri(attachment.Url);
+            var proxy = WebUri(attachment.ProxyUrl);
+            ProxyUrl = (proxy ?? _original)?.OriginalString;
+            _type = GetAttachmentType(attachment, _original);
+            if (_original == null && (_type != AttachmentType.Image || proxy == null))
+                _type = AttachmentType.Generic;
             _sourceInvalidated = false;
             if (attachment.DurationSeconds != null && attachment.Waveform != null)
             {
@@ -58,9 +66,9 @@ namespace Unicord.Universal.Models.Messages
             ShareProgress = new ProgressInfo();
             ShareCommand = new ShareCommand(attachment.Url, attachment.FileName, ShareProgress);
 
-            if (_attachment.Width is not (null or 0))
+            if (_type == AttachmentType.Video && proxy != null && attachment.Width > 0)
             {
-                var thumbUrl = new UriBuilder(_attachment.ProxyUrl);
+                var thumbUrl = new UriBuilder(proxy);
                 var query = HttpUtility.ParseQueryString(thumbUrl.Query);
                 query["format"] = WebPHelpers.ShouldUseWebP ? "webp" : "jpeg";
                 thumbUrl.Query = query.ToString();
@@ -79,10 +87,9 @@ namespace Unicord.Universal.Models.Messages
             Tools.ToFileSizeString(_attachment.FileSize);
         public string Url =>
             _attachment.Url;
-        public string ProxyUrl =>
-            _attachment.ProxyUrl;
+        public string ProxyUrl { get; }
         public bool IsSpoiler =>
-            _attachment.FileName.StartsWith("SPOILER_");
+            _attachment.FileName?.StartsWith("SPOILER_", StringComparison.Ordinal) == true;
         public double NaturalWidth =>
             _attachment.Width is not (null or 0) ? _attachment.Width.Value : _naturalSize?.Width ?? double.NaN;
         public double NaturalHeight =>
@@ -122,20 +129,20 @@ namespace Unicord.Universal.Models.Messages
             switch (_type)
             {
                 case AttachmentType.Image:
-                    _source = _attachment.ProxyUrl;
+                    _source = ProxyUrl;
                     break;
                 case AttachmentType.Svg:
-                    _source = new SvgImageSource(new Uri(_attachment.Url)) { RasterizePixelWidth = 480 };
+                    _source = new SvgImageSource(_original) { RasterizePixelWidth = 480 };
                     break;
                 case AttachmentType.Audio:
                 case AttachmentType.Video:
-                    var mediaUri = new Uri(_attachment.Url);
+                    var mediaUri = _original;
                     _mediaSource = MediaSource.CreateFromUri(mediaUri);
                     _mediaSource.OpenOperationCompleted += (s, a) =>
                     {
                         if (a.Error != null)
                             Services.VoiceDiagnostics.MediaFailure(_type == AttachmentType.Video ? "видео-вложение" : "аудио-вложение",
-                                mediaUri, $"0x{a.Error.ExtendedError?.HResult:X8} {a.Error.ExtendedError?.Message}");
+                                mediaUri, $"0x{a.Error.ExtendedError?.HResult:X8}");
                     };
                     _mediaPlaybackItem = new MediaPlaybackItem(_mediaSource);
                     _mediaPlaybackItem.VideoTracksChanged += OnVideoTracksLoaded;
@@ -144,7 +151,7 @@ namespace Unicord.Universal.Models.Messages
                     break;
                 case AttachmentType.Generic:
                 default:
-                    throw new InvalidOperationException("Unable to create source for Generic or Invalid attachment type");
+                    return null;
             }
 
             return _source;
@@ -188,24 +195,36 @@ namespace Unicord.Universal.Models.Messages
 
         }
 
-        public static AttachmentType GetAttachmentType(DiscordAttachment attachment)
+        private static Uri WebUri(string value)
+            => Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme == "https" || uri.Scheme == "http") ? uri : null;
+
+        // Metadata may not be a valid Windows file path.
+        private static string Extension(string value)
         {
-            // we have a bunch of heuristics available to work out the type of attachment we're dealing with
-            // this code only uses a couple
-            var mimeType = attachment.MediaType?.ToLowerInvariant(); // this isn't always available on old messages
-            if (!string.IsNullOrWhiteSpace(mimeType))
-            {
-                // these are easy lmao
-                if (mimeType.StartsWith("video")) return AttachmentType.Video;
-                if (mimeType.StartsWith("audio")) return AttachmentType.Audio;
-                if (mimeType.StartsWith("image")) return AttachmentType.Image;
-            }
+            var dot = value?.LastIndexOf('.') ?? -1;
+            return dot < 0 ? "" : value.Substring(dot).ToLowerInvariant();
+        }
 
-            var fileName = attachment.FileName.ToLowerInvariant();
-            var fileExtension = Path.GetExtension(fileName);
+        public static AttachmentType GetAttachmentType(DiscordAttachment attachment)
+            => GetAttachmentType(attachment, WebUri(attachment.Url));
 
-            // we special case SVG because their sizing logic is whack
+        private static AttachmentType GetAttachmentType(DiscordAttachment attachment, Uri original)
+        {
+            // MediaSource opens the original. A raster path must not be sent to the player,
+            // even when a stale MIME type or filename says video. Never inspect a poster or query here.
+            var originalExtension = Extension(original?.AbsolutePath);
+            if (_imageExtensions.Contains(originalExtension))
+                return AttachmentType.Image;
+
+            var mimeType = attachment.MediaType?.Trim();
+            if (mimeType?.StartsWith("video/", StringComparison.OrdinalIgnoreCase) == true) return AttachmentType.Video;
+            if (mimeType?.StartsWith("audio/", StringComparison.OrdinalIgnoreCase) == true) return AttachmentType.Audio;
+            if (mimeType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true) return AttachmentType.Image;
+
+            // Older attachments may lack a MIME type or a filename.
+            var fileExtension = _mediaExtensions.Contains(originalExtension) ? originalExtension : Extension(attachment.FileName);
             if (fileExtension == ".svg") return AttachmentType.Svg;
+            if (_imageExtensions.Contains(fileExtension)) return AttachmentType.Image;
 
             if (_mediaExtensions.Contains(fileExtension))
             {

@@ -51,6 +51,12 @@ namespace Unicord.Universal.Services
 
         public bool IsFullscreenMode => _view.IsFullScreenMode;
 
+        protected override void OnReset()
+        {
+            if (_isInitialised && Window.Current != null)
+                SystemNavigationManager.GetForCurrentView().BackRequested -= OnBackRequested;
+        }
+
         protected override void Initialise()
         {
             _page = Window.Current.Content.FindChild<MainPage>();

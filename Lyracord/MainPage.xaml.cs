@@ -41,7 +41,7 @@ namespace Unicord.Universal
             try
             {
                 var v = Windows.ApplicationModel.Package.Current.Id.Version;
-                SplashFooter.Text = $"v{v.Major}.{v.Minor}.{v.Build} · {System.DateTime.Now.Year} · by lambdawesta";
+                SplashFooter.Text = $"v{v.Major}.{v.Minor}.{v.Build} · {System.Math.Max(2027, System.DateTime.Now.Year)} · by lambdawesta";
             }
             catch (System.Exception)
             {
@@ -178,6 +178,8 @@ namespace Unicord.Universal
 
         private void Page_Unloaded(object sender, RoutedEventArgs e)
         {
+            _keyboardWatch?.Stop();
+            Window.Current.SizeChanged -= OnSplashResize;
             RemoveEventHandlers();
         }
 

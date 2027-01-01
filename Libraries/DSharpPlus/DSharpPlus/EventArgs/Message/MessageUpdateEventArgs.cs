@@ -23,6 +23,7 @@
 
 using System.Collections.Generic;
 using DSharpPlus.Entities;
+using Newtonsoft.Json.Linq;
 
 namespace DSharpPlus.EventArgs
 {
@@ -77,6 +78,59 @@ namespace DSharpPlus.EventArgs
         /// </summary>
         public IReadOnlyList<DiscordChannel> MentionedChannels { get; internal set; }
 
-        internal MessageUpdateEventArgs() : base() { }
+        // MESSAGE_UPDATE is a patch. An omitted field and an explicit [] or false
+        // deserialize to the same value, so capture presence before dropping the JSON.
+        public bool HasAttachments { get; }
+        public bool HasPinned { get; }
+        public bool HasEmbeds { get; }
+        public bool HasContent { get; }
+        public bool HasEditedTimestamp { get; }
+        public bool HasComponents { get; }
+        public bool HasPoll { get; }
+        private readonly bool _hasTts, _hasMentionEveryone, _hasMentions, _hasMentionRoles;
+
+        internal MessageUpdateEventArgs(JObject data)
+        {
+            HasAttachments = data["attachments"] is JArray;
+            HasPinned = data["pinned"]?.Type == JTokenType.Boolean;
+            HasEmbeds = data["embeds"] is JArray;
+            HasContent = data["content"]?.Type == JTokenType.String;
+            HasEditedTimestamp = data["edited_timestamp"] != null;
+            HasComponents = data["components"] is JArray;
+            HasPoll = data["poll"] != null;
+            _hasTts = data["tts"]?.Type == JTokenType.Boolean;
+            _hasMentionEveryone = data["mention_everyone"]?.Type == JTokenType.Boolean;
+            _hasMentions = data["mentions"] is JArray;
+            _hasMentionRoles = data["mention_roles"] is JArray;
+        }
+
+        /// <summary>Apply the supplied fields to a matching message retained outside the gateway cache.</summary>
+        public void ApplyTo(DiscordMessage target)
+        {
+            if (target == null || ReferenceEquals(target, Message) || target.Id != Message.Id || target.ChannelId != Message.ChannelId)
+                return;
+
+            if (HasEditedTimestamp) target.EditedTimestamp = Message.EditedTimestamp;
+            if (HasContent)
+            {
+                target.Content = Message.Content;
+                target._mentionedChannels?.Clear();
+            }
+            if (HasEmbeds) target._embeds = new List<DiscordEmbed>(Message.Embeds);
+            if (HasAttachments) target._attachments = new List<DiscordAttachment>(Message.Attachments);
+            if (HasPinned) target.Pinned = Message.Pinned;
+            if (_hasTts) target.IsTTS = Message.IsTTS;
+            if (HasComponents) target.Components = Message.Components;
+            if (HasPoll) target.Poll = Message.Poll;
+            if (_hasMentionEveryone) target.MentionEveryone = Message.MentionEveryone;
+            if (_hasMentions) target._mentionedUsers = new List<DiscordUser>(Message.MentionedUsers);
+            if (_hasMentionRoles)
+            {
+                target._mentionedRoleIds = new List<ulong>(Message.MentionedRoleIds);
+                target._mentionedRoles?.Clear();
+            }
+            if (_hasMentions || _hasMentionRoles || HasContent || target._mentionedUsers == null)
+                target.PopulateMentions();
+        }
     }
 }

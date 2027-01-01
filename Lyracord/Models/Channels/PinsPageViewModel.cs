@@ -100,7 +100,7 @@ namespace Unicord.Universal.Models.Channels
 
         private void OnMessageUpdated(MessageUpdateEventArgs ev)
         {
-            if (ev.Channel.Id != _channel.Id)
+            if (!ev.HasPinned || ev.Message.ChannelId != _channel.Id)
                 return;
 
             syncContext.Post((o) =>
